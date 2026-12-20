@@ -19,7 +19,7 @@ def ensure(test,msg):
     if not test:raise ValueError(msg)
 def host(url):return (urlsplit(url).hostname or '').lower().removeprefix('www.')
 def amazon(h):
-    return bool(re.search(r'(^|\.)(amazon\.[a-z.]{2,9}|amzn\.[a-z.]{2,8}|a\.co|amazonaws\.com|amazon-adsystem\.com)$',h))
+    return bool(re.search(r'(^|\.)(amazon\.[a-z.]{2,9}|amzn\.[a-z.]{2,8}|a\.co)$',h))
 def asin(url):
     m=re.search(r'/(?:dp|gp/product|gp/aw/d|product)/([A-Z0-9]{10})(?=[/?#]|$)',url,re.I)
     return m[1].upper() if m else ''
@@ -37,7 +37,7 @@ def safe(url):
     ensure(not re.search(r'(?i)(?:^|/)(?:cart|basket|account|logout|login|signin|orders?|checkout|subscribe|add-to-cart|purchase|payment|register|my-account|wishlist|wp-admin|admin|unsubscribe|delete|buy-now|oauth|auth|session|verify)(?:/|$|\.)|[\x00-\x1f\\]|(?:^|/)\.\.(?:/|$)',view),'Skip account or action links')
     pairs=[]
     for key,value in parse_qsl(u.query,keep_blank_values=True,max_num_fields=22):
-        ensure(not re.search(r'(?i)(pass|auth|token|session|email|cookie|secret|signatur|key|credential|action|add.to.cart|checkout|returnurl|redirect|callback|code_verifier|nonce|csrf)',key),'No private or action URLs')
+        ensure(not re.search(r'(?i)(?:^|[_-])(?:pass(?:word)?|auth|token|session|email|cookie|secret|signature|key|credential|action|add.to.cart|checkout|returnurl|redirect|callback|code_verifier|nonce|csrf)(?:$|[_-])|password|auth(?:orization|token)|sessionid|accesskey|apikey|accesstoken|clientsecret',key),'No private or action URLs')
         if not re.match(r'(?i)^(utm_|_sid$|_pos$|_ss$|gclid|fbclid|ref$|ref_|tag$|linkcode|tracking|affid|msclkid)',key):
             ensure(len(value)<160 and not re.search(r'@|://',value),'Skip private or nested URL')
             pairs.append((key,value))
@@ -45,7 +45,7 @@ def safe(url):
         return 'https://'+h+'/dp/'+asin(url)
     return urlunsplit(('https',h,path,urlencode(pairs),''))
 def query_ok(q):
-    ensure(1<=len(q.strip())<=180 and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|api.?key|passw(?:or)?d|access.?token|bearer |secret|[0-9][0-9 -]{13,}[0-9])',q),'Use short public search terms without private data or file paths')
+    ensure(1<=len(q.strip())<=180 and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',q),'Use short public search terms without private data or file paths')
     return q.strip()
 def resolve(h):
     addresses=[x[4][0] for x in socket.getaddrinfo(h,443,type=socket.SOCK_STREAM)]
@@ -54,36 +54,56 @@ def resolve(h):
         ip=ipaddress.ip_address(addr)
         ensure(ip.is_global and not ip.is_multicast and not ip.is_reserved and not getattr(ip,'ipv4_mapped',None),'Only public destinations')
     return next((ip for ip in addresses if ':' not in ip),addresses[0])
+class AccessError(ValueError):
+    def __init__(self,status,message):
+        super().__init__(message)
+        self.status=status
+
+def failure(exc):
+    if isinstance(exc,AccessError):return exc.status,str(exc)
+    if isinstance(exc,(socket.gaierror,socket.timeout,urllib3.exceptions.HTTPError,TimeoutError)):
+        return 'network_error',type(exc).__name__
+    if type(exc)==ValueError and str(exc).startswith(('HTTP ','Skip ','Site crawl','Response over','Restricted','Time budget','Host rate','PDF extraction','Unexpected compression','Unsupported page','Cannot confirm','Only public','Public HTTPS','No private','No public','Too many redirects','Use a public','Bad URL','No readable')):
+        return 'local_limit',str(exc)[:120]
+    return 'reader_error',type(exc).__name__
+
+def search_mode(value=''):
+    if not value:
+        file=Path(__file__).with_name('Research settings.json')
+        value=json.loads(file.read_bytes())['safe_search'] if file.is_file() else 'moderate'
+    ensure(value in ('on','moderate','off'),'safe_search must be on, moderate or off')
+    return value
+
 def raw(url,deadline,limit=LIMIT,asset_types=()):
     u=urlsplit(safe(url));h=u.hostname
-    ensure(not amazon(h),'Amazon requires manual listing review')
-    ensure(not re.search(r'(^|\.)(reddit\.com|redd\.it|redditmedia\.com|redditstatic\.com)$',h),'Reddit requires manual review')
     left=deadline-time.monotonic()
     ensure(left>0,'Time budget reached')
     ip=resolve(h)
     pool=urllib3.HTTPSConnectionPool(ip,port=443,cert_reqs='CERT_REQUIRED',ca_certs=certifi.where(),assert_hostname=h,server_hostname=h)
     try:
-        res=pool.urlopen('GET',urlunsplit(('','',u.path,u.query,'')),headers={'Host':h,'User-Agent':UA+'/1.0 (personal research)','Accept':'text/html,application/xhtml+xml,text/plain,application/pdf','Accept-Encoding':'identity'},redirect=False,retries=False,preload_content=False,timeout=urllib3.Timeout(connect=min(4,left),read=min(6,left),total=min(9,left)))
+        res=pool.urlopen('GET',urlunsplit(('','',u.path,u.query,'')),headers={'Host':h,'User-Agent':UA+'/1.0 (personal research)','Accept':', '.join(asset_types) if asset_types else 'text/html,application/xhtml+xml,text/plain,application/pdf','Accept-Encoding':'identity'},redirect=False,retries=False,preload_content=False,timeout=urllib3.Timeout(connect=min(4,left),read=min(6,left),total=min(9,left)))
         try:
             code=res.status;dest=res.headers.get('Location','')
             kind=res.headers.get('Content-Type','').lower().split(';')[0].strip()
             if code!=200:return code,kind,b'',dest
             ensure(kind in (asset_types or ('text/html','text/plain','application/xhtml+xml','application/pdf')),'Unsupported page type')
-            ensure(res.headers.get('Content-Encoding','identity').lower() in ('','identity'),'Unexpected compression')
+            encoding=res.headers.get('Content-Encoding','identity').lower()
+            # Some S3 object metadata repeats the media type instead of an encoding.
+            ensure(encoding in ('','identity','gzip','deflate',kind),'Unexpected compression')
             buf=bytearray()
-            for b in res.stream(32768,decode_content=False):
+            for b in res.stream(32768,decode_content=encoding in ('gzip','deflate')):
                 buf.extend(b)
                 ensure(len(buf)<=limit,'Response over size limit')
                 ensure(time.monotonic()<deadline,'Time budget reached')
             return code,kind,bytes(buf),dest
         finally:res.close()
     finally:pool.close()
-def pace(h,delay,deadline):
+def pace(h,delay,deadline,minimum=1.2):
     with LOCK:
         now=time.monotonic()
         start=max(now,SCHEDULE.get(h,0))
         ensure(start+1<deadline,'Host rate limit')
-        SCHEDULE[h]=start+max(1.2,delay)
+        SCHEDULE[h]=start+max(minimum,delay)
     if start>now:time.sleep(start-now)
 def allowed(url,deadline):
     base='https://'+urlsplit(url).hostname
@@ -97,7 +117,7 @@ def allowed(url,deadline):
             if code not in (301,302,303,307,308):break
             target=safe(urljoin(target,redir))
             ensure(host(target)==host(base),'Cannot confirm site crawl policy')
-        ensure(code in (200,404,410),'Site crawl policy unavailable')
+        if code not in (200,404,410):raise AccessError('robots_unavailable','robots.txt HTTP '+str(code))
         txt=data.decode('utf8','replace').lstrip('\ufeff') if code==200 else ''
         ensure(not re.search(r'(?i)<(?:!doctype|html|body)',txt[:1024]),'Site crawl policy unavailable')
         parser=robotparser.RobotFileParser()
@@ -116,7 +136,7 @@ def allowed(url,deadline):
                 if key=='disallow' and val and ('*' in agents or UA.lower() in agents) and ('*' in val or '$' in val):
                     patterns.append(val)
         with LOCK:ROBOTS[base]=(time.monotonic()+900,parser,patterns)
-    ensure(parser.can_fetch(UA,url),'Disallowed by robots.txt')
+    if not parser.can_fetch(UA,url):raise AccessError('robots_denied','Disallowed by robots.txt')
     part=unquote(url.split(base,1)[1])
     for rule in patterns:
         # Conservative prefix for complex globs. Do not execute server-provided patterns.
@@ -124,13 +144,12 @@ def allowed(url,deadline):
         if part.startswith(prefix):
             from fnmatch import fnmatchcase
             if rule.count('*')>8 or fnmatchcase(part,unquote(rule.rstrip('$'))+('' if rule.endswith('$') else '*')):
-                raise ValueError('Disallowed by robots.txt')
+                raise AccessError('robots_denied','Disallowed by robots.txt')
     rate=parser.request_rate(UA)
     return max(parser.crawl_delay(UA) or 0,rate.seconds/max(1,rate.requests) if rate else 0)
 def get(url,deadline):
     for _ in range(4):
         url=safe(url)
-        ensure(not amazon(host(url)),'Amazon listing needs review')
         delay=allowed(url,deadline)
         pace(host(url),delay,deadline)
         status,kind,data,target=raw(url,deadline)
@@ -141,16 +160,17 @@ def get(url,deadline):
             url=redirected;continue
         if status in (401,403,429):
             with LOCK:SCHEDULE[host(url)]=max(time.monotonic()+120,SCHEDULE.get(host(url),0))
-            raise ValueError('Restricted or rate limited. Manual review required')
-        ensure(status==200,'HTTP '+str(status))
+            raise AccessError('http_denied','HTTP '+str(status))
+        if status!=200:raise AccessError('http_error','HTTP '+str(status))
         return url,kind,data
     raise ValueError('Too many redirects')
-def find(q):
+def find(q,safe_search=''):
+    mode=search_mode(safe_search)
     from ddgs import DDGS
     result=[]
-    for backend in ('bing','auto'):
+    for backend in (('bing','auto') if mode=='moderate' else ('brave','startpage','google')):
         try:
-            found=DDGS(timeout=6,verify=True).text(query_ok(q),max_results=10,backend=backend)
+            found=DDGS(timeout=6,verify=True).text(query_ok(q),max_results=10,backend=backend,safesearch=mode)
             for item in found:
                 try:url=safe(item.get('href',''))
                 except ValueError:continue
@@ -183,12 +203,18 @@ def match_item(heading,keys):
         if number.isdigit() and re.search(r'\b\d+(?:\.\d+)?[ -]?(?:inch|in\b)',heading,re.I) and ('inch' in keys or 'in' in keys):return False
     return True
 def gate(title,lead,dialogs=''):
-    cue=' '.join([title,dialogs,lead[:520]])
-    if re.search(r"(?i)\b(?:age (?:verification|check|gate)|verify (?:your )?age|confirm (?:that )?(?:you(?:'re| are) (?:at least |over )?(?:18|21|an adult)|your age)|enter (?:your )?(?:date of birth|birth ?date)|are you (?:at least |over )?(?:1[68]|2[01])\b|you must be (?:at least |over )?(?:1[68]|2[01])\b|of legal (?:drinking|smoking) age)",cue):
-        if re.search(r'(?i)(are you|must be|confirm|verify (?:your )?age|enter|birth|before (?:enter|continu)|to (?:proceed|continue|access)|yes.{0,8}no)',cue) or 'age verification' in dialogs.lower() or title.lower().strip()=='age verification':
-            return 'age_check'
-    if re.search(r'(?i)(verify (?:that )?you (?:are|re) human|captcha challenge|robot check|unusual traffic|access denied|just a moment\.\.\.|sign in to continue|enable javascript to continue)',cue):return 'manual_review'
+    # Prose about access controls is not evidence of a live prompt.
+    age=r"(?:age (?:verification|check|gate)|verify (?:your )?age|confirm (?:that )?(?:you(?:'re| are) (?:at least |over )?(?:18|21|an adult)|your age)|enter (?:your )?(?:date of birth|birth ?date)|are you (?:at least |over )?(?:1[68]|2[01])\b|you must be (?:at least |over )?(?:1[68]|2[01])\b|of legal (?:drinking|smoking) age)"
+    challenge=r"(?:verify (?:that )?you (?:are|re) human|captcha challenge|robot check|unusual traffic|access denied|just a moment\.\.\.|sign in to continue)"
+    if re.match(r'(?i)^(?:amazon.com )?click the button below to continue shopping',lead.strip()):return 'manual_review'
+    for fragment in (brief(dialogs,1600),brief(title,200),brief(lead,520)):
+        if not fragment:continue
+        if re.match(r'(?:please\s+)?'+age+r'(?:[.?!:]*$|\s*(?:to continue|to enter|to access|before |or older|years? old|yes\b|[?:]))',fragment,re.I):return 'age_check'
+        if re.match(challenge+r'(?:[.!?: ]|$)',fragment,re.I):return 'manual_review'
+    if dialogs and re.search(age,dialogs,re.I) and re.search(r'(?i)yes.{0,12}no|continue|confirm|enter your|proceed|leave site',dialogs):return 'age_check'
+    if dialogs and re.search(challenge,dialogs,re.I):return 'manual_review'
     return ''
+
 def snippets(lines,keys,limit=3):
     selected=[];seen=set()
     for i,line in enumerate(lines):
@@ -249,6 +275,10 @@ def parse(url,kind,data,keys,shopping):
     else:
         parser=lh.HTMLParser(no_network=True,recover=True,encoding='UTF-8' if validutf(data) else None)
         root=lh.fromstring(data,parser=parser)
+        for e in root.xpath('//*[@hidden or @aria-hidden="true"]|//dialog[not(@open)]|//*[@style]'):
+            if e.getparent() is None:continue
+            if e.tag=='dialog' and 'open' not in e.attrib or 'hidden' in e.attrib or e.get('aria-hidden')=='true' or re.search(r'(?:display\s*:\s*none|visibility\s*:\s*hidden)',e.get('style',''),re.I):
+                e.drop_tree()
         rawld=root.xpath('//script[contains(@type,"ld+json")]/text()')[:25]
         for e in root.xpath('//script|//style|//template|//noscript|//svg'):
             e.drop_tree()
@@ -273,7 +303,7 @@ def parse(url,kind,data,keys,shopping):
             if 'nofollow' in a.get('rel','').lower():continue
             try:dest=safe(urljoin(url,a.get('href')))
             except ValueError:continue
-            if host(dest)!=host(url) or dest==url or amazon(host(dest)):continue
+            if host(dest)!=host(url) or dest==url:continue
             path=urlsplit(dest).path
             if re.search(r'(?i)\.(?:jpe?g|png|webp|gif|js|css|mp4|svg|zip|exe)$',path) or '/cdn/' in path:continue
             product=bool(re.search(r'(?i)/(?:products?|p|dp|item|shop|catalogue)/[^/]+|_[0-9]+/index\.html',path))
@@ -319,9 +349,6 @@ def parse(url,kind,data,keys,shopping):
                 out['offers']=rows[:10]
                 out['status']='listing'
             else:out['status']='no_structured_offer'
-    if kind in ('application/pdf','text/plain'):
-        g=gate('',' '.join(lines[:6]))
-        if g:return {'url':url,'status':g},[]
     out['evidence']=snippets(lines,keys,1 if shopping else 6)
     if not out['evidence'] and not shopping:out['status']='no_matching_passage'
     return out,sorted(set(links),reverse=True)
@@ -331,16 +358,17 @@ def validutf(data):
 def inspect(url,deadline,keys,shopping):
     try:return parse(*get(url,deadline),keys,shopping)
     except Exception as exc:
-        reason=str(exc) if type(exc)==ValueError and str(exc).startswith(('HTTP ','Skip redirect','Disallowed','Site crawl','Response over','Restricted','Time budget','Host rate','PDF extraction','Unexpected compression','Unsupported page','Cannot confirm')) else 'Could not read public page'
-        return {'url':url,'status':'manual_review','reason':reason[:85]},[]
+        status,message=failure(exc)
+        return {'url':url,'status':status,'reason':message},[]
 
-def discover(topic,urls,stores,questions,shopping,cap):
+def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
     ensure(1<=cap<=8 and len(urls)<=8 and len(stores)<=4 and len(questions)<=3,'Use 1–8 pages, up to 4 stores or 3 questions per batch')
     topic=query_ok(topic) if topic.strip() else ''
     stores=list(dict.fromkeys(domain(x) for x in stores))
     urls=list(dict.fromkeys(safe(x) for x in urls))
     ensure(topic or urls,'Provide a public topic or public links')
     keys=terms(topic if topic else ' '.join(questions)[:450])
+    mode=search_mode(safe_search)
     searches=[]
     if topic:
         if stores:searches=['site:'+s+('/dp/' if amazon(s) else '')+' '+topic for s in stores]
@@ -355,21 +383,21 @@ def discover(topic,urls,stores,questions,shopping,cap):
     leads={};queue=[];checks=[]
     def add(url,title='',snippet=''):
         if url in leads or url in queue:return
+        queue.append(url)
         if amazon(host(url)):
             leads[url]=dict(url=url,asin=asin(url),title=title,status='Amazon • unverified. Open listing for variant, seller, stock and price.')
         else:
-            queue.append(url)
             leads[url]=dict(url=url,title=title,index_excerpt=snippet,status='index only')
     for url in urls:add(url)
     with cf.ThreadPoolExecutor(max_workers=4) as pool:
-        batches=list(pool.map(find,searches))
+        batches=list(pool.map(lambda q:find(q,mode),searches))
         ranked=[]
         for i,batch in enumerate(batches):
             good=[]
             for hit in batch:
                 url=hit['url'];h=host(url)
                 if not permitted(url) or (stores and not (h==stores[i] or h.endswith('.'+stores[i]))):continue
-                if amazon(h) and not asin(url):continue
+                if shopping and amazon(h) and not asin(url):continue
                 heading=hit['title']+' '+urlsplit(url).path
                 score=4*len(terms(heading)&keys)+relevance(hit['snippet'],keys)
                 if shopping:
@@ -406,12 +434,17 @@ def discover(topic,urls,stores,questions,shopping,cap):
                 if len(current)>=min(4,cap-len(pages)):break
             if not current:break
             for u,(data,links) in zip(current,pool.map(lambda addr:inspect(addr,deadline,keys,shopping),current)):
-                h=host(u);counts[h]=counts.get(h,0)+1;leads.pop(u,None)
+                h=host(u);counts[h]=counts.get(h,0)+1
+                if data['status'] in ('read','listing','no_structured_offer','no_matching_passage'):
+                    leads.pop(u,None)
+                elif u in leads:
+                    leads[u]['access']=data['status']
+                if data['status'] in ('http_denied','robots_unavailable'):stopped.add(h)
                 if data['status'] in ('age_check','manual_review') and not data.get('reason','').startswith(('Skip redirect','HTTP 404','Unsupported page')):
                     stopped.add(h)
                 pages.append(data);seen.add(data['url'])
                 if shopping or topic:children.extend(dest for _,dest in links[:6] if dest not in seen)
-    summary=dict(checked_utc=stamp(),searches=checks,pages=pages,leads=[hit for url,hit in leads.items() if host(url) not in stopped and url not in seen][:14])
+    summary=dict(checked_utc=stamp(),safe_search_requested=mode if searches else None,searches=checks,pages=pages,leads=[hit for url,hit in leads.items() if hit.get('title') or hit.get('asin')][:14])
     return summary
 def reviewed(w,files):
     ensure(1<=len(files)<=8,'Select up to eight public offer JSON files in Inbox')
@@ -467,14 +500,14 @@ def publish(w,data,shopping):
     return w.js(result)
 def register(w):
     @w.tool(write=True,online=True)
-    def deep_research(topic:str='',questions:list[str]=[],urls:list[str]=[],max_pages:int=6)->str:
-        """Deep public web research. For specific URLs, set urls AND questions with keywords for the desired passages, omit topic. This reads only those URLs. For wider research supply a public topic and up to 3 search phrases in questions. Up to 8 HTML pages or PDFs. Cite only returned evidence. Never send private content."""
-        return publish(w,discover(topic,urls,[],questions,False,max_pages),False)
+    def deep_research(topic:str='',questions:list[str]=[],urls:list[str]=[],max_pages:int=6,safe_search:str='')->str:
+        """Deep public web research. For specific URLs, set urls AND questions with keywords for the desired passages, omit topic. This reads only those URLs. For wider research supply a public topic and up to 3 search phrases in questions. Up to 8 HTML pages or PDFs. Optional safe_search on, moderate or off. Cite only returned evidence. Never send private content."""
+        return publish(w,discover(topic,urls,[],questions,False,max_pages,safe_search),False)
     @w.tool(write=True,online=True)
-    def shop_compare(query:str='',urls:list[str]=[],stores:list[str]=[],saved_files:list[str]=[],max_pages:int=6)->str:
-        """Shopping and Amazon. Search public product terms across up to 4 store domains, or crawl public category/product URLs. Amazon is indexed ASIN discovery only. For offline offer comparison use saved_files alone with Inbox offer JSON. Returns offer details and report."""
+    def shop_compare(query:str='',urls:list[str]=[],stores:list[str]=[],saved_files:list[str]=[],max_pages:int=6,safe_search:str='')->str:
+        """Shopping and Amazon. Search public product terms across up to 4 store domains, or crawl public category/product URLs. Check public pages when permitted. Index leads cannot verify offers. Optional safe_search on, moderate or off. For offline offer comparison use saved_files alone with Inbox offer JSON. Returns offer details and report."""
         if saved_files:
             ensure(not query and not urls and not stores,'Compare imported offers separately offline')
             data=reviewed(w,saved_files)
-        else:data=discover(query,urls,stores,[],True,max_pages)
+        else:data=discover(query,urls,stores,[],True,max_pages,safe_search)
         return publish(w,data,True)

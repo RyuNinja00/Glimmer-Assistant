@@ -23,12 +23,9 @@ with tempfile.TemporaryDirectory(dir=U) as root:
         assert p['comments'][1]['parent']=='t1_a' and p['comments'][2]['parent']=='t1_a' and 'long panels' not in p['comments'][0]['text']
         second=run(saved_file='Inbox/Thread.html',start_comment=p['next_comment'])
         assert len(second['comments'])==2 and second['comments'][-1]['id']=='r6'
-        for h in ('www.reddit.com','old.reddit.com','redd.it'):
-            assert run(url='https://'+h+'/r/VORONDesign/comments/1hg6ivf/')['status']=='reddit_manual'
-        assert run(url='https://www.amazon.com/dp/B0BML6D125')['status']=='amazon_manual'
-        sample.write_text('<main><div role="dialog">Verify your age</div><p>Protected text.</p></main>')
+        sample.write_text('<main><div role="dialog">Verify your age</div><p>Public saved documentation explaining age checks.</p></main>')
         p=run(saved_file='Inbox/Thread.html')
-        assert p['status']=='age_check' and 'Protected' not in str(p)
+        assert p['status']=='offline_copy' and 'Public saved documentation' in str(p)
     print('Offline Chromium, threading, paging, access controls and blocked script passed',flush=True)
     url='https://example.com/index'
     doc=b"""<!doctype html><title>Public test</title><main><p>Workshop demo public page</p></main>

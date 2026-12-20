@@ -58,3 +58,4 @@ if __name__=='__main__':
     check_core('--browser' in sys.argv)
     run('work/research/test.py')
     if '--browser' in sys.argv:run('work/browser/check.py')
+    if '--browser' in sys.argv:run('tests/capabilities.py')

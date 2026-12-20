@@ -33,9 +33,14 @@ def local():
         assert not json.loads(w.resume_project('Other'))['found']
         print('Matching browser evidence and stale-result refusal verified')
 if __name__=='__main__':
-    raise SystemExit('Requires original test outputs. Use tests/check.py on a fresh checkout.')
-    retained();local()
-    if len(sys.argv)>1:
+    if (U/'existing.json').exists() and (U/'trials/after-new.json').exists():
+        retained();local()
+    else:
+        import subprocess
+        print('No private history available. Running the portable regression suite.')
+        subprocess.run([sys.executable,'-I','-B',str(U.parents[1]/'tests/check.py'),'--browser'],check=True)
+    if sys.argv[1:]==['live']:
+        sys.path.insert(0,str(U.parent/'restore'))
         from deploy import api_client
         call=api_client()
         health.check()

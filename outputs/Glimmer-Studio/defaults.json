@@ -12,9 +12,9 @@
   ],
   "temperature": 0.15,
   "webSearch": true,
-  "webFetch": false,
+  "webFetch": true,
   "deepResearch": false,
-  "codeTools": false,
+  "codeTools": true,
   "mcpTools": true,
   "mcpServers": [],
   "thinkingEffort": "medium"

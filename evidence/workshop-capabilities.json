@@ -1,0 +1,43 @@
+{
+  "description": "Single live Studio API trials using saved instructions, selected native tools and the installed MCP server. Timings include model and tool calls. These are functional checks, not throughput comparisons.",
+  "results": {
+    "calc": {
+      "seconds": 8.25,
+      "tool": "python",
+      "observed": "6 times 7 returned 42"
+    },
+    "plain": {
+      "seconds": 11.0,
+      "tool": "browser_read",
+      "observed": "Both quoted passages matched and the answer included the source."
+    },
+    "follow": {
+      "seconds": 19.61,
+      "tool": "browser_read",
+      "observed": "Followed the visible link and cited the product URL."
+    },
+    "fetch": {
+      "seconds": 15.08,
+      "tool": "web_search",
+      "observed": "URL fetch returned documentation including references to median. Output length was limited."
+    },
+    "reddit": {
+      "seconds": 4.98,
+      "tool": "browser_read",
+      "observed": "robots_denied, zero live comments",
+      "retrieval": false
+    },
+    "amazon": {
+      "seconds": 10.89,
+      "tool": "browser_read",
+      "observed": "manual_review, no current price",
+      "retrieval": false
+    },
+    "shop": {
+      "seconds": 17.69,
+      "tool": "shop_compare",
+      "observed": "One index lead, page challenged, zero verified offers",
+      "retrieval": false
+    }
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Where the project stands
 
-Continue the single **Glimmer Workshop** assistant in Unsloth Studio. The final tested installation had one favorite assistant, one enabled MCP connector, eight starters and 20 distinct tools. It used medium thinking effort, temperature 0.15, Studio web search enabled and the custom MCP research tools. Studio's separate deep-research, web-fetch and code-tool switches were off. These assistant defaults are separate from the inference profile.
+Continue the single **Glimmer Workshop** assistant in Unsloth Studio. The final tested installation had one favorite assistant, one enabled MCP connector, eight starters and 20 distinct tools. It used medium thinking effort, temperature 0.15, Studio web search enabled and the custom MCP research tools. Web fetch and code tools are enabled. The separate native deep-research switch is optional and off. Read the [owner rules](AGENTS.md) first. These assistant defaults are separate from the inference profile.
 
 The original Windows machine already has an installation. On that machine use **Check Workshop.cmd** from the installed Workshop when Studio is open. Avoid connecting a second checkout to the same Studio instance. A new Git clone has no local credentials, private project files or saved connector IDs. Follow [setup](docs/SETUP.md) for an independent installation.
 
@@ -16,12 +16,7 @@ The original Windows machine already has an installation. On that machine use **
 
 ## Most recent work
 
-The browser upgrade registered `browser_read` on the existing server. It can follow a visible same-site link, expand standard details sections, scroll, and preserve supported parent/reply relationships from the content supplied. It uses a disposable Chromium context with a restricted asset list. It does not control the user's signed-in browser.
-
-- The live model navigated a demo store to the requested product and retrieved the relevant Python documentation passages.
-- A synthetic offline thread exercised ten comments, reply parents, pagination, a deleted comment and a blocked script. The live Reddit request returned a manual handoff with zero comments. No approved live Reddit integration was established.
-- Earlier shopping tests found indexed Amazon product links and distinguished a backorder from an out-of-stock Voron part on two other stores. SKU inference and missing shipping must remain explicit. No prior standalone Amazon server was located.
-- The original installation exercised recovery from 20 tools to 19 and back. Pre-existing Inbox and Results files passed the preservation check. The public test copy passed core and Chromium checks without modifying the resident model.
+See [Capability changes](docs/CAPABILITIES.md) for the current defaults, live successes and failures, how to reproduce the checks and what remains open. Earlier research reports describe the build at the time of each experiment. Use the installed Workshop settings launcher for the assistant switches and search preference. The current recovery pair switches between two 20-tool builds.
 
 ## Next engineering work
 

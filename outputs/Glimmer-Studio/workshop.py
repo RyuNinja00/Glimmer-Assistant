@@ -33,7 +33,7 @@ def dep(rel):
     return p
 def clean(name,limit=95):
     check(isinstance(name,str) and len(name)<=limit and re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_. -]*',name) and not name.endswith((' ','.')) and '..' not in name and not os.path.isreserved(name),'Use simple names, no parent paths or special devices')
-    check(not re.search(r'(?i)(password|secret|credential|private[_.-]?key|token|\.env\b|cookies|id_rsa)',name),'Sensitive file name')
+    check(not re.search(r'(?i)(?:^(?:passwords?|secrets?|credentials?|tokens?|cookies?)(?:\\.|$)|(?:^|[_.-])(?:api[_-]?key|access[_-]?token|private[_.-]?key|client[_-]?secret|passwords?|credentials?|cookies?|secrets?)(?:[_.-]|$)|\\.env\\b|id_rsa)',name),'Sensitive file name')
     return name
 def parts(name):
     items=name.replace('\\','/').split('/')
@@ -43,7 +43,7 @@ TEXT={'.py','.json','.md','.txt','.html','.js','.mjs','.css','.ts','.tsx','.jsx'
 DOCS={'.pdf','.docx','.xlsx'}
 SHAPES={'.stl','.step','.stp'}
 ASSETS={'.png','.jpg','.jpeg','.gif','.webp','.ico'}
-RESERVED={'changes.diff','verification.json','requirements.txt','setup.py','sitecustomize.py','usercustomize.py','package.json'}
+RESERVED={'changes.diff','verification.json','sitecustomize.py','usercustomize.py'}
 IGNORED={'node_modules','venv','__pycache__','out','dist','build','vendor'}
 MAX_ASSETS=8_000_000
 def locate(file,types=TEXT):
@@ -265,7 +265,7 @@ def patch_copy(file:str,old_text:str,new_text:str,project:str='')->str:
     return stage({name:src.replace(old_text,new_text)},{name:src},project=project,source=rel(locate(file)))
 def stage(files,originals,assets=None,project='',source='',omitted=()):
     assets=assets or {}
-    check(0<len(files)<=40 and sum(len(x) for x in files.values())<450000,'Need 1-40 files within 450k characters')
+    check(0<len(files)<=120 and sum(len(x) for x in files.values())<1200000,'Need 1-120 files within 1200k characters')
     parsed={}
     for name,content in files.items():
         path=Path(*parts(name))
@@ -350,7 +350,7 @@ def bundle(folder):
         nonlocal visited
         for p in sorted(directory.iterdir(),key=lambda x:x.name.lower()):
             visited+=1
-            check(visited<=160,'Use a smaller project copy')
+            check(visited<=600,'Use a smaller project copy')
             rel=p.relative_to(base).as_posix()
             if components[0]=='Results' and rel in ('changes.diff','verification.json',TRACK):continue
             if p.is_symlink() or p.is_junction():raise ValueError('Links are not supported')
@@ -368,9 +368,9 @@ def bundle(folder):
                 check(sum(map(len,assets.values()))+len(raw)<=MAX_ASSETS,'Maximum 8 MB combined image data')
                 assets[rel]=raw
                 continue
-            check(len(files)<40,'Maximum 40 text files')
+            check(len(files)<120,'Maximum 120 text files')
             files[rel]=read(relpath(p))
-            check(sum(len(t) for t in files.values())<450000,'Project text exceeds 450k characters')
+            check(sum(len(t) for t in files.values())<1200000,'Project text exceeds 1200k characters')
     scan(base)
     check(files,'No project text files found')
     return files,skipped,assets
@@ -515,7 +515,7 @@ def latest_summary(root,rec):
             raw=p.read_bytes()
             check(digest(raw)==rec['manifest_sha256'],'Changed manifest')
             manifest=json.loads(raw)
-            check(0<len(manifest)<=72,'Invalid manifest')
+            check(0<len(manifest)<=120+32,'Invalid manifest')
             for name,info in manifest.items():
                 check(name.startswith(rel(root)+'/') and digest(locate(name,TEXT|ASSETS).read_bytes())==info['sha256'],'Changed file')
             summary['files']=list(manifest)[:15]

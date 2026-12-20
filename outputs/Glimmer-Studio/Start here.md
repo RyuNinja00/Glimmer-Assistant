@@ -36,7 +36,7 @@ Documents must be trusted, unlocked and at most 16 MB. Extraction is capped at 2
 
 ## What the tools check
 
-- Small text projects support up to 40 text files, under 450,000 decoded characters and four relative path components. Code copies are normalized to UTF-8. Up to 32 local PNG, JPEG, WebP, GIF or ICO files totaling 8 MB can accompany the text. Unsupported assets, hidden or generated folders, dependency manifests such as package.json and setup files can be omitted. Check the omission list. Use your normal environment for package builds, backends and larger applications.
+- Small text projects support up to 120 text files, under 1,200,000 decoded characters and four relative path components. Code copies are normalized to UTF-8. Up to 32 local PNG, JPEG, WebP, GIF or ICO files totaling 8 MB can accompany the text. Workshop carries package.json, requirements.txt and setup.py as text without executing package scripts. It can omit unsupported assets, hidden or generated folders and interpreter startup files. Check the omission list. Use your normal environment for package builds, backends and larger applications.
 - Browser checks use temporary Chromium contexts with restricted networking at 360, 390 and 1280 pixels. Layout tests default to JavaScript off. Requested interactive tests run the staged site's JavaScript. Use only trusted sites. Tests cover loaded content, horizontal overflow, errors and up to ten requested steps using simple element IDs. They can fill, click, select, check, uncheck or compare exact visible text. A pass covers only the measured conditions.
 - The staging tools check Python, JSON, JS and HTML where supported. They do not run Python programs or shell commands. Individual text inputs are limited to 2 MB. CAD inputs are limited to 25 MB. STL coordinates are assumed to be mm. A fit check compares aligned bounding boxes and cannot establish strength, printability or mechanical tolerances.
 - Studio can offer an enabled connector to other chats with MCP selected. Use it with a trusted local model. The helper uses 127.0.0.1 port 18871, checks a local credential and runs until disabled or Windows signs out. No startup task is required.
@@ -56,7 +56,7 @@ Open **Results → Shopping-… or Research-… → Review.html** for a dated re
 
 ### Amazon and verification
 
-Amazon discovery looks for indexed product IDs and removes tracking parameters. Follow the original link to check the current offer. Search titles can describe the wrong product. If no product ID is found, use the supplied store search link. Workshop does not scrape Amazon pages or use an account.
+Amazon discovery looks for indexed product IDs and removes tracking parameters. Follow the original link to check the current offer. Search titles can describe the wrong product. If no product ID is found, use the supplied store search link. Workshop checks access per URL and can read permitted public listings. A challenge or missing offer leaves pricing unverified. It uses no account.
 
 If a page shows an age, sign-in or human check, answer personally on that site if appropriate. Some popups appear only in a browser. Workshop has no access to your answer, ID, browser cookies or logged-in page. Continue in chat with only the public product details. Example prompt follows.
 
@@ -78,9 +78,16 @@ Try “Use the browser to open https://books.toscrape.com/ and follow Tipping th
 
 For a saved thread, use **Add files.cmd** with a redacted UTF-8 HTML copy under 2 MB. Ask “Read Inbox/Thread.html offline. Which replies challenge the first suggestion? Cite comment IDs.” TXT and Markdown copies supply passages only. You can also paste selected public comments in chat. Avoid saving account pages, personal information or login data.
 
-- The browser uses the existing public access checks. It receives only the permitted HTML and up to four same-site static CSS or JavaScript files. It blocks other network activity, forms, downloads and new windows. It cannot read login-only content or reliably load an infinite feed.
-- Public pages may run their own scripts inside a sandbox. Saved copies have scripts and networking disabled. Only the supplied portion is available. A saved HTML page may omit replies loaded later. The tool can return eight comments at a time from up to 350 detected elements. Follow-up requests for public pages may reflect changes.
-- Reddit links require personal review here. Workshop returns the link and can analyze excerpts you choose to provide. An index hit cannot establish what commenters said. Never supply cookies, passwords, IDs or birth dates.
+- Public Chromium sessions request live resources through the checked HTTPS transport. They scroll, open reply sections, click a matching visible link or submit a simple public GET search. Example request — “Use the browser to open this page, search the site for insulated panels and cite the resulting URL.” A second navigation needs another call. Each call starts fresh.
+- The browser accepts up to 28 same-origin resource requests and 9 MB of resource data within a time budget, including JavaScript, styles, fonts, images and fetch/XHR. It does not send credentials, POST forms or use a signed-in profile. Cross-origin embeds, downloads, account actions and some JavaScript applications remain outside this reader. Saved files run offline without JavaScript.
+- When site rules prohibit an automated request the result identifies robots_denied. A returned HTTP denial, an actual prompt, a local limit and a network failure are distinct. A site that blocks a reader may still be accessible personally. Never supply login details or ID. Only the loaded or supplied portion of a discussion is available. Use next_comment for more replies.
+- To analyze a saved thread, add a redacted HTML copy to Inbox. Ordinary references to age checks, hidden dialogs and simple informational alerts should leave visible text readable. Handle genuine verification yourself.
+
+## Preferences
+
+Run **Workshop settings.cmd** to review or change search filtering and the assistant's native Studio tools. Start a new chat after changing Studio defaults. Workshop search uses the existing moderate request unless changed to on or off. Example — “Use shop_compare with safe_search off for this search.” The request is recorded in sources.json. Providers decide what they return. Studio's own search is separate. Search preference changes do not require a browser restart.
+
+Native web fetch and code tools are enabled for this Workshop. Use code tools for requested calculations and isolated code tests. Studio controls actual availability and permissions. The separate native full-report Deep Research workflow is optional. It can steer ordinary questions to a full report. The Workshop deep_research tool remains available independently.
 
 ## Diagnostics and recovery
 

@@ -72,8 +72,12 @@ def restore(target):
         install(version)
         raise
 if __name__=='__main__':
-    raise SystemExit('Historical adapter only. Requires the original private rollback packs.')
-    if sys.argv[1]=='seal':
+    if sys.argv[1:]==['--check']:
+        print('Private packs present',all((U/f).exists() for f in ['prior.json','new.json']))
+    elif not (U/'prior.json').exists():
+        raise SystemExit('This migration requires its matching private snapshots. See docs/SETUP.md for fresh registration.')
+    elif sys.argv[1:]==['seal']:
         require(not (U/'new.json').exists(),'Already sealed')
         save(U/'new.json',{f:sha(N/f) for f in common+extra+['defaults.json']})
-    else:restore(sys.argv[1])
+    elif sys.argv[1:] in (['new'],['prior']):restore(sys.argv[1])
+    else:raise SystemExit('Expected --check, seal, new or prior')

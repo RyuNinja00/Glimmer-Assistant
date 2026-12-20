@@ -85,3 +85,8 @@ work/*/*.jsonl
 **/.workshop.json
 **/.env
 **/.env.*
+work/restore/trials/
+work/restore/saved-*/
+work/restore/validation/
+work/restore/checkout/
+work/restore/private*/

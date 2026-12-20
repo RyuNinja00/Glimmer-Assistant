@@ -33,7 +33,7 @@ The Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions
 
 The CAD worker uses an isolated CadQuery environment. Reference files are protected by [dependency hashes](../outputs/Glimmer-Studio/dependencies.json). STEP solid checks and STL mesh checks do not prove physical strength, fit or print quality. The optional Fusion import script is separate.
 
-The project test browser loads only staged files. The public reader receives HTML and a small approved asset set in a disposable Chromium context. External network requests from the page are blocked. Offline discussion copies do not execute scripts. Ordinary public research checks HTTPS targets, public IP addresses, robots rules, host pacing, redirects, content type and size. Some valid sites will still be inaccessible. Broad account access, purchases, messaging, age verification and CAPTCHA submission are outside this tool set.
+The project test browser loads only staged files. The public reader uses a disposable Chromium context. A checked transport handles live navigation and same-origin GET requests including scripts and page data. See the [capability ledger](CAPABILITIES.md). Offline discussion copies do not execute scripts. Ordinary public research checks HTTPS targets, public IP addresses, robots rules, host pacing, redirects, content type and size. Some valid sites will still be inaccessible. Broad account access, purchases, messaging, age verification and CAPTCHA submission are outside this tool set.
 
 ## Reference trail
 

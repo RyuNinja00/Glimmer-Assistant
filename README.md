@@ -30,7 +30,7 @@ $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scrip
 & $studioPython -I -B tests/check.py
 ```
 
-Add `--browser` after installing the test browser as described in [setup](docs/SETUP.md). The online research tools are optional. Public queries leave the PC. Amazon results are leads, and live Reddit comment reading remains unavailable. The browser supports supplied discussion copies offline.
+Add `--browser` after installing the test browser as described in [setup](docs/SETUP.md). The online research tools are optional. Public queries leave the PC. The MCP browser can navigate public pages, load scripts, expand replies and use GET search forms. Site rules and interactive prompts still affect access. See the [capability ledger](docs/CAPABILITIES.md) for live results, settings and recovery. Read [the owner rules](AGENTS.md) before contributing.
 
 ## Repository boundaries
 

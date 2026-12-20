@@ -1,48 +1,150 @@
 'use strict';
-// A disposable Chromium renderer. Only vetted document bytes and a small
-// manifest of same-site static assets can reach this context.
+// Chromium requests real network resources as needed. Only the checked
+// transport has network access. No cookies or auth are forwarded.
 const {chromium}=require('../../work/tools/node_modules/playwright');
-const input=JSON.parse(require('fs').readFileSync(0,'utf8'));
-const docs=new Map(input.files.map(x=>[new URL(x.url).href,x]));
-const entry=new URL(input.entry).href;
-const csp="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src data:; font-src data:; frame-src 'none'; connect-src 'none'; worker-src 'none'; object-src 'none'; script-src "+(input.local?"'none'":"'self' 'unsafe-inline'");
+const rl=require('readline').createInterface({input:process.stdin,crlfDelay:Infinity});
+let seq=0,init;
+const wait=new Map(),ready=new Promise(resolve=>{init=resolve});
+rl.on('line',line=>{
+ const p=JSON.parse(line);
+ if(!p.id)return init(p);
+ const resolve=wait.get(p.id);wait.delete(p.id);if(resolve)resolve(p.response);
+});
+function request(req){
+ return new Promise(resolve=>{
+  const id=++seq;wait.set(id,resolve);
+  process.stdout.write(JSON.stringify({id,request:{url:req.url(),type:req.resourceType(),method:req.method()}})+'\n');
+ });
+}
+const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>process.exit(0));
 (async()=>{
+ const input=await ready;
  const browser=await chromium.launch({headless:true,chromiumSandbox:true,timeout:10000,
    args:['--disable-background-networking','--disable-extensions','--disable-sync','--disable-default-apps','--host-resolver-rules=MAP * ~NOTFOUND','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
+ let failure=null,blocked=0,dialog='',alerts=0,assets=0,expected=new URL(input.entry).href;
+ const info={script_errors:[]};
  try{
-  const ctx=await browser.newContext({offline:true,serviceWorkers:'block',javaScriptEnabled:!input.local,acceptDownloads:false,permissions:[],viewport:{width:1260,height:850}});
-  let opened=false,blocked=0,dialog='',assets=0;
-  await ctx.routeWebSocket('**/*',s=>s.close());
-  await ctx.route('**/*',async route=>{
-   const req=route.request(),url=req.url(),f=docs.get(url);
-   if(!f||req.method()!=='GET'||(req.isNavigationRequest()?(opened||url!==entry):f.type!==req.resourceType())){
-    blocked++;return route.abort();
-   }
-   if(req.isNavigationRequest())opened=true;else assets++;
-   return route.fulfill({body:Buffer.from(f.data,'base64'),headers:{'Content-Type':f.mime,'Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
-  });
+  const ctx=await browser.newContext({offline:input.local,serviceWorkers:'block',javaScriptEnabled:!input.local,acceptDownloads:false,permissions:[],viewport:{width:1260,height:850}});
   const page=await ctx.newPage();
-  page.on('dialog',async d=>{dialog=d.message().slice(0,360);await d.dismiss().catch(()=>{})});
+  page.setDefaultTimeout(3000);
+  page.on('pageerror',err=>{if(info.script_errors.length<4)info.script_errors.push(err.name)});
+  const csp="default-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-src 'none'; connect-src 'self'; worker-src 'none'; object-src 'none'; script-src "+(input.local?"'none'":"'self' 'unsafe-inline'");
+  await ctx.routeWebSocket('**/*',ws=>ws.close());
+  let redirect=null;
+  await ctx.route('**/*',async route=>{
+   const req=route.request(),url=req.url(),nav=req.isNavigationRequest();
+   const abort=()=>{blocked++;return route.abort().catch(()=>{})};
+   try{
+    if(req.method()!=='GET'||req.frame()!==page.mainFrame())return abort();
+    if(nav){
+     if(!expected||!(typeof expected==='string'?url===expected:expected(url)))return abort();
+     expected=null;
+    }else if(input.local||new URL(url).origin!==new URL(page.url()).origin||!['stylesheet','script','image','font','xhr','fetch'].includes(req.resourceType()))return abort();
+    let f;
+    if(input.local)f={mime:'text/html; charset=utf-8',data:Buffer.from(input.html).toString('base64'),url};
+    else if(nav&&redirect){f=redirect;redirect=null}
+    else f=await request(req);
+    if(f.error){if(nav)failure=f;return abort()}
+    if(nav&&new URL(f.url).href!==url){
+     expected=new URL(f.url).href;redirect=f;
+     return route.fulfill({status:302,headers:{location:expected}});
+    }
+    if(!nav)assets++;
+    await route.fulfill({status:200,body:Buffer.from(f.data,'base64'),headers:{'Content-Type':f.mime,'Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
+   }catch{await abort()}
+  });
+  page.on('dialog',async d=>{alerts++;if(/verify.+age|date of birth|age verification|are you (over )?(18|21)|captcha|verify.+human/i.test(d.message()))dialog=d.message().slice(0,380);await d.dismiss().catch(()=>{})});
   page.on('popup',p=>p.close().catch(()=>{}));
   page.on('download',d=>d.cancel().catch(()=>{}));
-  await page.goto(entry,{waitUntil:'domcontentloaded',timeout:7200});
-  await page.waitForTimeout(320);
   const guard=()=>page.evaluate(()=>({
    title:document.title.slice(0,240),
    lead:(document.body?.innerText||'').slice(0,700),
-   dialogs:Array.from(document.querySelectorAll('dialog[open],[role=dialog],[aria-modal=true],[id*="age-gate"],[class*="age-gate"]')).filter(e=>e.getClientRects().length).slice(0,4).map(e=>e.innerText.slice(0,450)).join(' ')
+   dialogs:Array.from(document.querySelectorAll('dialog[open],[role=dialog],[aria-modal=true],[id*="age-gate"],[class*="age-gate"]')).filter(e=>e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true]')&&getComputedStyle(e).visibility!=='hidden').slice(0,4).map(e=>e.innerText.slice(0,450)).join(' ')
   }));
+  async function gate(){
+   const s=await guard();
+   if(input.local)return '';
+   const pattern=/^(please\s+)?(?:age verification[.!?:\s]*$|verify your age\b|enter your date of birth|are you (?:at least |over )?(?:16|18|21)\b|confirm (?:your age|you are (?:over )?(?:18|21))|you must be (?:over )?(?:18|21))/i;
+   if(dialog&&/age|birth|\b18\b|\b21\b/i.test(dialog)||pattern.test(s.dialogs)||pattern.test(s.lead)||pattern.test(s.title))return 'age_check';
+   if(dialog||/^(verify (that )?you are human|captcha challenge|robot check|access denied|sign in to continue)/i.test(s.dialogs||s.lead))return 'manual_review';
+   return '';
+  }
+  await page.goto(input.entry,{waitUntil:'domcontentloaded',timeout:26000});
+  await page.waitForTimeout(400);
   const first=await guard();
+  let flag=await gate();
+  if(flag)return {error:flag,reason:'Visible browser challenge'};
+  if(input.follow||input.search){
+   const before=page.url();
+   const sameSite=u=>u.protocol==='https:'&&u.hostname.replace(/^www\./,'')===new URL(before).hostname.replace(/^www\./,'')&&!u.port&&!u.username&&!u.password;
+   if(input.follow){
+    const matches=await page.locator('a[href]').evaluateAll((els,label)=>{
+     label=label.toLowerCase().trim();
+     const rows=els.map((a,i)=>({i,text:(a.innerText||a.title||a.getAttribute('aria-label')||'').trim().replace(/\s+/g,' '),url:a.href,ok:!!a.getClientRects().length&&!a.closest('form,[hidden]')&&!a.hasAttribute('download')&&!/nofollow|sponsored/i.test(a.rel)})).filter(a=>a.ok&&a.text.toLowerCase().includes(label));
+     const exact=rows.filter(a=>a.text.toLowerCase()===label);
+     return Array.from(new Map((exact.length?exact:rows).map(a=>[a.url,a])).values()).slice(0,2);
+    },input.follow);
+    if(matches.length===1&&sameSite(new URL(matches[0].url))){
+     const match=matches[0];
+     expected=match.url.split('#')[0];
+     if(await page.locator('a[href]').nth(match.i).getAttribute('target')==='_blank'){
+      await page.goto(match.url,{waitUntil:'domcontentloaded',timeout:19000});
+     }else{
+      const nav=page.waitForNavigation({waitUntil:'domcontentloaded',timeout:18000}).catch(()=>null);
+      await page.locator('a[href]').nth(match.i).click({noWaitAfter:true,timeout:3000});
+      await nav;
+     }
+     expected=null;
+     if(page.url()!==before){info.followed_from=before;info.link_text=match.text}
+     else info.follow_status='No observed navigation';
+    }else info.follow_status='Choose one visible same-site link';
+   }else{
+    const forms=page.locator('form:visible').filter({has:page.locator('input[type=search]:visible, input[name=q]:visible, input[name=query]:visible, input[name=search]:visible')});
+    if(await forms.count()===1){
+     const form=forms.first();
+     const meta=await form.evaluate(f=>({action:f.action,method:f.method,unsafe:!!f.querySelector('input[type=password],input[type=file],input[type=email],input[type=hidden],input[type=date],input[type=tel]')}));
+     const action=new URL(meta.action);
+     if(!meta.unsafe&&meta.method==='get'&&sameSite(action)){
+      const field=form.locator('input[type=search]:visible,input[name=q]:visible,input[name=query]:visible,input[name=search]:visible').first();
+      const name=await field.getAttribute('name');
+      if(name){
+       expected=url=>{const u=new URL(url);return u.origin===action.origin&&u.pathname===action.pathname&&u.searchParams.get(name)===input.search};
+       await field.fill(input.search);
+       const nav=page.waitForNavigation({waitUntil:'domcontentloaded',timeout:15000}).catch(()=>null);
+       await field.press('Enter',{noWaitAfter:true});await nav;expected=null;
+       info.search_status=page.url()!==before?'Public GET search submitted':'No observed navigation';
+      }
+     }
+    }
+    if(!info.search_status)info.search_status='No unique public GET search form';
+   }
+   if(failure)return failure;
+   await page.waitForTimeout(420);
+   flag=await gate();if(flag)return {error:flag,reason:'Visible browser challenge'};
+  }
   let expanded=0;
-  if(!dialog&&!first.dialogs&&!/verify your age|date of birth|age verification|are you (over )?(18|21)|captcha|access denied/i.test(first.lead)){
+  if(input.expand){
    expanded=await page.evaluate(()=>{
     const list=Array.from(document.querySelectorAll('details:not([open])')).filter(e=>/repl(y|ies)|comments|read more|show more|full text/i.test(e.querySelector('summary')?.textContent||'')).slice(0,18);
     for(const e of list)e.open=true;
     return list.length;
    });
-   for(let i=0;i<3;i++){await page.mouse.wheel(0,780);await page.waitForTimeout(100)}
+   if(!input.local){
+    const controls=page.getByRole('button',{name:/^(?:load|view|show|see) (?:all |more |\d+ )?(?:replies|comments)$/i});
+    for(let i=Math.min(await controls.count(),4)-1;i>=0;i--){
+     const button=controls.nth(i);if(await gate())break;
+     if(await button.evaluate(e=>!e.closest('form,dialog,[role=dialog]')).catch(()=>false)){
+      await button.click({timeout:1250}).then(()=>expanded++).catch(()=>{});
+      await page.waitForTimeout(180);
+     }
+    }
+   }
   }
+  for(let i=0;i<3;i++){await page.mouse.wheel(0,780);await page.waitForTimeout(130)}
+  await page.waitForLoadState('networkidle',{timeout:2400}).catch(()=>{});
   const last=await guard();
+  flag=await gate();if(flag)return {error:flag,reason:'Visible browser challenge'};
+
   const result=await page.evaluate(()=>{
    const clean=(v,n=450)=>String(v||'').replace(/\s+/g,' ').trim().slice(0,n);
    const visible=e=>e&&e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true],template,script,style,noscript')&&getComputedStyle(e).visibility!=='hidden';
@@ -66,10 +168,13 @@ const csp="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 's
     comments.push({id,parent:clean(parent,75),text,path:clean(path,1300)});
    }
    const root=document.querySelector('main,[role=main]')||document.body;
-   const lines=Array.from(root.querySelectorAll('h1,h2,h3,p,dt,li,pre,tr,blockquote')).slice(0,2500).filter(e=>visible(e)&&!e.closest(sel+',nav,header,footer,aside,form,dialog')).map(e=>clean(e.innerText,620)).filter(t=>t.length>5).slice(0,650);
+   const lines=Array.from(root.querySelectorAll('h1,h2,h3,p,dt,li,pre,tr,blockquote,[itemprop=description],.quote,.text,[role=paragraph]')).slice(0,2500).filter(e=>visible(e)&&!e.closest(sel+',nav,header,footer,aside,form,dialog')).map(e=>clean(e.innerText,620)).filter(t=>t.length>5).slice(0,650);
    const links=Array.from(document.querySelectorAll('a[href]')).filter(a=>visible(a)&&!a.hasAttribute('download')&&!a.closest('form')&&!/nofollow|sponsored/i.test(a.rel)).slice(0,420).map(a=>({text:clean(a.innerText||a.title||a.getAttribute('aria-label'),130),url:clean(a.href,1300)})).filter(a=>a.text);
+   if(!lines.length&&!comments.length)lines.push(...root.innerText.split(/\n+/).map(t=>clean(t,620)).filter(t=>t.length>18).slice(0,100));
    return {lines,links,comments};
   });
-  process.stdout.write(JSON.stringify({...result,first,last,dialog,expanded,blocked,assets}));
- }finally{await browser.close()}
-})().catch(()=>{process.stderr.write('Chromium could not render the page');process.exitCode=1});
+
+  return {...result,...info,first,last,dialog,expanded,blocked,assets,alerts_dismissed:alerts};
+ }catch(e){return failure||{error:'browser_error',reason:e.name==='TimeoutError'?'Chromium timed out':'Chromium action failed'}}
+ finally{await browser.close()}
+})().then(done).catch(()=>done({error:'browser_error',reason:'Could not start Chromium'}));

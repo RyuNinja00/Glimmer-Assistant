@@ -32,7 +32,7 @@ def check():
     actual={r['name'] for r in tools}
     require(len(tools)==len(expected) and actual==expected,'Studio tool list mismatch. Use Enable Workshop.cmd to refresh it.')
     require(not matches[0].get('disabled_tools'),'Some tools are individually disabled in Studio.')
-    for item in (D/'workshop.py',D/'document_text.py',D/'research_tools.py',D/'browser_reader.py',D/'browser-read.cjs',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
+    for item in (D/'workshop.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
         require(item.is_file(),'Missing dependency '+str(item))
     require(any((Path.home()/'AppData/Local/ms-playwright').glob('chromium_headless_shell-*/**/chrome-headless-shell.exe')),'Local Chromium installation not found')
     for path,sha in json.loads((D/'dependencies.json').read_bytes()).items():
@@ -40,6 +40,9 @@ def check():
         require(p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==sha,'Changed CAD dependency '+path)
     for p in (D/'Inbox',D/'Results'):
         require(p.is_dir() and not p.is_junction() and p.resolve()==p,'Missing or redirected folder '+str(p))
+    mode=json.loads((D/'Research settings.json').read_bytes()).get('safe_search')
+    require(mode in ('on','moderate','off'),'Invalid search preference')
+    print('Workshop search request',mode,'Studio web fetch, code, full research',*[assistant['assistant'].get(k) for k in ('webFetch','codeTools','deepResearch')])
     print('Glimmer Workshop verified. All 20 tools listed. CAD and browser dependencies found.')
     return True
 
