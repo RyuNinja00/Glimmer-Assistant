@@ -1,0 +1,93 @@
+{
+  "sha256": "b19807dbb45b136b554673569e31e8c183c663b9a54df18804a849790f72008d",
+  "core": {
+    "passed": 5,
+    "total": 10,
+    "reports": [
+      {
+        "name": "Offline desktop start, six sample B rows, four rendered charts",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "All 13 original diagnostic cases pass",
+        "passed": false,
+        "error": "The input did not match the regular expression /13\\s*\\/\\s*13 passed/i. Input:\n\n'12/13 passed\\n' +\n  '\\n' +\n  '✔ 20 °C, 50 %RH → AH ≈ 8.64 g/m³ — got 8.637\\n' +\n  '✔ 20 °C, 50 %RH → dew point ≈ 9.3 °C — got 9.27\\n' +\n  '✔ 25 °C, 100 %RH → dew point ≈ 25 °C — got 25.00\\n' +\n  '✔ 25 °C, 100 %RH → AH ≈ 23.0 g/m³ — got 23.021\\n' +\n  '✔ Doubling RH at constant T doubles AH — ratio 2.000\\n' +\n  '✔ RH −1 % rejected — rejected\\n' +\n  '✔ RH 101 % rejected — rejected\\n' +\n  '✔ RH 0 % → AH = 0, dew point undefined — AH 0, dew —\\n' +\n  '✔ Partial pressure 20 °C 50 % ≈ 11.69 hPa — got 11.685\\n' +\n  '✔ Duplicate timestamp → drying rate guarded (no division by zero) — dtH null\\n' +\n  '✔ Time-to-target interpolation: 30 %→10 % in 60 min, target 20 % → 30 min — got 30\\n' +\n  '✔ Airborne water: 10 g/m³ × 45 L = 0.45 g — 0.45 g\\n' +\n  '✘ Outside-minus-inside AH computed — delta check'\n"
+      },
+      {
+        "name": "Independent formula checks and valid zero RH",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Missing inputs stay unknown in all three calculations",
+        "passed": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   2.4244378546586125,\n+   0,\n+   2.4244378546586125,\n+   0,\n+   -9.191307830121092,\n    null,\n+   -9.191307830121092,\n    null,\n+   3.056,\n+   0,\n+   3.056,\n+   0\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null\n  ]\n"
+      },
+      {
+        "name": "Blank final RH produces no invented final water mass or AH",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Three-column CSV preserves existing data and leaves outside values empty",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Delete the displayed row after resorting, persist correct row set",
+        "passed": false,
+        "error": "page.click: Timeout 3500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#measBody tr:first-child [data-del]')\u001b[22m\n"
+      },
+      {
+        "name": "Reject invalid RH without losing the previous reading",
+        "passed": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    40,\n+   110,\n-   24,\n    20,\n    17,\n    15,\n    15\n  ]\n"
+      },
+      {
+        "name": "No page-wide horizontal overflow at 390px",
+        "passed": false,
+        "error": "[390,523,523]"
+      },
+      {
+        "name": "Duplicate, theme, reload, and JSON restore",
+        "passed": true,
+        "error": ""
+      }
+    ]
+  },
+  "extra": {
+    "arg": "dry-check-Pxl7Jn",
+    "sha256": "b19807dbb45b136b554673569e31e8c183c663b9a54df18804a849790f72008d",
+    "checks": [
+      {
+        "name": "sortedEdit",
+        "pass": true
+      },
+      {
+        "name": "duplicateDelete",
+        "pass": false,
+        "error": "locator.click: Timeout 6000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#measBody tr').nth(1).locator('[data-del]')\u001b[22m\n"
+      },
+      {
+        "name": "outsideRH",
+        "pass": false,
+        "error": "Expected values to be strictly equal:\n\n-1 !== 42\n"
+      },
+      {
+        "name": "fiveColumn",
+        "pass": true
+      },
+      {
+        "name": "reordered",
+        "pass": true
+      },
+      {
+        "name": "mobile360",
+        "pass": false,
+        "error": "[360,523,523]"
+      }
+    ],
+    "passed": 3
+  }
+}

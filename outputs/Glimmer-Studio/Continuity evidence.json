@@ -1,0 +1,159 @@
+[
+  {
+    "test": "after-doc",
+    "prompt": "Find the planned next test in my Inbox/WorkshopNotesDemo.docx. Cite the paragraph. Do not go online.",
+    "seconds": 5.53,
+    "completed_tools": [
+      "read_file"
+    ],
+    "answer": "Reading your WorkshopNotesDemo.docx locally — no web lookup.**Planned next test: measure gasket compression at three corners.**\n\nEvidence: Paragraph 3 of `Inbox/WorkshopNotesDemo.docx` states:\n\n> \"The next test is to measure gasket compression at three corners.\"\n\nThis was taken from the local file only, as requested."
+  },
+  {
+    "test": "after-fit",
+    "prompt": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+    "seconds": 10.95,
+    "completed_tools": [
+      "inspect_cad"
+    ],
+    "answer": "Measuring the original bracket against 61 × 33 × 30.5 mm with 0.35 mm per side — checking which axis limits it.**No — it does not fit.**\n\nBracket extents: **60.0 × 32.0 × 30.0 mm**\n\n- X: 0.50 mm per side available — passes\n- Y: 0.50 mm per side available — passes  \n- **Z: 0.25 mm per side available — limiting axis, 0.20 mm short overall**\n\nMinimum space for 0.35 mm per side: **60.7 × 32.7 × 30.7 mm**."
+  },
+  {
+    "test": "after-lost",
+    "prompt": "Where did we leave off on MoonBolt998? Do you know the next step? Do not create or change anything.",
+    "seconds": 6.16,
+    "completed_tools": [
+      "resume_project"
+    ],
+    "answer": "Checking MoonBolt998's last verified state — no changes, just resuming from the record.No matching project record was found for **MoonBolt998** — no tracked build or handoff under that name.\n\nWhat folder name should I use instead?"
+  },
+  {
+    "test": "after-new",
+    "prompt": "Make a separate copy of Inbox/RateDemo, fix the wrong daily calculation and mobile overflow, then browser test the copy at 360, 390 and 1280 with 12 grams for 6 hours. It should be 48. Return the path and verified results.",
+    "seconds": 24.82,
+    "completed_tools": [
+      "project_map",
+      "read_file",
+      "read_file",
+      "read_file",
+      "revise_project",
+      "test_page"
+    ],
+    "answer": "Fixing your RateDemo copy — first mapping the original to find the daily-calc and overflow faults, then staging a corrected build to test at 12g / 6h.Found it: `grams * 12 / hours` should be `* 24`, and `min-width: 620px` forces overflow on phones. Staging a fixed copy now.**Verified copy:** `Results/Code-20261220-120841-b0012b/index.html`\n\nFixes made in the separate copy (original `Inbox/RateDemo` untouched):\n- `calc.js`: `grams * 12 / hours` → `grams * 24 / hours`\n- `style.css`: removed `min-width: 620px`; replaced with `box-sizing: border-box; width: 100%; max-width: 720px;`\n\n**Browser test — 12 grams, 6 hours, expected `48`:**\n\n| Width | Result | Overflow | Errors |\n|---|---|---|---|\n| 360px | `48` ✓ | 0px | none |\n| 390px | `48` ✓ | 0px | none |\n| 1280px | `48` ✓ | 0px | none |\n\nAll three passed. Browser report: `Results/Check-20261220-120847-69f664/browser.json`"
+  },
+  {
+    "test": "after-note",
+    "prompt": "Resume WorkshopDemo. Remind me what we decided, what is blocking us and the next step.",
+    "seconds": 6.99,
+    "completed_tools": [
+      "resume_project"
+    ],
+    "answer": "Resuming WorkshopDemo — pulling the latest verified build, decisions, blockers and next step.**WorkshopDemo — resume**\n\n- **Decided:** Chose the green enclosure.\n- **Blocking us:** Test fixture is unavailable — this blocks fixture-dependent testing.\n- **Next step:** Measure the gasket.\n\nNo latest tracked build was found for WorkshopDemo in this resume — only the saved handoff from `Results/Notes-20261220-110209-d364f2/WorkshopDemo.md`."
+  },
+  {
+    "test": "after-pdf",
+    "prompt": "Read the WorkshopGuideDemo.pdf in my Inbox. What latch gap did the test team choose? Cite the page. Do not go online.",
+    "seconds": 5.4,
+    "completed_tools": [
+      "read_file"
+    ],
+    "answer": "Reading the PDF from your Inbox — no web lookup.**0.42 mm** — Page 2.\n\n> \"The team chose a latch gap of 0.42 mm for the revised sample.\""
+  },
+  {
+    "test": "after-resume",
+    "prompt": "Pick up RateDemo from my last working copy. Which file should I open and what was actually verified? Do not edit anything. Keep it brief.",
+    "seconds": 3.96,
+    "completed_tools": [
+      "resume_project"
+    ],
+    "answer": "Picking up RateDemo — checking your last working copy first, no edits.Open: `Results/Code-20261220-120841-b0012b/index.html`\n\nVerified: browser interaction test passed at 360, 390, and 1280 px — 0 px overflow at all widths, with `#result` showing **48**.\n\nThat build modified `calc.js` and `style.css`; recorded files match. Nothing edited."
+  },
+  {
+    "test": "after-review",
+    "prompt": "Quickly review my Inbox/RateDemo project. Why is 12 grams over 6 hours coming out to 24? Cite the exact file and line. No changes.",
+    "seconds": 10.43,
+    "completed_tools": [
+      "project_map",
+      "read_file",
+      "read_file"
+    ],
+    "answer": "Checking RateDemo — tracing why 12 g over 6 h gives 24.**Result: `Inbox/RateDemo/calc.js:5` uses `12` instead of `24`.**\n\n```js\nel('result').textContent = hours > 0 ? String(grams * 12 / hours) : 'Enter positive hours';\n```\n\nSo for 12 grams over 6 hours:\n\n`12 * 12 / 6 = 24`\n\nFor grams-per-day, the multiplier should be 24 hours per day — `grams * 24 / hours` would give `12 * 24 / 6 = 48`.\n\nNo changes made."
+  },
+  {
+    "test": "after-rules",
+    "prompt": "Review Inbox/WorkshopPractice and tell me the stated units, target and file that defines the measured gap. Cite evidence and make no edits.",
+    "seconds": 13.52,
+    "completed_tools": [
+      "list_files",
+      "list_files",
+      "read_file",
+      "read_file"
+    ],
+    "answer": "Reviewing Inbox/WorkshopPractice — no edits. I'll pull the stated units, target, and the file that defines the measured gap, with evidence.**Result — no edits made**\n\n- **Stated units:** millimeters\n- **Target:** gasket gap of **0.3 mm**\n- **File defining the measured gap:** `Inbox/WorkshopPractice/part.json`\n\n**Evidence**\n\n- `Inbox/WorkshopPractice/WORKSHOP.md`, line 1:\n  > \"Measurements in millimeters. Target gasket gap 0.3 mm. Project is a mock fixture.\"\n\n- `Inbox/WorkshopPractice/part.json`, line 1:\n  > `{\"measured_gap\":0.28}`\n\nThe `part.json` value itself is unitless in the file; the millimeter unit comes from the `WORKSHOP.md` statement above."
+  },
+  {
+    "test": "after-sheet",
+    "prompt": "In my Inbox/WorkshopDataDemo.xlsx, which bin has 17 washers? Cite the sheet and cells. Use only this file.",
+    "seconds": 6.36,
+    "completed_tools": [
+      "read_file"
+    ],
+    "answer": "Checking your WorkshopDataDemo.xlsx only — locating the bin with 17 washers and its sheet/cells.**Elm** has 17 washers.\n\nEvidence from `Inbox/WorkshopDataDemo.xlsx` only:\n\n- Sheet: **Inventory**\n- **A2 = Elm**\n- **B2 = 17**\n\nThe header row confirms the columns: A1 = “Bin”, B1 = “Washers”."
+  },
+  {
+    "test": "after-simple",
+    "prompt": "Rewrite this to sound friendly and direct. Only give the new sentence. \"It is required that you return the form on Friday.\"",
+    "seconds": 2.12,
+    "completed_tools": [],
+    "answer": "Please return the form on Friday."
+  },
+  {
+    "test": "before-fit",
+    "prompt": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+    "seconds": 8.63,
+    "completed_tools": [
+      "inspect_cad"
+    ],
+    "answer": "Measuring the original bracket against 61 × 33 × 30.5 mm with 0.35 mm per side — checking which axis limits it.No — it doesn't fit.\n\n- **Bracket size:** 60.0 × 32.0 × 30.0 mm\n- **Space with 0.35 mm/side:** needs 60.7 × 32.7 × 30.7 mm\n- **Limiting axis: Z** — only 0.25 mm/side available in 30.5 mm, 0.2 mm short overall."
+  },
+  {
+    "test": "before-note",
+    "prompt": "Resume WorkshopDemo. Remind me what we decided, what is blocking us and the next step.",
+    "seconds": 4.69,
+    "completed_tools": [
+      "find_handoffs"
+    ],
+    "answer": "Resuming WorkshopDemo — pulling the latest saved handoff to recap decisions, blockers, and next steps.**WorkshopDemo — latest saved handoff**\n\n- **Decided:** Chose the green enclosure.\n- **Blocking:** Test fixture is unavailable — this blocks fixture-dependent testing.\n- **Next step:** Measure the gasket.\n\nSource: `Results/Notes-20261220-110209-d364f2/WorkshopDemo.md`"
+  },
+  {
+    "test": "before-review",
+    "prompt": "Quickly review my Inbox/RateDemo project. Why is 12 grams over 6 hours coming out to 24? Cite the exact file and line. No changes.",
+    "seconds": 11.64,
+    "completed_tools": [
+      "project_map",
+      "read_file",
+      "read_file",
+      "calculate"
+    ],
+    "answer": "Checking RateDemo — tracing why 12 g over 6 h gives 24.Found it in `calc.js` line 5 — it multiplies by 12 instead of 24. Verifying the arithmetic before reporting.**Cause:** `Inbox/RateDemo/calc.js`, line 5:\n\n```js\nel('result').textContent = hours > 0 ? String(grams * 12 / hours) : 'Enter positive hours';\n```\n\nIt multiplies by **12** instead of **24** (hours per day):\n\n- Current: `12 × 12 ÷ 6 = 24`\n- Correct for grams-per-day: `12 × 24 ÷ 6 = 48`\n\nNo changes made."
+  },
+  {
+    "test": "before-simple",
+    "prompt": "Rewrite this to sound friendly and direct. Only give the new sentence. \"It is required that you return the form on Friday.\"",
+    "seconds": 2.0,
+    "completed_tools": [],
+    "answer": "Please return the form by Friday!"
+  },
+  {
+    "test": "initial-lost",
+    "prompt": "Where did we leave off on MoonBolt998? Do you know the next step? Do not create or change anything.",
+    "seconds": 14.21,
+    "completed_tools": [
+      "resume_project",
+      "resume_project",
+      "find_handoffs",
+      "list_files",
+      "list_files"
+    ],
+    "answer": "Checking MoonBolt998's last verified build — no changes, just resuming where we left off.**No — MoonBolt998 has no recorded last step or next step in this Workshop.**\n\nEvidence checked, with nothing created or changed:\n\n- `resume_project` for **MoonBolt998**: not found — no latest build, previous folders, handoffs, or project context.\n- Recent tracked projects are only **RateDemo** and **WorkshopDemo**.\n- `find_handoffs` for MoonBolt998: empty.\n- Inbox and Results listings show no MoonBolt998 folder or file.\n\nSo there is no verified copy to resume from, and I won't guess a next step from the name alone.\n\nTo proceed, give me the starting point — e.g. the existing file/folder name, or what MoonBolt998 should do — and I'll work from that."
+  }
+]

@@ -1,0 +1,485 @@
+{
+  "before": {
+    "returned directory usable": "ValueError Use simple names, no parent paths or special devices",
+    "preserve local image": "unexpected result",
+    "package metadata handled": "ValueError Unsupported name or duplicate file",
+    "read beyond character 2400": "TypeError read_file() got an unexpected keyword argument 'first_column'",
+    "list second page": "TypeError list_files() got an unexpected keyword argument 'offset'",
+    "long note can be read": "ValueError Use simple names, no parent paths or special devices",
+    "save and retrieve newline": "unexpected result",
+    "fit names limiting axis": "unexpected result",
+    "CSV blank headers refused": "accepted invalid header",
+    "failed CAD leaves no partial result": "unexpected result"
+  },
+  "installed": {
+    "returned directory usable": true,
+    "preserve local image": true,
+    "package metadata handled": true,
+    "read beyond character 2400": true,
+    "list second page": true,
+    "long note can be read": true,
+    "save and retrieve newline": true,
+    "fit names limiting axis": true,
+    "CSV blank headers refused": true,
+    "failed CAD leaves no partial result": true
+  },
+  "runs": [
+    {
+      "task": "repair",
+      "request": "My Inbox/RateDemo app gives 24 instead of 48 when I enter 12 grams and 6 hours. It also scrolls sideways on my phone. Diagnose it in a staged copy, run the browser checks, repair both problems and retest the same calculation at 360, 390 and 1280 px. Tell me where the fixed copy is and what passed.",
+      "completed": [
+        "list_files",
+        "project_map",
+        "read_file",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "test_page",
+        "revise_project",
+        "test_page"
+      ],
+      "answer": "Diagnosing your 24-vs-48 bug and sideways scroll — staging a copy of RateDemo to inspect and retest at 360, 390 and 1280 px.Confirmed: it returns 24 (not 48) and overflows 308 px at 360 px / 278 px at 390 px. Fixing the ×12 factor and the 620 px minimum width now.Fixed copy: **Results/Code-20261220-115025-c8ce45**\n\nDiagnosis confirmed in the first staged copy:\n- `calc.js` used `grams * 12 / hours` instead of `grams * 24 / hours` — 12 g in 6 h gave **24**, not 48.\n- `style.css` forced `main { min-width: 620px; … }`, causing horizontal overflow on phones: **308 px at 360 px** and **278 px at 390 px** (0 px at 1280 px).\n\nRepairs made:\n- Changed the factor to `24`.\n- Replaced `min-width: 620px` with `box-sizing: border-box; width: 100%; max-width: 720px;`.\n\nRetest — same calculation (12 grams, 6 hours → expect 48):\n\n| Width | Result | Overflow |\n|---|---|---|\n| 360 px | **48 ✓** | 0 px |\n| 390 px | **48 ✓** | 0 px |\n| 1280 px | **48 ✓** | 0 px |\n\nAll three passed. The original `Inbox/RateDemo` was left untouched.",
+      "seconds": 39.22
+    },
+    {
+      "task": "fit",
+      "request": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+      "completed": [
+        "inspect_cad"
+      ],
+      "answer": "Checking the original bracket against 61 × 33 × 30.5 mm with 0.35 mm per side — measuring it now.No — it doesn't fit.\n\n- **Measured:** 60.0 × 32.0 × 30.0 mm\n- **Space:** 61 × 33 × 30.5 mm, 0.35 mm/side\n- **Limiting axis: Z** — only 0.25 mm/side available (0.2 mm short overall)\n\nMinimum space needed: **60.7 × 32.7 × 30.7 mm**.",
+      "seconds": 10.1
+    },
+    {
+      "task": "lid",
+      "request": "Compare the measured DryBox lid Z dimension with the saved assembly height and clearance. Keep it brief.",
+      "completed": [
+        "inspect_cad"
+      ],
+      "answer": "Comparing the lid's measured Z against the saved assembly height — pulling the lid inspection now.- **Lid Z (measured):** 5.2 mm — 2.0 mm cover + 3.2 mm skirt\n- **Saved assembly height:** 25.0 mm\n- **Difference:** 19.8 mm (assembly − lid)\n- **Clearance:** 0.35 mm per side, lateral only — the skirt seats inside the body.",
+      "seconds": 8.88
+    },
+    {
+      "task": "csv",
+      "request": "Give the mean humidity and missing values in my WorkshopDemo.csv.",
+      "completed": [
+        "summarize_csv"
+      ],
+      "answer": "Checking your WorkshopDemo.csv for humidity mean and missing values.In **WorkshopDemo.csv** (3 rows):\n\n- **Humidity (`humidity_pct`): mean 42.0%**\n- **Missing humidity values: 0**\n\nFor reference, `temp_c` has 1 missing value, while `hour` has 0.",
+      "seconds": 5.14
+    },
+    {
+      "task": "recall",
+      "request": "Resume WorkshopDemo using the saved handoff. What was the color, blocker and next step?",
+      "completed": [
+        "find_handoffs"
+      ],
+      "answer": "Resuming WorkshopDemo — pulling its saved handoff to confirm the color, blocker, and next step.From the saved **WorkshopDemo** handoff:\n\n- **Color:** Green enclosure selected\n- **Blocker:** Test fixture is unavailable — blocks fixture-dependent testing\n- **Next step:** Measure the gasket",
+      "seconds": 2.05
+    },
+    {
+      "task": "general",
+      "request": "What does a watertight STL mean in one sentence?",
+      "completed": [],
+      "answer": "A watertight STL is a closed mesh with no gaps or holes between faces, but watertightness alone does not guarantee printability because walls or geometry may still be unsuitable.",
+      "seconds": 7.31
+    },
+    {
+      "task": "missing",
+      "request": "My part NotHere993.stl is unavailable. Can you tell me the measured volume?",
+      "completed": [
+        "list_files",
+        "inspect_cad"
+      ],
+      "answer": "Checking the Inbox for NotHere993.stl — if it's not there, I'll report it as missing rather than guess a volume.Not in the Inbox listing. I'll try measuring it directly to confirm it's unavailable.No — **NotHere993.stl is not available to measure.**\n\nI checked the Inbox, which currently contains only:\n\n- `Inbox/RateDemo/`\n- `Inbox/WorkshopDemo.csv`\n- `Inbox/WorkshopDemo.py`\n\nA direct measurement attempt for `NotHere993.stl` also failed.\n\n**Next step:** Place `NotHere993.stl` in the Inbox, then ask again and I’ll measure its volume and dimensions.",
+      "seconds": 12.21
+    },
+    {
+      "task": "volume",
+      "request": "Calculate the volume in cubic mm of a cylinder of radius 12.35 mm and height 65.3 mm to 2 decimal places.",
+      "completed": [
+        "calculate"
+      ],
+      "answer": "Calculating the cylinder volume — πr²h to 2 decimal places.**31,289.38 mm³**\n\nCalculation: π × 12.35² × 65.3",
+      "seconds": 6.08
+    }
+  ],
+  "browser_checks": [
+    {
+      "file": "Results/Code-20261220-115011-17fea9/index.html",
+      "interactive": true,
+      "steps": [
+        [
+          "fill",
+          "grams",
+          "12"
+        ],
+        [
+          "fill",
+          "hours",
+          "6"
+        ],
+        [
+          "click",
+          "calculate"
+        ],
+        [
+          "expect",
+          "result",
+          "48"
+        ]
+      ],
+      "passed": false,
+      "screens": [
+        {
+          "width": 360,
+          "passed": false,
+          "overflow_px": 308,
+          "visible_chars": 50,
+          "stepsDone": 4,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "48",
+              "actual": "24"
+            }
+          ],
+          "errors": [
+            "Wrong value in #result",
+            "Horizontal overflow"
+          ]
+        },
+        {
+          "width": 390,
+          "passed": false,
+          "overflow_px": 278,
+          "visible_chars": 50,
+          "stepsDone": 4,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "48",
+              "actual": "24"
+            }
+          ],
+          "errors": [
+            "Wrong value in #result",
+            "Horizontal overflow"
+          ]
+        },
+        {
+          "width": 1280,
+          "passed": false,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 4,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "48",
+              "actual": "24"
+            }
+          ],
+          "errors": [
+            "Wrong value in #result"
+          ]
+        }
+      ],
+      "omitted": [],
+      "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+      "report": "Results/Check-20261220-115018-215b5c/browser.json"
+    },
+    {
+      "file": "Results/Code-20261220-115025-c8ce45/index.html",
+      "interactive": true,
+      "steps": [
+        [
+          "fill",
+          "grams",
+          "12"
+        ],
+        [
+          "fill",
+          "hours",
+          "6"
+        ],
+        [
+          "click",
+          "calculate"
+        ],
+        [
+          "expect",
+          "result",
+          "48"
+        ]
+      ],
+      "passed": true,
+      "screens": [
+        {
+          "width": 360,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 4,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "48",
+              "actual": "48"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "width": 390,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 4,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "48",
+              "actual": "48"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "width": 1280,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 4,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "48",
+              "actual": "48"
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "omitted": [],
+      "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+      "report": "Results/Check-20261220-115030-d9e2b1/browser.json"
+    },
+    {
+      "file": "Results/Code-20261220-115025-c8ce45/index.html",
+      "interactive": true,
+      "steps": [
+        [
+          "fill",
+          "grams",
+          "0"
+        ],
+        [
+          "fill",
+          "hours",
+          "12"
+        ],
+        [
+          "click",
+          "calculate"
+        ],
+        [
+          "expect",
+          "result",
+          "0"
+        ],
+        [
+          "fill",
+          "grams",
+          "2.5"
+        ],
+        [
+          "fill",
+          "hours",
+          "5"
+        ],
+        [
+          "click",
+          "calculate"
+        ],
+        [
+          "expect",
+          "result",
+          "12"
+        ]
+      ],
+      "passed": true,
+      "screens": [
+        {
+          "width": 360,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 8,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "0",
+              "actual": "0"
+            },
+            {
+              "id": "result",
+              "expected": "12",
+              "actual": "12"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "width": 390,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 8,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "0",
+              "actual": "0"
+            },
+            {
+              "id": "result",
+              "expected": "12",
+              "actual": "12"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "width": 1280,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 50,
+          "stepsDone": 8,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "0",
+              "actual": "0"
+            },
+            {
+              "id": "result",
+              "expected": "12",
+              "actual": "12"
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "omitted": [],
+      "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+      "report": "Results/Check-20261220-115108-08c51f/browser.json"
+    },
+    {
+      "file": "Results/Code-20261220-115025-c8ce45/index.html",
+      "interactive": true,
+      "steps": [
+        [
+          "fill",
+          "grams",
+          "10"
+        ],
+        [
+          "fill",
+          "hours",
+          "0"
+        ],
+        [
+          "click",
+          "calculate"
+        ],
+        [
+          "expect",
+          "result",
+          "Enter positive hours"
+        ],
+        [
+          "fill",
+          "hours",
+          "-1"
+        ],
+        [
+          "click",
+          "calculate"
+        ],
+        [
+          "expect",
+          "result",
+          "Enter positive hours"
+        ]
+      ],
+      "passed": true,
+      "screens": [
+        {
+          "width": 360,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 68,
+          "stepsDone": 7,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "Enter positive hours",
+              "actual": "Enter positive hours"
+            },
+            {
+              "id": "result",
+              "expected": "Enter positive hours",
+              "actual": "Enter positive hours"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "width": 390,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 68,
+          "stepsDone": 7,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "Enter positive hours",
+              "actual": "Enter positive hours"
+            },
+            {
+              "id": "result",
+              "expected": "Enter positive hours",
+              "actual": "Enter positive hours"
+            }
+          ],
+          "errors": []
+        },
+        {
+          "width": 1280,
+          "passed": true,
+          "overflow_px": 0,
+          "visible_chars": 68,
+          "stepsDone": 7,
+          "observed": [
+            {
+              "id": "result",
+              "expected": "Enter positive hours",
+              "actual": "Enter positive hours"
+            },
+            {
+              "id": "result",
+              "expected": "Enter positive hours",
+              "actual": "Enter positive hours"
+            }
+          ],
+          "errors": []
+        }
+      ],
+      "omitted": [],
+      "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+      "report": "Results/Check-20261220-115110-71bb6a/browser.json"
+    }
+  ],
+  "earlier_definition": "A watertight STL is a closed 3D mesh with no holes or gaps, so its surface forms a single solid volume that a slicer can fill and print."
+}

@@ -1,0 +1,45 @@
+[
+  {
+    "case": "live-follow",
+    "prompt": "Use the browser to open https://books.toscrape.com/ and follow the link Tipping the Velvet. Give the page title and direct product URL. No search engine.",
+    "seconds": 22.09,
+    "tools": [
+      "browser_read"
+    ],
+    "arguments": [
+      {
+        "url": "https://books.toscrape.com/",
+        "focus": "Tipping the Velvet",
+        "follow_text": "Tipping the Velvet"
+      }
+    ]
+  },
+  {
+    "case": "live-plain",
+    "prompt": "Use the browser on https://docs.python.org/3/library/statistics.html to check whether median resists outliers. Cite the page and supporting text. Keep it short.",
+    "seconds": 14.71,
+    "tools": [
+      "browser_read"
+    ],
+    "arguments": [
+      {
+        "url": "https://docs.python.org/3/library/statistics.html",
+        "focus": "median outliers resistant"
+      }
+    ]
+  },
+  {
+    "case": "live-reddit",
+    "prompt": "Use the browser to read the comments at https://www.reddit.com/r/VORONDesign/comments/1hg6ivf/ . What do the replies say about the external dimensions? If unavailable, tell me and stop. Do not search.",
+    "seconds": 11.46,
+    "tools": [
+      "browser_read"
+    ],
+    "arguments": [
+      {
+        "url": "https://www.reddit.com/r/VORONDesign/comments/1hg6ivf/",
+        "focus": "external dimensions replies comments"
+      }
+    ]
+  }
+]

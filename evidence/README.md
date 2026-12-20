@@ -1,0 +1,21 @@
+# Evidence map
+
+The numbers in this repository are observations from one Windows workstation. Preserve the date, test conditions and model identifiers when reusing them. The [methodology](../docs/METHODOLOGY.md) defines a qualifying run.
+
+| Evidence | What it contains |
+| --- | --- |
+| [Baseline](../outputs/glimmer-baseline.md) · [agent trials](../outputs/agent-trials.csv) | Early control, effort and runner comparisons. A single successful trial is weak evidence. |
+| [Context](../outputs/context-trials.csv) · [Auto speed](../outputs/auto-speed.csv) · [64K agent comparison](../outputs/comparison-agents.csv) | Window sizes, measured prompt counts, timings and task-level outcomes. |
+| [Qwen context](../outputs/qwen-context.csv) · [28 project runs](../outputs/Qwen-vs-Glimmer.csv) | Equal-text and approximately equal-token retrieval, paired trials, tuning trials and censored failures. |
+| [Harness comparison](../outputs/DryBox-harness.csv) | Added source map and memory conditions, component results, sampled energy and regression failures. |
+| [Checker snapshots](checkpoints.json) · [final verifiers](final-verifiers.json) | Consecutive scores, failing check names, app hashes, timings and independent verifier outcomes where recorded. Some failed runs have no final record. |
+| [Telemetry](gpu) | 11,928 agent GPU samples combined by run, plus baseline captures and Qwen GPU, free RAM and remaining commit samples. Compressed files use ordinary gzip. |
+| [Selected applications](examples) | Three agent-generated HTML artifacts with original hashes. Treat generated code as untrusted. Inspect in an isolated environment. |
+| [Continuity](continuity-runs.json) · [research](research-runs.json) · [browser](browser-runs.json) | Selected prompt, routing and timing records. Network-dependent results can change. |
+| [Studio history](../outputs/Glimmer-Studio) | Validation, Workshop 2, merge verification, continuity and research reports. The counts describe different releases. |
+
+## Publication checks
+
+The publication copy was checked with the existing local Windows environment. The core suite validated CAD hashes, the selected paired score, 64K median, telemetry readability, arithmetic, isolated staging and project resolution. The Chromium suite ran at three widths, rejected stale evidence and exercised a saved discussion with nested replies and paging. The research tests included private-network rejection, robots checks, mocked age prompts, offline unit costs and PDF text. The document probe exercised generated PDF, DOCX and XLSX files, invalid copies and project continuity.
+
+The current release is a curated snapshot. Original raw chat databases, full event logs, assistant credentials, private backups and signed-in web data are excluded. Raw web snapshots and copied pages are unnecessary to replay these tests. Historic documents can mention artifacts held only on the original test PC. Sample prompts, behavior, guardrails, test scripts, selected outputs and sanitized results carry the project context forward.

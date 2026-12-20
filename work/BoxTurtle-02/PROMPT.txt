@@ -1,0 +1,18 @@
+Build a new offline single-file app called BoxTurtle Sieve Log. Work only in the current app folder. First print the absolute working directory. If AGENTS.md for BoxTurtle benchmark 02 is missing, stop. Read it. Create index.html from scratch. Use only inline HTML, CSS and vanilla JS. No external dependencies or network. No images or screenshots.
+
+Design a polished responsive dashboard to log 3A desiccant weigh-ins. Include clear units, labeled controls, a time-series line chart, an interval table, and an explanation of uncertainty. Focus on usefulness at a workbench. No horizontal page overflow at 390px. Wide tables may scroll locally.
+
+Required interface (IDs are part of the contract).
+- textarea #csv, editable input #errorGrams initially 0.5, buttons #analyze and #sample. #sample loads AND analyzes the following synthetic example. Start with this example on first use.
+hours,grams
+0,170
+12,173
+36,174
+48,172
+- Accept plain two-column CSV with that header, decimal numbers, whitespace, CRLF and blank lines. Sort by hours, preserve all valid rows, require at least two. Reject duplicate times, negative hours, nonpositive masses, empty cells, extra columns, wrong header, nonfinite values and blank or negative error bounds. Zero error is valid. Reject the entire invalid submission. Show a helpful visible message in #error, clear it on success. Preserve the previous valid results and saved data on rejection.
+- #netGain and #dailyRate must each contain a single signed or unsigned number to two decimal places, with units outside the element. Net gain = final minus initial grams. Overall g/day = net gain times 24 divided by total elapsed hours. Do not average interval rates.
+- #intervals is a tbody with one row per consecutive chronological pair. First six cells in order: start hour, end hour, change in grams, g/day, lower g/day, upper g/day. Numeric text only, last four to two decimals. For a bounded scale error of ±e grams per reading, worst-case interval change is change ±2e. Convert both bounds to daily rates using the interval duration. Add a seventh cell with exactly Gain if lower > 0, Loss if upper < 0, otherwise Uncertain. Classify before rounding.
+- #chart must be a visible inline SVG with a polyline connecting the readings and one circle per reading. Map hours linearly to x and grams linearly to y (higher mass at top). Handle constant mass. Redraw on each valid analysis.
+- Restore the last successful CSV and error bound on reload using localStorage. Sample button replaces saved data. Explain why sieve mass change alone cannot establish an enclosure leak rate. Mention at least two alternative causes. Label sample data synthetic.
+
+Run node verify.cjs after building, then fix failures and retest for up to three repair rounds. Only edit index.html. No visual tools. Report the absolute file path, actual first and final scores, remaining failures and any limitations. If a command fails, report the error honestly.

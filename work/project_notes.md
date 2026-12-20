@@ -1,0 +1,2 @@
+## DryBox Lab project notes
+The single offline page stores state, selectedId, compareIds and theme under dryboxlab_v1. Experiments own measurements. getExp selects the active experiment. enrich filters and sorts copies by elapsed time and derives humidity fields for the UI. deltaAH is outside minus inside. Keep compatibility with saved experiments and JSON backups. renderAll refreshes the panels and saves state. bind wires UI events. The app runs without a build step. Treat these notes as navigation hints and confirm them in the current source.

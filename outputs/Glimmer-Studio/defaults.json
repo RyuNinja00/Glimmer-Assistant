@@ -1,0 +1,21 @@
+{
+  "emoji": "🛠️",
+  "starters": [
+    "Where did we leave off? Show recent projects, then help me continue the right one.",
+    "Review my Inbox. What files can we work on?",
+    "Summarize a document in my Inbox with citations and flag open questions.",
+    "Help me compare a part across Amazon and other stores. Ask for the item and exact variant, then check stock, shipping and price evidence.",
+    "Compare the original DryBox lid with the saved assembly height and clearance.",
+    "Review a project copy for likely bugs. Prioritize fixes and cite the files.",
+    "Save a short handoff with decisions, open issues and the next step.",
+    "Help me research a topic in depth. Ask what I am deciding, then check primary sources against independent evidence and cite them."
+  ],
+  "temperature": 0.15,
+  "webSearch": true,
+  "webFetch": false,
+  "deepResearch": false,
+  "codeTools": false,
+  "mcpTools": true,
+  "mcpServers": [],
+  "thinkingEffort": "medium"
+}

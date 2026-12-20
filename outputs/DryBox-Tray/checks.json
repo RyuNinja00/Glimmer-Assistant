@@ -1,0 +1,87 @@
+{
+  "body": {
+    "step": {
+      "extents": [
+        100.0,
+        62.0,
+        23.0
+      ],
+      "solids": 1,
+      "valid": true,
+      "volume": 27564.7645
+    },
+    "stl": {
+      "extents": [
+        100.0,
+        62.0,
+        23.0
+      ],
+      "triangles": 1308,
+      "bodies": 1,
+      "watertight": true,
+      "consistent_winding": true,
+      "positive_volume": true,
+      "volume": 27564.4505
+    }
+  },
+  "lid": {
+    "step": {
+      "extents": [
+        100.0,
+        62.0,
+        5.2
+      ],
+      "solids": 1,
+      "valid": true,
+      "volume": 12301.309
+    },
+    "stl": {
+      "extents": [
+        100.0,
+        62.0,
+        5.2
+      ],
+      "triangles": 12912,
+      "bodies": 1,
+      "watertight": true,
+      "consistent_winding": true,
+      "positive_volume": true,
+      "volume": 12301.2691
+    }
+  },
+  "assembled": {
+    "extents": [
+      100.0,
+      62.0,
+      25.0
+    ],
+    "solids": 2,
+    "valid": true,
+    "volume": 39866.0735,
+    "overlap_mm3": 0.0,
+    "nominal_clearance_per_side_mm": 0.35,
+    "open_slots": 17
+  },
+  "units": "mm, mm^3",
+  "parameters": {
+    "width": 100,
+    "depth": 62,
+    "height": 25,
+    "wall": 2.0,
+    "floor": 2.4,
+    "radius": 5,
+    "cover": 2,
+    "skirt": 3.2,
+    "clearance": 0.35,
+    "slots": 17,
+    "slot_width": 1.6,
+    "slot_length": 36
+  },
+  "sha256": {
+    "assembled.step": "305980a465815e8309df187abb661a77bebbb530fe65bcc6385157a31f3c7902",
+    "body.step": "57c4a2f77082628f89042a0d49c6fc9603685160c0e620ab6b92fbbf286e3224",
+    "body.stl": "b6869b6edf6be162733b48b8a27ce3347cdfcb577dcd3661f73bde9c9e837d5e",
+    "lid.step": "aa8cfe4b17a955d7b2a58e80bebf1b02411d9ce5306dbe8730c186b55f054d8f",
+    "lid.stl": "d18b278df7d858aa25783b79fdc93677263ae8ba81033a341c67b4aa653b324a"
+  }
+}

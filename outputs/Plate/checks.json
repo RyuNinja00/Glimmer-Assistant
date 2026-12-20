@@ -1,0 +1,60 @@
+{
+  "plate": {
+    "step": {
+      "extents": [
+        80.0,
+        44.0,
+        4.0
+      ],
+      "solids": 1,
+      "valid": true,
+      "volume": 13781.777
+    },
+    "stl": {
+      "extents": [
+        80.0,
+        44.0,
+        4.0
+      ],
+      "triangles": 3196,
+      "bodies": 1,
+      "watertight": true,
+      "consistent_winding": true,
+      "positive_volume": true,
+      "volume": 13781.7895
+    }
+  },
+  "units": "mm, mm^3",
+  "parameters": {
+    "width": 80,
+    "depth": 44,
+    "height": 4,
+    "radius": 4,
+    "holes": [
+      [
+        -30,
+        -12,
+        4.4
+      ],
+      [
+        -30,
+        12,
+        4.4
+      ],
+      [
+        30,
+        -12,
+        4.4
+      ],
+      [
+        30,
+        12,
+        4.4
+      ]
+    ]
+  },
+  "sha256": {
+    "plate.step": "6d253a37470b9b9bad7c2bcc056e32060495ccfc940f9c8882a42d113fd17205",
+    "plate.stl": "ed2857653518e2ef3645724c6fe6006d265bc41bac11ea0fa42955c74faad7a3"
+  }
+}

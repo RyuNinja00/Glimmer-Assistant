@@ -1,0 +1,45 @@
+[
+  {
+    "name": "Daily • Resume this project",
+    "mode": "handoff",
+    "task": "Recover the goal, decisions, known measurements and verified results. Identify what is still uncertain and the best next task. Keep it brief."
+  },
+  {
+    "name": "Build • DryBox repair and regression checks",
+    "mode": "app",
+    "targets": "index.html",
+    "task": "Repair DryBox Lab. Handle missing values without losing zeros, reject invalid humidity, map CSV columns by header even when reordered, preserve row identity when sorted, and correct the internal diagnostics using independent math. Keep all 13 tests, backups, themes and charts. Fix page overflow at 360 and 390 px. Do not hide content or disable tests."
+  },
+  {
+    "name": "Workshop • BoxTurtle moisture analysis",
+    "mode": "data",
+    "task": "Review the weigh-in table. Estimate net mass change and average daily rate only if the timestamps and units support it. Explain the effect of scale uncertainty, openings, ambient changes and filament. Do not infer a leak rate."
+  },
+  {
+    "name": "Workshop • Fit and tolerance review",
+    "mode": "engineering",
+    "task": "Check the dimensions in the project. List mating surfaces, worst-case fits and interferences. Distinguish diametral from per-side clearance. Identify the minimum missing measurements before printing."
+  },
+  {
+    "name": "Research • Compare options with evidence",
+    "mode": "web",
+    "task": "Compare available options against the project constraints. Prioritize primary specifications. Report dimensions, compatibility, uncertainties and citations. Recommend a choice and explain what could change it."
+  },
+  {
+    "name": "GitHub • Prepare a handoff",
+    "mode": "review",
+    "task": "Review the current branch, file excerpts and pending changes. Draft a commit message and PR description with a test checklist, unresolved issues and a rollback plan. Do not publish anything."
+  },
+  {
+    "name": "CAD • Removable vented tray",
+    "mode": "design",
+    "kind": "tray",
+    "task": "Design a 100 × 62 × 25 mm closed tray with a 2 mm cover, 2 mm walls, 2.4 mm bottom, 5 mm corners, 3.2 mm skirt and 0.35 mm per-side clearance. Use 17 slots 1.6 mm by 36 mm."
+  },
+  {
+    "name": "Write • Offline workbench app",
+    "mode": "app",
+    "targets": "index.html",
+    "task": "Create an offline sensor log with elapsed time, mass, temperature and humidity. Include CSV import and export, a responsive chart, persistent storage, units, validation and a synthetic example."
+  }
+]

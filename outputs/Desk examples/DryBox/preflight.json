@@ -1,0 +1,93 @@
+{
+  "sha256": "6cde32ea68a2d8b36386053d6f379b849b4322b7b9d55065066b5ab3268b2a67",
+  "core": {
+    "passed": 3,
+    "total": 10,
+    "reports": [
+      {
+        "name": "Offline desktop start, six sample B rows, four rendered charts",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "All 13 original diagnostic cases pass",
+        "passed": false,
+        "error": "The input did not match the regular expression /13\\s*\\/\\s*13 passed/i. Input:\n\n'11/13 passed\\n' +\n  '\\n' +\n  '✔ 20 °C, 50 %RH → AH ≈ 8.64 g/m³ — got 8.637\\n' +\n  '✔ 20 °C, 50 %RH → dew point ≈ 9.3 °C — got 9.27\\n' +\n  '✔ 25 °C, 100 %RH → dew point ≈ 25 °C — got 25.00\\n' +\n  '✔ 25 °C, 100 %RH → AH ≈ 23.0 g/m³ — got 23.021\\n' +\n  '✔ Doubling RH at constant T doubles AH — ratio 2.000\\n' +\n  '✔ RH −1 % rejected — rejected\\n' +\n  '✔ RH 101 % rejected — rejected\\n' +\n  '✔ RH 0 % → AH = 0, dew point undefined — AH 0, dew —\\n' +\n  '✘ Partial pressure 20 °C 50 % ≈ 6.14 hPa — got 11.685\\n' +\n  '✔ Duplicate timestamp → drying rate guarded (no division by zero) — dtH null\\n' +\n  '✔ Time-to-target interpolation: 30 %→10 % in 60 min, target 20 % → 30 min — got 30\\n' +\n  '✔ Airborne water: 10 g/m³ × 45 L = 0.45 g — 0.45 g\\n' +\n  '✘ Outside-minus-inside AH computed — delta check'\n"
+      },
+      {
+        "name": "Independent formula checks and valid zero RH",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Missing inputs stay unknown in all three calculations",
+        "passed": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   2.4244378546586125,\n+   0,\n+   2.4244378546586125,\n+   0,\n+   -9.191307830121092,\n    null,\n+   -9.191307830121092,\n    null,\n+   3.056,\n+   0,\n+   3.056,\n+   0\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null,\n-   null\n  ]\n"
+      },
+      {
+        "name": "Blank final RH produces no invented final water mass or AH",
+        "passed": false,
+        "error": "The input was expected to not match the regular expression /Final AH\\s*0\\.00\\b|Airborne water last\\s*0\\.000\\b/. Input:\n\n'Duration240 min\\n' +\n  'Initial RH40.0%\\n' +\n  'Final RH—%\\n' +\n  'Initial AH7.85 g/m³\\n' +\n  'Final AH0.00 g/m³\\n' +\n  'ΔAH (first→last)-7.85 g/m³\\n' +\n  'Overall AH rate-1.963 g/m³/h\\n' +\n  'Final dew point— °C\\n' +\n  'Airborne water first0.353 g\\n' +\n  'Airborne water last0.000 g\\n' +\n  'Time to 15% RH120.0 min\\n' +\n  'Time to 5 g/m³18.0 min'\n"
+      },
+      {
+        "name": "Three-column CSV preserves existing data and leaves outside values empty",
+        "passed": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    [\n      0,\n      21.1,\n      46,\n+     '0',\n+     '0'\n-     '',\n-     ''\n    ],\n    [\n      43,\n      21.3,\n      28,\n+     '43',\n+     '43'\n-     '',\n-     ''\n    ],\n-   [\n-     120,\n-     21.4,\n-     17,\n-     '',\n-     ''\n-   ]\n  ]\n"
+      },
+      {
+        "name": "Delete the displayed row after resorting, persist correct row set",
+        "passed": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   20,\n-   25,\n    30,\n    65,\n    120,\n    240\n  ]\n"
+      },
+      {
+        "name": "Reject invalid RH without losing the previous reading",
+        "passed": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    40,\n-   24,\n    20,\n    17,\n    15,\n    15\n  ]\n"
+      },
+      {
+        "name": "No page-wide horizontal overflow at 390px",
+        "passed": false,
+        "error": "[390,595,595]"
+      },
+      {
+        "name": "Duplicate, theme, reload, and JSON restore",
+        "passed": true,
+        "error": ""
+      }
+    ]
+  },
+  "extra": {
+    "arg": "dry-check-Cej88s",
+    "sha256": "6cde32ea68a2d8b36386053d6f379b849b4322b7b9d55065066b5ab3268b2a67",
+    "checks": [
+      {
+        "name": "sortedEdit",
+        "pass": true
+      },
+      {
+        "name": "duplicateDelete",
+        "pass": true
+      },
+      {
+        "name": "outsideRH",
+        "pass": false,
+        "error": "Expected values to be strictly equal:\n\n43 !== 42\n"
+      },
+      {
+        "name": "fiveColumn",
+        "pass": true
+      },
+      {
+        "name": "reordered",
+        "pass": false,
+        "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    [\n+     35,\n-     0,\n-     18,\n-     70,\n-     '',\n-     ''\n-   ],\n-   [\n-     52,\n      20,\n      35,\n+     35,\n+     35\n-     '',\n-     ''\n    ]\n  ]\n"
+      },
+      {
+        "name": "mobile360",
+        "pass": false,
+        "error": "[360,595,595]"
+      }
+    ],
+    "passed": 3
+  }
+}

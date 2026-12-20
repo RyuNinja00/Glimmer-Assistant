@@ -1,0 +1,45 @@
+# Project background and architecture
+
+## Why the project exists
+
+The original goal was a capable daily assistant running locally on a 12 GB GPU. The recurring needs were practical coding, mobile web development, engineering checks, parametric CAD and STL inspection, public GitHub research, document analysis, shopping comparisons and continuity between chats. The operator wanted one obvious place to start, sensible prompts supplied automatically and independent evidence when a task was complete.
+
+A previous guide was referenced as `Glimmer-1.5-4070-Ti.html`. The original HTML was unavailable in the accessible local folders. The [baseline](../outputs/glimmer-baseline.md), later controlled tests and this decision history carry forward the recovered information. Earlier thread-level numbers are historical observations. No private chat transcript or Studio database is included.
+
+## How the design evolved
+
+| Stage | Reason for the decision | Evidence or source |
+| --- | --- | --- |
+| Inference tuning | Establish the known 48K configuration, compare reasoning and speculative decoding, then test 64K and Qwen on the same tasks. | [Baseline](../outputs/glimmer-baseline.md) · [64K](../outputs/Glimmer-64K.md) · [Qwen](../outputs/Qwen-vs-Glimmer.md) |
+| Agent tooling | Try independent verifiers, failure diagnostics, a source outline and compact project notes. Keep tools that help on measured tasks. | [DryBox harness](../outputs/DryBox-harness.md) · [project note](../work/project_notes.md) · [source map](../work/navigation.py) |
+| Lab and Desk | Prototype isolated working copies, retrieval, handoffs, CAD, project selection and a local interface while Studio integration was uncertain. | [Lab](../outputs/Glimmer-Lab/README.md) · [Desk validation](../outputs/Glimmer%20Desk%20validation.md) |
+| Studio integration | Validate native tool discovery and measured CAD answers. Consolidate into one favorite assistant and one connector to avoid version selection. | [CAD pilot](../outputs/Unsloth-Native/Test%20results.md) · [merge verification](../outputs/Glimmer-Studio/Verification.md) |
+| Continuity | Store project identity and verification fingerprints with each staged build. Separate a newer draft from the previous passing copy. | [Continuity results](../outputs/Glimmer-Studio/Continuity%20checks.md) |
+| Research and browser | Distinguish indexed leads, fetched passages, structured product offers and user-supplied snapshots. Test citations and navigation through the model. | [Research checks](../outputs/Glimmer-Studio/Research%20checks.md) · [browser runs](../evidence/browser-runs.json) |
+
+## Execution path
+
+The Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions.txt) and a connector ID created on the local machine. [bridge.py](../outputs/Glimmer-Studio/bridge.py) runs a loopback MCP endpoint with a per-user Windows-protected key. The helper verifies the client address, host, origin and authorization. It has a challenge-response health check. Never expose it through a public tunnel.
+
+[workshop.py](../outputs/Glimmer-Studio/workshop.py) provides 17 core tools and registers three more from companion modules.
+
+| Purpose | Tools |
+| --- | --- |
+| Files, documents and CSVs | list_files, read_file, summarize_csv |
+| Measurements and CAD | calculate, check_fit, inspect_cad, tray_report, build_cad |
+| Code and browser verification | project_map, stage_code, patch_copy, revise_project, test_page |
+| Continuity and public code research | save_handoff, find_handoffs, resume_project, github_snapshot |
+| Web and products | deep_research, shop_compare, browser_read |
+
+The CAD worker uses an isolated CadQuery environment. Reference files are protected by [dependency hashes](../outputs/Glimmer-Studio/dependencies.json). STEP solid checks and STL mesh checks do not prove physical strength, fit or print quality. The optional Fusion import script is separate.
+
+The project test browser loads only staged files. The public reader receives HTML and a small approved asset set in a disposable Chromium context. External network requests from the page are blocked. Offline discussion copies do not execute scripts. Ordinary public research checks HTTPS targets, public IP addresses, robots rules, host pacing, redirects, content type and size. Some valid sites will still be inaccessible. Broad account access, purchases, messaging, age verification and CAPTCHA submission are outside this tool set.
+
+## Reference trail
+
+These are starting points for rechecking external integrations when software changes. Local tests are the evidence for the measured results.
+
+- [Unsloth documentation](https://unsloth.ai/docs) and [OpenCode permissions](https://opencode.ai/docs/permissions/) for model and agent setup.
+- [MCP](https://modelcontextprotocol.io/) and [Playwright](https://playwright.dev/docs/intro) for the tool interface and browsers.
+- [CadQuery documentation](https://cadquery.readthedocs.io/) for parametric parts and exports.
+- [Reddit Responsible Builder Policy](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) and [Amazon Creators API](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/introduction) for possible authorized integrations. No service credentials are included.

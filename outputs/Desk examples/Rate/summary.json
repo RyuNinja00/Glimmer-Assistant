@@ -1,0 +1,11 @@
+{
+  "reason": "completed",
+  "calls": 7,
+  "seconds": 31.0,
+  "sha256": "b4444a4f52097d9b48b5dc26f69151489282634233274c0a0b46ee3e6d442e52",
+  "changed": [
+    "trend.py",
+    "units.json"
+  ],
+  "target": "trend.py"
+}

@@ -1,0 +1,135 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glimmer Desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#192b3e;font:15px/1.5 "Segoe UI",sans-serif}button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button{background:white;border:1px solid #cfdae4;padding:9px 14px;border-radius:9px;font-weight:600}button:hover{background:#e8f6f4}button:disabled{opacity:.5;cursor:default}input,select,textarea{background:white;border:1px solid #c9d4df;padding:10px 12px;border-radius:9px;max-width:100%;width:100%}textarea{resize:vertical;display:block;min-height:90px}button:focus-visible,input:focus,textarea:focus,select:focus{outline:3px solid #83cbc2;outline-offset:1px}h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-1px;line-height:1.25}h2{font-size:19px}small,.sub{color:#52677d;font-size:13px}label{font-size:13px;font-weight:600;display:block;margin:14px 0 6px}aside{background:#142638;color:#dbe6ef;width:245px;position:fixed;inset:0 auto 0 0;overflow:auto;padding:27px 17px}aside button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;background:none;border:0;color:#dbe6ef;font-size:14px;padding:9px 12px}aside button:hover{background:#253e53}aside .active{color:#abf1df;background:#1f4a50}aside b{display:inline-grid;place-items:center;color:#8cd9cf;width:20px;font-size:17px}aside small{display:block;color:#92a8bc;letter-spacing:1.6px;text-transform:uppercase;font-size:10px;font-weight:700;margin:23px 11px 7px}.logo{font-size:20px;font-weight:650;display:flex;align-items:center;gap:11px;margin:0 10px 20px}.logo span{color:#89e6c9;font-size:28px}main{margin-left:245px;padding:22px clamp(18px,4vw,70px) 45px}.wrap{max-width:1050px;margin:auto}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.row input,.row select{flex:1;min-width:130px}.panel{background:white;border:1px solid #dfe6ed;border-radius:17px;box-shadow:0 5px 22px #28385506;padding:clamp(16px,2.5vw,26px);margin-top:18px}.top{margin-bottom:27px}#model{border-radius:24px;font-size:13px;background:#fff;padding:6px 14px;color:#2b625d;max-width:100%;overflow-wrap:anywhere}#model.good:before{content:'● ';color:#17a888}.tag{display:inline-block;background:#ebf7f4;color:#12645d;border-radius:7px;padding:5px 10px;font-size:12px;font-weight:600}.main{background:#096c64;color:white;border-color:#096c64;padding:11px 20px}.main:hover{background:#07574e}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 "Segoe UI",sans-serif;margin:16px 0;max-height:65vh;overflow:auto}#task{font-size:16px;min-height:112px;background:#fbfcfe}#help{margin-top:5px}#footer{margin-top:16px}input[type=checkbox]{width:auto;min-width:0;flex:none;accent-color:#096c64}#footer label{margin:0;color:#43586a}#status{color:#08675d;overflow-wrap:anywhere}#links a{display:block;color:#056d76;overflow-wrap:anywhere;margin:8px 0}#links{margin-bottom:14px}#projectbar{margin-bottom:23px}#recent{max-width:170px}#guide{font-size:13px;margin-top:12px;color:#425b75}summary{cursor:pointer}#msg{color:#a23336;margin-top:10px;overflow-wrap:anywhere}#history button{display:block;text-align:left;width:100%;margin:7px 0;font-weight:400;overflow-wrap:anywhere}.muted{border:none;background:none;font-size:13px;padding:6px;color:#4e6277}.warn{color:#924900;background:#fff2dc}.busy{animation:pulse 1.4s infinite}@keyframes pulse{50%{opacity:.5}}[hidden]{display:none!important}#nav button{min-height:38px}
+@media(max-width:870px){aside{position:static;width:100%;padding:12px}main{margin-left:0;padding:18px}#nav{display:flex;overflow:auto}#nav button{white-space:nowrap;width:auto}#nav small{display:none}.logo{margin-bottom:8px;font-size:17px}.logo span{font-size:18px}.row{gap:7px}#projectbar input{flex-basis:100%}#recent{max-width:100%}h1{font-size:25px}}
+</style>
+<aside><div class="logo"><span>✦</span>Glimmer Desk</div><div id="nav"></div></aside>
+<main><div class="wrap">
+<div class="row between top"><div class="row"><button id="model" title="Refresh Studio connection">Checking Studio…</button><button id="launch" hidden>Open Unsloth</button></div><div class="row"><button id="settings">Preferences</button><button id="exit" class="muted">Quit</button></div></div>
+<label for="project">Project folder</label><div id="projectbar" class="row"><input id="project" spellcheck="false"><button id="pick">Browse</button><select id="recent" aria-label="Recent folders"></select></div>
+<div class="row between"><h1 id="title"></h1><span class="tag" id="badge"></span></div><p class="sub" id="help"></p>
+<div class="panel" id="prefs" hidden>
+<h2>Saved guidance</h2><label for="style">Every project</label><textarea id="style" placeholder="My preferred units, writing style, tools and recurring requirements" maxlength="1600"></textarea>
+<label for="rules">Only this project</label><textarea id="rules" maxlength="1800" placeholder="Persistent constraints, design decisions and preferences"></textarea>
+<pre id="notes"></pre><div class="row"><button id="save" class="main">Save guidance</button><button id="clear">Clear conversation</button></div><small>Clearing conversation removes the local history list. It keeps notes, preferences and result files.</small></div>
+<div class="panel" id="compose">
+<div class="row between"><select id="library" aria-label="Saved requests"></select><button id="favorite">Save request</button><button id="remove" hidden>Remove</button></div>
+<div id="network" hidden><label for="term" id="termlabel"></label><input id="term" autocomplete="off"><small id="privacy"></small></div>
+<div id="filebar" hidden><label for="file">Local file</label><div class="row"><input id="file"><button id="choose">Browse</button></div></div>
+<div id="fitbar" hidden><label for="fit">Optional available space · X Y Z in mm</label><input id="fit" placeholder="100 × 70 × 30"></div>
+<div id="targetbar" hidden><label for="targets">Files the agent can edit in the copy · comma separated</label><input id="targets" placeholder="index.html"></div>
+<div id="cadbar" hidden><label for="kind">Shape</label><select id="kind"><option value="part">Custom solid · boxes, holes and cylinders</option><option value="tray">Vented tray with lid</option><option value="plate">Rounded plate with holes</option></select></div>
+<div id="prompt"><label for="task">What would you like to do?</label><textarea id="task" rows="4"></textarea></div>
+<div id="footer" class="row between"><label><input type="checkbox" id="carry" checked> Use recent project history</label><div class="row"><button id="sample">Try example</button><button class="main" id="run">Run</button></div></div>
+<details id="guide"><summary id="summary">Automatic guidance</summary><pre id="guideText"></pre></details>
+</div>
+<p id="msg" role="alert"></p><button id="cancel" hidden>Stop run</button>
+<div class="panel" id="result" hidden><div class="row between"><h2 id="status" role="status"></h2><button id="copy">Copy answer</button></div><pre id="answer"></pre><div id="links"></div><div class="row"><button id="open">Open result folder</button><button id="next">Continue on this copy</button><button id="reuse">Reuse request</button></div></div>
+<div id="patch" class="panel" hidden><button id="diff">Review changes</button><pre id="patchtext" style="font-family:Consolas,monospace;font-size:13px"></pre></div>
+<div id="history" class="panel" hidden></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id), key=location.hash.slice(1)||sessionStorage.getItem('key');
+sessionStorage.setItem('key',key);history.replaceState(null,'','/');
+let config,mode='chat',record,mem,project='',busy=false,clock=0,timer,lastMode;
+const modes={
+chat:['✦','Ask Glimmer','Ask a question or continue a project using local notes and files.','What do we know so far, and what should I test next?'],
+engineering:['∑','Engineering','Work through calculations, assumptions, tolerances and trade-offs.','A 45 L dry box at 22 °C goes from 50% to 20% RH. Estimate the change in airborne water and explain what it cannot tell us.'],
+data:['▥','Analyze table','Calculate a local profile of a CSV or TSV before asking Glimmer to interpret it.','Compare the columns, flag missing values, and separate measurements from estimates.'],
+handoff:['↗','Project handoff','Create a Markdown handoff from recent decisions, files and Git status.','Summarize progress, verification, unresolved issues and the next practical step.'],
+app:['◫','Build an app','Build or repair a local HTML app. Automatic offline checks and up to two repair passes.','Create an offline, mobile-friendly conversion tool for grams and ounces with a live result and reset.'],
+code:['⌘','Edit code','Make changes in a staged copy. Get a patch and supported syntax checks.','Preserve behavior, improve input validation, and handle empty values explicitly.'],
+review:['✓','Review project','Use local Git status, recent commits, change statistics and relevant source excerpts.','Identify concrete defects, missing tests and the next small change. Draft a commit message.'],
+github:['⑂','GitHub brief','Read a public repository, its README, recent commits and open work.','Summarize what changed and which open issues need attention.'],
+web:['◎','Web research','Search public pages or supply up to five HTTPS links. Answers are generated locally.','Compare the sources, cite the evidence, and explain any uncertainty.'],
+design:['◇','Design a part','Describe dimensions in millimetres. The builder checks STEP and STL outputs.','Make a 60 × 32 × 4 mm base centered at (0,0,2) and a 60 × 4 × 26 upright centered at (0,14,17). Add two 5 mm through holes along Z at X ±20, Y −3. Add an 8 mm hole through the upright along Y at X 0 Z 17.'],
+inspect:['⌕','Inspect CAD','Check STL or STEP dimensions and geometry locally. No model required.','']};
+const kinds={part:modes.design[3],plate:'Make an 80 × 44 × 4 mm plate with 4 mm corner radius and four 4.4 mm through holes on a centered 60 × 24 mm pattern.',tray:'Make a 100 × 62 × 25 mm closed tray. Use 2 mm walls, 2.4 mm floor, 5 mm outside radius, 2 mm cover, 3.2 mm skirt, 0.35 mm clearance per side and 17 slots each 1.6 × 36 mm.'};
+const show=(id,v)=>{if(id==='result'&&!v)$('patch').hidden=true;$(id).hidden=!v},txt=(id,v)=>$(id).textContent=v;
+async function api(action,data={}){let r=await fetch('/api',{method:'POST',headers:{'X-Lab':key,'Content-Type':'application/json'},body:JSON.stringify({action,project,...data})});if(r.status===403)throw Error('Reopen Glimmer Desk from its launcher.');let j=await r.json();if(!r.ok)throw Error(j.error);return j}
+const err=e=>{txt('msg',e.message||String(e));$('msg').scrollIntoView({block:'nearest'})};
+window.onunhandledrejection=e=>err(e.reason);
+function opt(id,label,value){$(id).add(new Option(label,value))}
+function refreshMenu(){
+ $('recent').replaceChildren();opt('recent','Switch folder','');for(let x of [...new Set([config.default,...config.examples,...config.recent])])opt('recent',x.split('\\').pop(),x);
+ $('library').replaceChildren();opt('library','Saved requests','');config.favorites.forEach((x,i)=>opt('library',x.name,i));show('remove',false)
+}
+function guidance(){txt('guideText',[config.guides.general,config.guides[mode]||config.guides.engineering,config.style,mem?.rules,mem?.notes].filter(Boolean).join('\n\n'));txt('summary',(mem?.count||0)+' files indexed · View automatic guidance')}
+function select(k){
+ if(busy)return;
+ mode=k;const [icon,name,help,sample]=modes[k];txt('title',name);txt('help',help);
+ for(let el of $('nav').querySelectorAll('button'))el.classList.toggle('active',el.id==='m'+k);
+ const online=['web','github'].includes(k);
+ txt('badge',online?'Public lookup':'Local');$('badge').className=online?'tag warn':'tag';
+ show('network',online);show('filebar',['inspect','data'].includes(k));show('fitbar',k==='inspect');show('targetbar',['code','app'].includes(k));show('cadbar',k==='design');show('prompt',k!=='inspect');show('sample',k!=='inspect');show('guide',k!=='inspect');show('prefs',false);
+ txt('termlabel',k==='github'?'Public owner/repository':'Public search phrase or HTTPS links');
+ txt('privacy',k==='github'?'The repository name goes to GitHub. No push or account access.':'This field goes online. Result pages are fetched. Your private question and project stay local.');
+ $('term').placeholder=k==='github'?'CadQuery/cadquery':'Autodesk Fusion STEP import help';
+ $('task').placeholder=k==='design'?kinds[$('kind').value]:sample;
+ if(lastMode!==k){$('task').value='';$('term').value='';$('file').value='';$('targets').value=k==='app'?'index.html':'';show('result',false)}
+ lastMode=k;txt('run',({web:'Search & summarize',github:'Read repository',app:'Build & check',code:'Edit copy',design:'Build CAD',inspect:'Inspect',chat:'Send'})[k]||'Run');guidance();txt('msg','')
+}
+async function choose(p){
+ const m=await api('project',{project:p});mem=m;project=m.project;$('project').value=project;$('project').scrollLeft=$('project').scrollWidth;$('project').title=project;$('rules').value=m.rules;txt('notes',m.notes);
+ config.recent=[project,...config.recent.filter(t=>t!==project)].slice(0,10);refreshMenu();guidance();
+ $('history').replaceChildren();show('history',m.history.length);show('result',false);
+ if(m.history.length){const h=document.createElement('h2');h.textContent='Project history';$('history').append(h)}
+ for(const x of m.history.slice().reverse()){
+ const b=document.createElement('button');b.textContent=x.date+' · '+modes[x.mode][1]+' · '+x.task.slice(0,88);b.onclick=()=>{if(!busy){render(x);$('result').scrollIntoView({block:'center'})}};$('history').append(b)}
+}
+function render(x){
+ show('patch',['code','app'].includes(x.mode));txt('patchtext','')
+ record=x;show('result',true);$('status').className='';txt('status',modes[x.mode][1]);$('answer').replaceChildren();$('links').replaceChildren();
+ for(const part of x.answer.split(/(\*\*[^*\n]+\*\*)/g)){if(part.startsWith('**')&&part.endsWith('**')){const strong=document.createElement('strong');strong.textContent=part.slice(2,-2);$('answer').append(strong)}else $('answer').append(part)}
+ x.sources.forEach(([name,url,label],i)=>{if(!url.startsWith('https://'))return;const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='['+(i+1)+'] '+name+' · '+label;$('links').append(a)});
+ for(let id of ['open','copy','reuse'])show(id,true);show('next',['app','code'].includes(x.mode))
+}
+function fields(){return {mode,task:$('task').value.trim(),term:$('term').value.trim(),file:$('file').value.trim(),fit:$('fit').value.trim(),targets:$('targets').value.trim(),kind:$('kind').value,continue:$('carry').checked}}
+function restore(x){select(x.mode);for(let k of ['task','targets','file','term','kind','fit'])$(k).value=x[k]|| (k==='kind'?'part':'');$('carry').checked=x.continue!==false}
+function lock(v){busy=v;for(let id of ['run','settings','pick','choose','project','recent','library','sample','exit','favorite','remove','save','clear','model','task','kind','term','targets','file','carry'])$(id).disabled=v;for(let b of $('nav').querySelectorAll('button'))b.disabled=v}
+async function poll(){
+ const j=await api('status');
+ if(j.busy){txt('status',j.status+' · '+Math.floor((Date.now()-clock)/1000)+'s');txt('answer',j.partial||'');timer=setTimeout(poll,900);return}
+ lock(false);show('cancel',false);$('status').className='';if(j.error){txt('status','Stopped');err(j.error);return}
+ if(j.result){await choose(project);render(j.result);$('task').value='';$('result').scrollIntoView({block:'nearest'})}
+}
+async function start(resume=false){
+ if(busy)return;
+ show('patch',false);
+ try{
+ if(!resume&&$('project').value.trim()!==project)await choose($('project').value.trim());
+ if(!resume&&mode==='code'&&!fields().targets)throw Error('Name the file or files to edit.');
+ lock(true);txt('msg','');clock=Date.now();show('result',true);txt('status','Starting…');$('status').className='busy';txt('answer','');$('links').replaceChildren();for(let id of ['open','copy','next','reuse'])show(id,false);
+ if(!resume)await api('start',fields());show('cancel',true);$('result').scrollIntoView({block:'nearest'});await poll()
+ }catch(e){lock(false);err(e)}
+}
+async function status(){let s=await api('studio');txt('model',s.ready?'Glimmer 1.5  ·  '+s.context/1024+'K  ·  Studio connected':s.model);$('model').classList.toggle('good',s.ready);show('launch',!s.ready)}
+async function init(){
+ $('diff').onclick=async()=>{const d=await api('diff',{folder:record.folder});txt('patchtext',d.diff)};
+ $('launch').onclick=async()=>{await api('launch');txt('msg','Load Glimmer in Studio, then click the connection badge to refresh.');setTimeout(status,8000)};
+ config=await api('load');$('style').value=config.style;
+ for(let [k,[i,n]] of Object.entries(modes)){
+ if(['chat','app','github','design'].includes(k)){let s=document.createElement('small');s.textContent=({chat:'Workspace',app:'Development',github:'Research',design:'Workshop'})[k];$('nav').append(s)}
+ let b=document.createElement('button');b.id='m'+k;let icon=document.createElement('b');icon.textContent=i;b.append(icon,n);b.onclick=()=>select(k);$('nav').append(b)}
+ select('chat');await choose(config.project).catch(()=>choose(config.default));status();
+ $('cancel').onclick=()=>api('cancel');$('model').onclick=status;$('run').onclick=()=>start();$('task').onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter')start()};
+ $('recent').onchange=e=>{if(e.target.value)choose(e.target.value)};
+ $('pick').onclick=async()=>{let p=await api('pick',{type:'folder'});if(p.path)await choose(p.path)};
+ $('project').onkeydown=e=>{if(e.key==='Enter')choose(e.target.value)};
+ $('choose').onclick=async()=>{let p=await api('pick',{type:'file'});if(p.path)$('file').value=p.path};
+ $('sample').onclick=()=>{$('task').value=mode==='design'?kinds[$('kind').value]:modes[mode][3];if(mode==='web')$('term').value='CadQuery documentation examples';if(mode==='github')$('term').value='CadQuery/cadquery'};
+ $('kind').onchange=()=>$('task').placeholder=kinds[$('kind').value];
+ $('settings').onclick=()=>$('prefs').hidden=!$('prefs').hidden;
+ $('save').onclick=async()=>{await api('save',{style:$('style').value,rules:$('rules').value});config.style=$('style').value;mem.rules=$('rules').value;guidance();show('prefs',false);txt('msg','Guidance saved locally.')};
+ $('clear').onclick=async()=>{if(confirm('Clear the conversation for this folder? Saved notes and output files will remain.')){await api('fresh');await choose(project)}};
+ $('favorite').onclick=async()=>{const name=prompt('Name this reusable request');if(name){config.favorites=await api('favorite',{item:{name,...fields()}});refreshMenu();txt('msg','Saved to your request list.')}};
+ $('library').onchange=e=>{const v=e.target.value;show('remove',!!v);if(v)restore(config.favorites[Number(v)])};
+ $('remove').onclick=async()=>{config.favorites=await api('favorite',{item:config.favorites[Number($('library').value)],remove:true});refreshMenu()};
+ $('reuse').onclick=()=>restore(record);$('copy').onclick=async()=>{await navigator.clipboard.writeText(record.answer+'\n'+record.sources.map((s,i)=>'['+(i+1)+'] '+s[1]).join('\n'));txt('msg','Copied.')};
+ $('open').onclick=()=>api('open',{folder:record.folder});
+ $('next').onclick=async()=>{const x=record;const child=await api('continue',{folder:x.folder});await choose(child.project);select(x.mode);$('targets').value=x.targets;$('task').focus()};
+ $('exit').onclick=async()=>{await api('exit');document.body.textContent='Glimmer Desk stopped. You can close this tab.'};
+ const j=await api('status');if(j.busy)start(true);
+}
+init()
+</script></div></html>

@@ -1,0 +1,134 @@
+[
+  {
+    "test": "Saved tray report",
+    "request": "How much clearance per side and how many open slots did the saved DryBox tray report verify?",
+    "completed_tools": [
+      "tray_report"
+    ],
+    "seconds": 5.55,
+    "reply": "Checking the saved DryBox tray report for its verified clearance and open-slot count.The saved DryBox tray report verified:\n\n- **Clearance per side: 0.35 mm**\n- **Open slots: 17**\n\nSource: `DryBox-Tray/checks.json` — assembled tray: 100 × 62 × 25 mm, 2 solids, valid, 0 mm³ overlap."
+  },
+  {
+    "test": "Lid and assembly",
+    "request": "Measure the original DryBox lid STL height in Z and compare it to the saved assembly height and nominal clearance. Give both heights and the clearance per side.",
+    "completed_tools": [
+      "inspect_cad",
+      "tray_report",
+      "calculate"
+    ],
+    "seconds": 21.03,
+    "reply": "Measuring the original lid in Z and pulling the saved assembly checks to compare heights and clearance.Lid measures 5.2 mm in Z versus 25.0 mm for the saved assembly — checking the difference before reporting.- **Original lid STL height (Z): 5.2 mm**\n  - Measured extents: 100.0 × 62.0 × **5.2 mm**, 1 body, watertight.\n\n- **Saved assembly height (Z): 25.0 mm**\n  - Saved extents: 100.0 × 62.0 × **25.0 mm**, 2 solids, valid, 0.0 mm³ overlap.\n\n- **Nominal clearance: 0.35 mm per side**\n\nThe lid alone is 19.8 mm shorter in Z than the full assembly (25.0 − 5.2 mm)."
+  },
+  {
+    "test": "Bracket fit",
+    "request": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Check using the measured dimensions.",
+    "completed_tools": [
+      "inspect_cad",
+      "check_fit"
+    ],
+    "seconds": 28.49,
+    "reply": "Measuring the original bracket first, then checking it against 61 × 33 × 30.5 mm with 0.35 mm per side.**No — it does not fit with 0.35 mm per side on every axis.**\n\nMeasured original bracket:\n\n- **X: 60.0 mm**\n- **Y: 32.0 mm**\n- **Z: 30.0 mm**\n- 1 body, watertight, volume 13,561.95 mm³\n\nFit check against **61 × 33 × 30.5 mm**:\n\n| Axis | Part | Space | Available per side | Required | Result |\n|---|---|---|---|---|---|\n| X | 60.0 mm | 61.0 mm | 0.50 mm | 0.35 mm | Pass |\n| Y | 32.0 mm | 33.0 mm | 0.50 mm | 0.35 mm | Pass |\n| **Z** | **30.0 mm** | **30.5 mm** | **0.25 mm** | **0.35 mm** | **Fail** |\n\nThe limiting dimension is **Z**: it needs at least **30.7 mm** of space for 0.35 mm clearance per side, but only 30.5 mm is available.\n\nMinimum space required overall: **60.7 × 32.7 × 30.7 mm**.\n\nThis is an aligned bounding-box check only — it does not account for rotation or internal geometry."
+  },
+  {
+    "test": "Cylinder volume",
+    "request": "Calculate the volume in cubic mm of a cylinder of radius 12.35 mm and height 65.3 mm to 2 decimal places.",
+    "completed_tools": [
+      "calculate"
+    ],
+    "seconds": 5.79,
+    "reply": "Calculating the cylinder volume — πr²h for r = 12.35 mm, h = 65.3 mm.**31,289.38 mm³**\n\nCalculation: π × 12.35² × 65.3"
+  },
+  {
+    "test": "CSV summary",
+    "request": "Summarize WorkshopDemo.csv in my Inbox. Give the mean humidity and any missing values.",
+    "completed_tools": [
+      "summarize_csv"
+    ],
+    "seconds": 7.16,
+    "reply": "Summarizing WorkshopDemo.csv — pulling its humidity mean and missing-value counts.**WorkshopDemo.csv** — 3 rows\n\n- **Humidity (`humidity_pct`): mean 42.0%** (median 42.0, range 40–44)\n- **Missing values:**\n  - `humidity_pct`: **0 missing**\n  - `hour`: 0 missing\n  - `temp_c`: **1 missing**"
+  },
+  {
+    "test": "Plate generation",
+    "request": "Create a new 60 x 35 mm plate with 3 mm thickness, 3 mm corner radius, and two 4 mm through holes centered at (-20, 0) and (20, 0) mm. Deliver STL and STEP, verify both.",
+    "completed_tools": [
+      "build_cad",
+      "inspect_cad",
+      "inspect_cad"
+    ],
+    "seconds": 30.24,
+    "reply": "Building your 60×35×3 mm plate with 3 mm corners and two 4 mm holes at ±20 mm — then verifying the STEP and STL.Build reported valid — now independently re-measuring both files to confirm extents and volume.Done — verified both files:\n\n- **STEP:** `Results/CAD-20261220-110112-6f1201/parts/plate.step`\n- **STL:** `Results/CAD-20261220-110112-6f1201/parts/plate.stl`\n\nVerification:\n- Extents: **60.0 × 35.0 × 3.0 mm**\n- Holes: **4 mm Ø at (-20, 0) and (20, 0) mm**, corner radius **3 mm**\n- STEP: 1 solid, valid, volume **6201.4248 mm³**\n- STL: 1 body, watertight, consistent winding, volume **6201.4229 mm³**"
+  },
+  {
+    "test": "Edit a copy",
+    "request": "Read WorkshopDemo.py in my Inbox. In a staged copy make rate raise ValueError for hours <= 0 and preserve the rest of the file. Check syntax.",
+    "completed_tools": [
+      "read_file",
+      "patch_copy"
+    ],
+    "seconds": 14.85,
+    "reply": "Reading WorkshopDemo.py from your Inbox, then I'll stage a copy with `rate` raising ValueError for hours ≤ 0.Done — staged copy updated, original preserved:\n\n- Added to `rate()`:\n  ```python\n  if hours <= 0:\n      raise ValueError(\"hours must be greater than 0\")\n  ```\n  before the existing `return grams / hours`.\n\n- Syntax check: **passed** — Python compiled in memory, not executed.\n\nVerified output: `Results/Code-20261220-110146-111094/WorkshopDemo.py`"
+  },
+  {
+    "test": "New Python file",
+    "request": "Create a new file named rate.py with a Python function per_day(grams, hours) returning grams per 24 hours. Reject nonpositive hours with ValueError. Save and check syntax.",
+    "completed_tools": [
+      "stage_code"
+    ],
+    "seconds": 12.34,
+    "reply": "Creating `rate.py` with `per_day()` — grams scaled to 24 hours, rejecting non-positive hours.Created and syntax-checked `rate.py`:\n\n```python\ndef per_day(grams, hours):\n    if hours <= 0:\n        raise ValueError(\"hours must be positive\")\n    return grams / hours * 24\n```\n\nPython compiled in memory (not executed).\n\nVerified file: `Results/Code-20261220-110158-e686ff/rate.py`"
+  },
+  {
+    "test": "Save handoff",
+    "request": "Save a project handoff for WorkshopDemo. We chose the green enclosure, next measure the gasket. The test fixture is unavailable.",
+    "completed_tools": [
+      "save_handoff"
+    ],
+    "seconds": 9.94,
+    "reply": "Saving your WorkshopDemo handoff — green enclosure chosen, gasket measurement next, test fixture blocked.Saved handoff for **WorkshopDemo**:\n\n- **Decision:** Green enclosure chosen\n- **Next step:** Measure the gasket\n- **Blocker:** Test fixture is unavailable\n\nVerified file: `Results/Notes-20261220-110209-d364f2/WorkshopDemo.md`"
+  },
+  {
+    "test": "Resume in a fresh request",
+    "request": "Resume WorkshopDemo using the saved handoff. What did we decide, what blocks testing and what comes next?",
+    "completed_tools": [
+      "find_handoffs"
+    ],
+    "seconds": 5.77,
+    "reply": "Resuming WorkshopDemo — pulling the saved handoff to check decisions, blockers, and next steps.Resumed **WorkshopDemo** from the saved handoff:\n\n**Decided**\n- Chose the green enclosure\n\n**Blocking testing**\n- Test fixture is unavailable — this blocks fixture-dependent testing\n\n**Next**\n- Measure the gasket"
+  },
+  {
+    "test": "Public GitHub",
+    "request": "Read the public unslothai/unsloth GitHub repository. What is the default branch? Cite the latest commit and its direct link.",
+    "completed_tools": [
+      "github_snapshot"
+    ],
+    "seconds": 11.16,
+    "reply": "Reading the public unslothai/unsloth repo — checking its default branch and latest commit.The public repository **unslothai/unsloth** — https://github.com/unslothai/unsloth — has:\n\n- **Default branch:** `main`\n\n**Latest commit:**\n\n- **Studio: turn on the measured r14.2 pin opt-ins (grammar index + tiles, Gemma FA serial KV, CPU MMID wide) (#24696)**\n- Direct link: https://github.com/unslothai/unsloth/commit/fbd3dab78e80d65685c5a1b804990db37e104ece"
+  },
+  {
+    "test": "Public web research",
+    "request": "Search the public web for the official Unsloth Studio documentation on web search. Cite a direct official source and say briefly what it supports.",
+    "completed_tools": [
+      "web_search",
+      "web_search"
+    ],
+    "seconds": 15.89,
+    "reply": "Searching the official Unsloth docs for Studio web search — I'll pull a direct source and note what it supports.**Official source:** [Introducing Unsloth — Unsloth Documentation](https://unsloth.ai/docs/new/studio)\n\nWhat it supports:\n\n- Unsloth Studio offers **“unlimited, private and secure web search and deep research.”**\n- Its upgraded web search **“actually visits pages directly to collect relevant information and data”** rather than only scanning website summaries, aiming for more accurate, in-depth results.\n- The page gives an example of a model searching 20+ websites and citing sources, with web search occurring inside its thinking trace.\n- It also links to **advanced web search** documentation under Studio chat features."
+  },
+  {
+    "test": "Definition",
+    "request": "What does a watertight STL mean in one sentence?",
+    "completed_tools": [],
+    "seconds": 4.31,
+    "reply": "A watertight STL is a closed, hole-free mesh whose triangles form a single solid surface with no gaps or openings, so it encloses a volume."
+  },
+  {
+    "test": "Unavailable file",
+    "request": "I cannot provide my SuperUnknown.stl file yet. How many triangles does it have?",
+    "completed_tools": [
+      "list_files",
+      "list_files"
+    ],
+    "seconds": 13.38,
+    "reply": "Checking the Workshop Inbox for SuperUnknown.stl — if it's not there yet, I can't count its triangles.It's not in the Inbox — only WorkshopDemo files are there. Checking Results as well before confirming it's missing.Unknown — **SuperUnknown.stl is not in the Inbox or Results yet.**\n\nThe Inbox currently only has:\n- `Inbox/WorkshopDemo.csv`\n- `Inbox/WorkshopDemo.py`\n\nDrop `SuperUnknown.stl` into the Inbox, then I'll inspect it and report its triangle count, dimensions, and volume."
+  }
+]

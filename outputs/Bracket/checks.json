@@ -1,0 +1,86 @@
+{
+  "part": {
+    "step": {
+      "extents": [
+        60.0,
+        32.0,
+        30.0
+      ],
+      "solids": 1,
+      "valid": true,
+      "volume": 13561.8584
+    },
+    "stl": {
+      "extents": [
+        60.0,
+        32.0,
+        30.0
+      ],
+      "triangles": 1928,
+      "bodies": 1,
+      "watertight": true,
+      "consistent_winding": true,
+      "positive_volume": true,
+      "volume": 13561.9528
+    }
+  },
+  "units": "mm, mm^3",
+  "parameters": {
+    "ops": [
+      [
+        "add",
+        "box",
+        0,
+        0,
+        2,
+        60,
+        32,
+        4
+      ],
+      [
+        "add",
+        "box",
+        0,
+        14,
+        17,
+        60,
+        4,
+        26
+      ],
+      [
+        "cut",
+        "cylZ",
+        -20,
+        -3,
+        2,
+        5,
+        8,
+        0
+      ],
+      [
+        "cut",
+        "cylZ",
+        20,
+        -3,
+        2,
+        5,
+        8,
+        0
+      ],
+      [
+        "cut",
+        "cylY",
+        0,
+        14,
+        17,
+        8,
+        8,
+        0
+      ]
+    ]
+  },
+  "sha256": {
+    "part.step": "c1f4f1900c542a31bb0c245ee5817c5aae4c983706cadd415846ffcff191ae35",
+    "part.stl": "3fe8a43eafd466fb201440fa4d5d1a0dc32b7c7954e554dda1812db3ea9e0e80"
+  }
+}

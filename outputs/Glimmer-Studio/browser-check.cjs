@@ -1,0 +1,83 @@
+// Serve only the staged, hash-checked files in memory. No file:// or local server.
+'use strict';
+const {chromium} = require('../../work/tools/node_modules/playwright');
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const origin = 'https://workshop.invalid';
+const route = p => origin + '/' + p.split('/').map(encodeURIComponent).join('/');
+const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',ico:'image/x-icon'};
+const files = new Map(Object.entries(input.files).map(([p,v])=>[route(p),v]));
+const base = route(input.entry);
+const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; font-src data:; media-src 'none'";
+(async()=>{
+ const browser=await chromium.launch({headless:true,chromiumSandbox:true,timeout:12000,
+    args:['--disable-background-networking','--disable-extensions','--disable-sync','--disable-default-apps',
+          '--host-resolver-rules=MAP * ~NOTFOUND','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
+ const rows=[];
+ try {
+  for(const width of [360,390,1280]){
+   const context=await browser.newContext({viewport:{width,height:850},offline:true,serviceWorkers:'block',acceptDownloads:false,permissions:[],javaScriptEnabled:input.interactive});
+   let overflow=0, textLength=0, stepsDone=0;
+   const errors=new Set(), observed=[];
+   const fail=m=>{if(errors.size<8)errors.add(String(m).slice(0,180))};
+   let opened=false;
+   await context.route('**/*',r=>{
+    const q=r.request(), url=q.url().split(/[?#]/)[0];
+    const nav=q.isNavigationRequest();
+    if(q.method()!=='GET'||!files.has(url)||(nav&&(opened||url!==base))){
+      fail(url.startsWith(origin+'/')?'Unavailable local request '+url.slice(origin.length):'Blocked outside request');
+      return r.abort();
+    }
+    if(nav)opened=true;
+    const mime=types[url.split('.').pop().toLowerCase()];
+    if(!mime){fail('Unsupported asset');return r.abort()}
+    const item=files.get(url);
+    const body=typeof item==='string'?item:Buffer.from(item.encoded,'base64');
+    return r.fulfill({status:200,body,headers:{'Content-Type':mime+'; charset=utf-8','Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
+   });
+   await context.routeWebSocket('**/*',ws=>{fail('Blocked socket');ws.close()});
+   const page=await context.newPage();
+   page.setDefaultTimeout(1400);
+   page.on('pageerror',e=>fail(e.message));
+   page.on('console',m=>{if(m.type()==='error')fail(m.text())});
+   page.on('dialog',d=>{fail('Unexpected dialog');d.dismiss().catch(()=>{})});
+   page.on('popup',p=>{fail('Unexpected popup');p.close().catch(()=>{})});
+   page.on('download',d=>{fail('Download blocked');d.cancel().catch(()=>{})});
+   const measure=async()=>{
+     const [count,extra]=await page.evaluate(()=>[document.body.innerText.trim().length,document.documentElement.scrollWidth-window.innerWidth]);
+     textLength=count;overflow=Math.max(overflow,extra);
+     if(!count)fail('No visible text');
+   };
+   try {
+    await page.goto(base,{waitUntil:'load',timeout:4000});
+    await page.waitForTimeout(160);await measure();
+    for(const [op,id,value] of input.steps){
+      const el=page.locator('#'+id);
+      if(op==='fill')await el.fill(value);
+      else if(op==='click')await el.click();
+      else if(op==='select')await el.selectOption({value});
+      else if(op==='check')await el.check();
+      else if(op==='uncheck')await el.uncheck();
+      else {
+       await el.waitFor({state:'visible'});
+       let actual='';
+       for(let k=0;k<12;k++){
+         actual=(await el.evaluate(n=>['INPUT','TEXTAREA','SELECT'].includes(n.tagName)?n.value:n.innerText)).trim().slice(0,180);
+         if(actual===value)break;
+         await page.waitForTimeout(70);
+       }
+       observed.push({id,expected:value,actual});
+       if(actual!==value)fail('Wrong value in #'+id);
+      }
+      stepsDone++;
+    }
+    await page.waitForTimeout(100);await measure();
+    const broken=await page.evaluate(()=>Array.from(document.images).filter(i=>i.hasAttribute('src')&&i.loading!=='lazy'&&(!i.complete||i.naturalWidth===0)).length);
+    if(broken)fail('Unavailable images: '+broken);
+    if(overflow>1)fail('Horizontal overflow');
+   }catch(e){fail(e.message.split('\n')[0])}
+   await context.close();
+   rows.push({width,passed:!errors.size,overflow_px:overflow,visible_chars:textLength,stepsDone,observed,errors:[...errors]});
+  }
+ }finally{await browser.close()}
+ process.stdout.write(JSON.stringify(rows));
+})().catch(e=>{process.stderr.write(e.message.slice(0,480));process.exitCode=1});

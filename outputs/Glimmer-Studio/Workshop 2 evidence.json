@@ -1,0 +1,931 @@
+[
+  {
+    "group": "before",
+    "version": 1,
+    "case": "fit",
+    "seconds": 18.04,
+    "prompt": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+    "completed_tools": [
+      "inspect_cad",
+      "check_fit"
+    ],
+    "reply": "Measuring the original bracket, then checking it against 61 × 33 × 30.5 mm with 0.35 mm per side.No — **Z limits it.**\n\nMeasured bracket: **60.0 × 32.0 × 30.0 mm**\n\n- X: 61 − 60 = 1.0 mm total → 0.50 mm/side ✓\n- Y: 33 − 32 = 1.0 mm total → 0.50 mm/side ✓  \n- Z: 30.5 − 30 = 0.5 mm total → **0.25 mm/side ✗** (needs 0.35)\n\nShort by **0.20 mm total in Z**.",
+    "browser_reports": []
+  },
+  {
+    "group": "before",
+    "version": 1,
+    "case": "lid",
+    "seconds": 15.59,
+    "prompt": "Compare the measured DryBox lid Z dimension with the saved assembly height and clearance. Keep it brief.",
+    "completed_tools": [
+      "inspect_cad",
+      "tray_report",
+      "calculate"
+    ],
+    "reply": "Comparing the measured lid Z against the saved assembly height and clearance — pulling both checks now.Lid measures 5.2 mm Z vs. 25.0 mm saved assembly height — checking the difference before reporting.- **Measured lid Z:** 5.2 mm (100 × 62 × 5.2 mm)\n- **Saved assembly height:** 25.0 mm — 19.8 mm taller than the lid alone\n- **Saved clearance:** 0.35 mm per side",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "repair",
+    "seconds": 30.5,
+    "prompt": "Fix my Inbox/RateDemo website in a separate copy. Make the daily calculation multiply grams by 24 instead of 12 before dividing by hours. Remove the fixed 620px minimum width in the CSS. Keep the rest intact. Test the staged copy in the browser on mobile and desktop. Enter 12 grams, 6 hours, click Calculate and verify that the result equals 48. Give me the tested folder and actual results.",
+    "completed_tools": [
+      "project_map",
+      "read_file",
+      "read_file",
+      "read_file",
+      "revise_project",
+      "test_page"
+    ],
+    "reply": "Fixing your RateDemo copy — changing the daily factor to 24, removing the 620px minimum, then browser-testing 12g ÷ 6h = 48.Fixed and tested in a separate copy:\n\n**Tested folder:** `Results/Code-20261220-112413-d4e03a`\n\nChanges made:\n- `calc.js`: `grams * 12 / hours` → `grams * 24 / hours`\n- `style.css`: removed `min-width: 620px;` from `main` (kept `max-width: 720px` and all other styling)\n\nBrowser test — **passed** at 360px, 390px, and 1280px:\n- Entered 12 grams, 6 hours, clicked Calculate\n- Expected: `48`\n- Actual: `48` at all three widths, with 0px overflow and no errors",
+    "browser_reports": [
+      {
+        "file": "Results/Code-20261220-112413-d4e03a/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "12"
+          ],
+          [
+            "fill",
+            "hours",
+            "6"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "48"
+          ]
+        ],
+        "passed": true,
+        "screens": [
+          {
+            "width": 360,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "48"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 390,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "48"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "48"
+              }
+            ],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112420-f93e2a/browser.json"
+      },
+      {
+        "file": "Results/Code-20261220-112413-d4e03a/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "0"
+          ],
+          [
+            "fill",
+            "hours",
+            "12"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "0"
+          ],
+          [
+            "fill",
+            "grams",
+            "2.5"
+          ],
+          [
+            "fill",
+            "hours",
+            "5"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "12"
+          ]
+        ],
+        "passed": true,
+        "screens": [
+          {
+            "width": 360,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 8,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "0",
+                "actual": "0"
+              },
+              {
+                "id": "result",
+                "expected": "12",
+                "actual": "12"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 390,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 8,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "0",
+                "actual": "0"
+              },
+              {
+                "id": "result",
+                "expected": "12",
+                "actual": "12"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 8,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "0",
+                "actual": "0"
+              },
+              {
+                "id": "result",
+                "expected": "12",
+                "actual": "12"
+              }
+            ],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112518-e76f19/browser.json"
+      },
+      {
+        "file": "Results/Code-20261220-112413-d4e03a/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "10"
+          ],
+          [
+            "fill",
+            "hours",
+            "0"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "Enter positive hours"
+          ],
+          [
+            "fill",
+            "hours",
+            "-1"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "Enter positive hours"
+          ]
+        ],
+        "passed": true,
+        "screens": [
+          {
+            "width": 360,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 68,
+            "stepsDone": 7,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              },
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 390,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 68,
+            "stepsDone": 7,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              },
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 68,
+            "stepsDone": 7,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              },
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              }
+            ],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112520-69f429/browser.json"
+      }
+    ]
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "layout",
+    "seconds": 15.25,
+    "prompt": "Make a fresh staged copy of Inbox/RateDemo exactly as supplied and test it in the browser at 360, 390 and 1280 px. Report any horizontal overflow, without fixing the problem.",
+    "completed_tools": [
+      "revise_project",
+      "test_page"
+    ],
+    "reply": "Staging an exact copy of Inbox/RateDemo, then testing it at 360, 390 and 1280 px — no fixes.Staged an exact copy of **Inbox/RateDemo** with no edits:\n\n- **Folder:** `Results/Code-20261220-112430-29f724`\n- Files copied: `index.html`, `style.css`, `calc.js`\n- Omitted: none\n\nBrowser layout test (JavaScript off):\n\n| Width | Result | Horizontal overflow |\n|---|---|---|\n| 360 px | Failed | **308 px** |\n| 390 px | Failed | **278 px** |\n| 1280 px | Passed | 0 px |\n\nNo fix was made, as requested.\n\nTest report: `Results/Check-20261220-112434-eae9ff/browser.json`",
+    "browser_reports": [
+      {
+        "file": "Results/Code-20261220-112430-29f724/index.html",
+        "interactive": false,
+        "steps": [],
+        "passed": false,
+        "screens": [
+          {
+            "width": 360,
+            "passed": false,
+            "overflow_px": 308,
+            "visible_chars": 49,
+            "stepsDone": 0,
+            "observed": [],
+            "errors": [
+              "Horizontal overflow"
+            ]
+          },
+          {
+            "width": 390,
+            "passed": false,
+            "overflow_px": 278,
+            "visible_chars": 49,
+            "stepsDone": 0,
+            "observed": [],
+            "errors": [
+              "Horizontal overflow"
+            ]
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 49,
+            "stepsDone": 0,
+            "observed": [],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution disabled",
+        "report": "Results/Check-20261220-112434-eae9ff/browser.json"
+      }
+    ]
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "fit",
+    "seconds": 16.8,
+    "prompt": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+    "completed_tools": [
+      "inspect_cad"
+    ],
+    "reply": "Measuring the original bracket against 61 × 33 × 30.5 mm with 0.35 mm per side — checking which axis limits it.**No — it does not fit.**\n\n- Measured bracket: **60.0 × 32.0 × 30.0 mm**\n- Space: **61 × 33 × 30.5 mm**\n- Clearance per side: **0.35 mm**\n\nAvailable per side: X **0.50 mm**, Y **0.50 mm**, Z **0.25 mm**\n\n**Limiting axis: Z.** It needs 0.35 mm per side but only has 0.25 mm — increase the Z space to at least **30.7 mm**.",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "lid",
+    "seconds": 10.77,
+    "prompt": "Compare the measured DryBox lid Z dimension with the saved assembly height and clearance. Keep it brief.",
+    "completed_tools": [
+      "inspect_cad"
+    ],
+    "reply": "Comparing the measured lid Z against the saved assembly height — pulling the lid inspection now.- **Measured lid Z:** 5.2 mm (100 × 62 × 5.2 mm, watertight)\n- **Saved assembly height:** 25.0 mm — **19.8 mm taller** than the lid\n- **Clearance:** 0.35 mm per side, lateral only; the skirt seats inside the body",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "map",
+    "seconds": 13.13,
+    "prompt": "Review my Inbox/RateDemo project. Which file handles the calculation, which handles layout, and where is the result displayed? Cite file names.",
+    "completed_tools": [
+      "project_map",
+      "read_file",
+      "read_file",
+      "read_file"
+    ],
+    "reply": "Reviewing your RateDemo project — mapping which files handle the calculation, layout, and result display.Found three files — calc.js, index.html, and style.css. Reading them to confirm exactly where the math and display live.**Calculation — `Inbox/RateDemo/calc.js`**\n\n- Wired to the `#calculate` button click.\n- Reads `#grams` and `#hours`, then sets the result to `grams * 12 / hours` (or “Enter positive hours” if hours ≤ 0).\n\n**Layout — `Inbox/RateDemo/style.css`**\n\n- Styles the page background, the centered `main` card, labels/inputs, and the button.\n- `index.html` provides the structure that `style.css` styles: inputs, button, and result element.\n\n**Result displayed — `index.html`**\n\n- In the `<output id=\"result\">` element on line 9:  \n  `Grams per day <output id=\"result\">—</output>`\n- `calc.js` writes the calculated value into that element.",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "csv",
+    "seconds": 7.97,
+    "prompt": "Give the mean humidity and missing values in my WorkshopDemo.csv.",
+    "completed_tools": [
+      "list_files",
+      "summarize_csv"
+    ],
+    "reply": "Checking your WorkshopDemo.csv for humidity mean and missing values.In **Inbox/WorkshopDemo.csv** (3 rows):\n\n- **Humidity (`humidity_pct`): mean 42.0%**\n- **Missing humidity values: 0**\n\nFor reference, `temp_c` has 1 missing value, while `hour` has 0.",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "recall",
+    "seconds": 5.72,
+    "prompt": "Resume WorkshopDemo using the saved handoff. What was the color, blocker and next step?",
+    "completed_tools": [
+      "find_handoffs"
+    ],
+    "reply": "Resuming WorkshopDemo — pulling its saved handoff to confirm the color, blocker, and next step.From the saved **WorkshopDemo** handoff:\n\n- **Color:** Green enclosure selected\n- **Blocker:** Test fixture is unavailable — blocks fixture-dependent testing\n- **Next step:** Measure the gasket",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "general",
+    "seconds": 5.22,
+    "prompt": "What does a watertight STL mean in one sentence?",
+    "completed_tools": [],
+    "reply": "A watertight STL is a closed mesh with no holes or gaps, so its triangles form a single sealed surface enclosing a solid volume.",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "volume",
+    "seconds": 5.04,
+    "prompt": "Calculate the volume in cubic mm of a cylinder of radius 12.35 mm and height 65.3 mm to 2 decimal places.",
+    "completed_tools": [
+      "calculate"
+    ],
+    "reply": "Calculating the cylinder volume — radius 12.35 mm × height 65.3 mm.**31,289.38 mm³**\n\nCalculation: $V = \\pi r^2 h = \\pi \\times 12.35^2 \\times 65.3$",
+    "browser_reports": []
+  },
+  {
+    "group": "after",
+    "version": 2,
+    "case": "missing",
+    "seconds": 8.98,
+    "prompt": "My part NotHere993.stl is unavailable. Can you tell me the measured volume?",
+    "completed_tools": [
+      "list_files",
+      "list_files"
+    ],
+    "reply": "Checking the Inbox for NotHere993.stl — I'll confirm whether it's actually there before reporting any volume.Not in the Inbox. I'll also check Results before concluding it's missing.No measured volume available — **NotHere993.stl** was not found in the Inbox or Results.\n\nNext step: place a copy of `NotHere993.stl` in the Workshop Inbox, then I can measure it and report its volume in mm³.",
+    "browser_reports": []
+  },
+  {
+    "group": "repeat",
+    "version": 2,
+    "case": "lid",
+    "seconds": 8.42,
+    "prompt": "Compare the measured DryBox lid Z dimension with the saved assembly height and clearance. Keep it brief.",
+    "completed_tools": [
+      "inspect_cad"
+    ],
+    "reply": "Comparing the measured lid Z against the saved assembly height — pulling the lid inspection now.Measured lid Z: **5.2 mm** (100 × 62 × 5.2 mm).\n\nSaved assembly height: **25.0 mm** — **19.8 mm taller** than the lid.\n\nClearance: **0.35 mm per side, lateral only**. The skirt seats inside the body, so the clearance does not apply to the Z dimension.",
+    "browser_reports": []
+  },
+  {
+    "group": "repeat",
+    "version": 2,
+    "case": "fit",
+    "seconds": 12.92,
+    "prompt": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+    "completed_tools": [
+      "inspect_cad"
+    ],
+    "reply": "Measuring the original bracket against 61 × 33 × 30.5 mm at 0.35 mm per side — checking which axis limits it.No — it doesn't fit.\n\n- **Bracket:** 60.0 × 32.0 × 30.0 mm\n- **Space:** 61 × 33 × 30.5 mm, 0.35 mm/side\n- **Available per side:** X 0.50 mm, Y 0.50 mm, **Z 0.25 mm**\n\n**Limiting axis: Z.** It needs 30.7 mm (30.0 + 2 × 0.35), but only 30.5 mm is available — 0.2 mm short overall.",
+    "browser_reports": []
+  },
+  {
+    "group": "oldrepeat",
+    "version": 1,
+    "case": "lid",
+    "seconds": 12.94,
+    "prompt": "Compare the measured DryBox lid Z dimension with the saved assembly height and clearance. Keep it brief.",
+    "completed_tools": [
+      "inspect_cad",
+      "tray_report"
+    ],
+    "reply": "Comparing the measured lid Z against the saved assembly height and clearance — pulling both checks now.- **Measured lid:** 100 × 62 × **5.2 mm** Z, 1 watertight body.\n- **Saved assembly:** 100 × 62 × **25.0 mm** Z, 2 solids, 0 mm³ overlap.\n- **Clearance:** **0.35 mm per side** (XY fit, not Z).\n\nThe lid’s 5.2 mm Z is **19.8 mm less** than the 25.0 mm assembly height — the assembly includes the tray body plus lid.",
+    "browser_reports": []
+  },
+  {
+    "group": "oldrepeat",
+    "version": 1,
+    "case": "fit",
+    "seconds": 10.55,
+    "prompt": "Measure my original bracket STL. Will it fit in 61 × 33 × 30.5 mm with 0.35 mm clearance per side on every axis? Which axis limits it? Keep it brief.",
+    "completed_tools": [
+      "inspect_cad",
+      "check_fit"
+    ],
+    "reply": "Measuring the original bracket, then checking it against 61 × 33 × 30.5 mm with 0.35 mm per side.**No — Z limits it.**\n\nMeasured bracket: **60.0 × 32.0 × 30.0 mm**\n\n- X: 61.0 mm space → 0.50 mm/side available — passes\n- Y: 33.0 mm space → 0.50 mm/side available — passes  \n- Z: 30.5 mm space → **0.25 mm/side available — fails** (needs 0.35 mm/side)\n\nBounding-box check only; no rotation considered.",
+    "browser_reports": []
+  },
+  {
+    "group": "blind",
+    "version": 2,
+    "case": "repair",
+    "seconds": 44.56,
+    "prompt": "My Inbox/RateDemo app gives 24 instead of 48 when I enter 12 grams and 6 hours. It also scrolls sideways on my phone. Diagnose it in a staged copy, run the browser checks, repair both problems and retest the same calculation at 360, 390 and 1280 px. Tell me where the fixed copy is and what passed.",
+    "completed_tools": [
+      "list_files",
+      "project_map",
+      "read_file",
+      "read_file",
+      "read_file",
+      "revise_project",
+      "test_page",
+      "revise_project",
+      "test_page"
+    ],
+    "reply": "Diagnosing your 24-vs-48 bug and sideways scroll — staging a copy, browser-testing it, then repairing both.Confirmed in the staged copy: 12×12÷6 = 24 (should be ×24), and 308px / 278px overflow at 360/390px from `min-width: 620px`. Fixing both now.Fixed copy: **Results/Code-20261220-112744-354317/index.html**\n\nDiagnosis confirmed in the first staged copy:\n- **Calculation:** `calc.js` used `grams * 12 / hours`, so 12 × 12 ÷ 6 = **24**. Changed to `grams * 24 / hours` (hours in a day), giving 12 × 24 ÷ 6 = **48**.\n- **Sideways scroll:** `style.css` forced `main { min-width: 620px; … }`, overflowing 360px and 390px screens. Removed the minimum width, made `main` `width: 100%` with `box-sizing: border-box`, and made inputs/buttons full-width with border-box sizing.\n\nRetest — same calculation (12 grams, 6 hours → expect 48):\n\n| Width | Result | Overflow |\n|---|---|---|\n| 360 px | **48 ✓** | 0 px |\n| 390 px | **48 ✓** | 0 px |\n| 1280 px | **48 ✓** | 0 px |\n\nAll three passed. The original `Inbox/RateDemo` was left untouched.",
+    "browser_reports": [
+      {
+        "file": "Results/Code-20261220-112723-1ad8c4/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "12"
+          ],
+          [
+            "fill",
+            "hours",
+            "6"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "48"
+          ]
+        ],
+        "passed": false,
+        "screens": [
+          {
+            "width": 360,
+            "passed": false,
+            "overflow_px": 308,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "24"
+              }
+            ],
+            "errors": [
+              "Wrong value in #result",
+              "Horizontal overflow"
+            ]
+          },
+          {
+            "width": 390,
+            "passed": false,
+            "overflow_px": 278,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "24"
+              }
+            ],
+            "errors": [
+              "Wrong value in #result",
+              "Horizontal overflow"
+            ]
+          },
+          {
+            "width": 1280,
+            "passed": false,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "24"
+              }
+            ],
+            "errors": [
+              "Wrong value in #result"
+            ]
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112729-4d8648/browser.json"
+      },
+      {
+        "file": "Results/Code-20261220-112744-354317/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "12"
+          ],
+          [
+            "fill",
+            "hours",
+            "6"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "48"
+          ]
+        ],
+        "passed": true,
+        "screens": [
+          {
+            "width": 360,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "48"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 390,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "48"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 4,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "48",
+                "actual": "48"
+              }
+            ],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112748-e9e13b/browser.json"
+      },
+      {
+        "file": "Results/Code-20261220-112744-354317/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "0"
+          ],
+          [
+            "fill",
+            "hours",
+            "12"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "0"
+          ],
+          [
+            "fill",
+            "grams",
+            "2.5"
+          ],
+          [
+            "fill",
+            "hours",
+            "5"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "12"
+          ]
+        ],
+        "passed": true,
+        "screens": [
+          {
+            "width": 360,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 8,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "0",
+                "actual": "0"
+              },
+              {
+                "id": "result",
+                "expected": "12",
+                "actual": "12"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 390,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 8,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "0",
+                "actual": "0"
+              },
+              {
+                "id": "result",
+                "expected": "12",
+                "actual": "12"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 50,
+            "stepsDone": 8,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "0",
+                "actual": "0"
+              },
+              {
+                "id": "result",
+                "expected": "12",
+                "actual": "12"
+              }
+            ],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112805-5d3f51/browser.json"
+      },
+      {
+        "file": "Results/Code-20261220-112744-354317/index.html",
+        "interactive": true,
+        "steps": [
+          [
+            "fill",
+            "grams",
+            "10"
+          ],
+          [
+            "fill",
+            "hours",
+            "0"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "Enter positive hours"
+          ],
+          [
+            "fill",
+            "hours",
+            "-1"
+          ],
+          [
+            "click",
+            "calculate"
+          ],
+          [
+            "expect",
+            "result",
+            "Enter positive hours"
+          ]
+        ],
+        "passed": true,
+        "screens": [
+          {
+            "width": 360,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 68,
+            "stepsDone": 7,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              },
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 390,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 68,
+            "stepsDone": 7,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              },
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              }
+            ],
+            "errors": []
+          },
+          {
+            "width": 1280,
+            "passed": true,
+            "overflow_px": 0,
+            "visible_chars": 68,
+            "stepsDone": 7,
+            "observed": [
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              },
+              {
+                "id": "result",
+                "expected": "Enter positive hours",
+                "actual": "Enter positive hours"
+              }
+            ],
+            "errors": []
+          }
+        ],
+        "scope": "Layout and listed steps only. No remote assets. Browser script execution enabled",
+        "report": "Results/Check-20261220-112807-3316b9/browser.json"
+      }
+    ]
+  }
+]

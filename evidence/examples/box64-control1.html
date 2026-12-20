@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoxTurtle Sieve Log</title>
+<style>
+  :root {
+    --ink: #17324a;
+    --muted: #5b7183;
+    --accent: #0e7a6d;
+    --accent-dark: #095a50;
+    --paper: #f4f8f7;
+    --card: #ffffff;
+    --line: #cbdde0;
+    --error: #9b1c1c;
+    --error-bg: #fdecec;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    line-height: 1.5;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 20px 16px 32px; }
+  header h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  header p { margin: 0 0 18px; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  textarea, input[type="number"] {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+  }
+  textarea { min-height: 150px; resize: vertical; font-family: ui-monospace, Consolas, monospace; }
+  .row { display: grid; grid-template-columns: 220px 1fr; gap: 14px; align-items: end; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  button {
+    border: 0; border-radius: 6px; padding: 10px 16px;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.secondary { background: #e6f0ef; color: var(--accent-dark); border: 1px solid var(--line); }
+  #error {
+    display: none;
+    background: var(--error-bg);
+    color: var(--error);
+    border: 1px solid #e2a8a8;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-weight: 600;
+  }
+  #error:empty { display: none; }
+  .summary { display: flex; gap: 16px; flex-wrap: wrap; }
+  .metric { flex: 1 1 180px; border-left: 4px solid var(--accent); padding: 4px 12px; }
+  .metric .value { font-size: 1.6rem; font-weight: 700; }
+  .metric .unit { font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 520px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 10px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: #eaf3f2; }
+  svg { display: block; width: 100%; height: auto; }
+  .note { color: var(--muted); }
+  .badge {
+    display: inline-block; background: #fff3cd; border: 1px solid #e6c76a;
+    border-radius: 999px; padding: 3px 10px; font-size: .9rem; font-weight: 600;
+  }
+  @media (max-width: 560px) {
+    .row { grid-template-columns: 1fr; }
+    .actions button { flex: 1 1 140px; }
+    main { padding: 14px 12px 24px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>BoxTurtle Sieve Log</h1>
+    <p>Log 3A desiccant weigh-ins for a sieve and see how much the sieve mass changes over time, with a worst-case bound from scale error.</p>
+  </header>
+
+  <section class="card" aria-labelledby="log-heading">
+    <h2 id="log-heading">Weigh-in data</h2>
+    <span class="badge">Sample data is synthetic — not a real measurement</span>
+
+    <label for="csv">Readings CSV — header <code>hours,grams</code> (two columns)</label>
+    <textarea id="csv" spellcheck="false" aria-label="Readings CSV"></textarea>
+
+    <div class="row">
+      <div>
+        <label for="errorGrams">Scale error &plusmn; (g) per reading</label>
+        <input id="errorGrams" type="number" step="0.1" min="0" value="0.5">
+      </div>
+      <div class="actions">
+        <button id="analyze" type="button">Analyze</button>
+        <button id="sample" type="button" class="secondary">Load sample &amp; analyze</button>
+      </div>
+    </div>
+
+    <div id="error" role="alert"></div>
+  </section>
+
+  <section class="card" aria-labelledby="summary-heading">
+    <h2 id="summary-heading">Summary</h2>
+    <div class="summary">
+      <div class="metric">
+        <div><span class="value" id="netGain"></span> <span class="unit">g</span></div>
+        <div>Net gain (final &minus; initial)</div>
+      </div>
+      <div class="metric">
+        <div><span class="value" id="dailyRate"></span> <span class="unit">g/day</span></div>
+        <div>Overall rate (net gain &times; 24 &divide; elapsed hours)</div>
+      </div>
+    </div>
+    <p class="note">The overall rate is calculated from the whole period, not by averaging interval rates.</p>
+  </section>
+
+  <section class="card" aria-labelledby="chart-heading">
+    <h2 id="chart-heading">Time series</h2>
+    <svg id="chart" viewBox="0 0 640 340" role="img" aria-label="Line chart of grams versus hours"></svg>
+  </section>
+
+  <section class="card" aria-labelledby="intervals-heading">
+    <h2 id="intervals-heading">Intervals</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Start hour</th>
+            <th>End hour</th>
+            <th>Change (g)</th>
+            <th>Rate (g/day)</th>
+            <th>Lower bound (g/day)</th>
+            <th>Upper bound (g/day)</th>
+            <th>Classification</th>
+          </tr>
+        </thead>
+        <tbody id="intervals"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="uncertainty-heading">
+    <h2 id="uncertainty-heading">Uncertainty and what this can (and cannot) show</h2>
+    <p>For each interval, the worst-case change is the measured change &plusmn; 2&times; the per-reading scale error &mdash; one error at each end of the interval. The lower and upper bounds convert those worst-case changes to g/day using the interval duration. A classification of <strong>Gain</strong> or <strong>Loss</strong> is only made when the whole bound lies on one side of zero; otherwise the change is <strong>Uncertain</strong>.</p>
+    <p><strong>Sieve mass change alone cannot establish an enclosure leak rate.</strong> A gain or loss of desiccant mass is not proof that air (or moisture) leaked through the enclosure wall. At least two other causes can produce the same weigh-in pattern: (1) <strong>moisture exchange with the surrounding air</strong> — desiccant absorbs or releases moisture depending on ambient humidity and handling, even with a perfectly sealed enclosure; and (2) <strong>weighing and handling variation</strong> — residual water, dust, temperature, or scale drift can shift readings independently of any leak. A leak-rate claim would also need a controlled baseline, known ambient humidity, and evidence that the mass change tracks the enclosure rather than the environment.</p>
+    <p class="note">The built-in sample is synthetic example data, provided only to demonstrate the calculations.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SAMPLE_CSV = "hours,grams\n0,170\n12,173\n36,174\n48,172";
+  var KEY_CSV = "boxTurtleSieveLog.csv";
+  var KEY_ERROR = "boxTurtleSieveLog.errorGrams";
+
+  var csvEl = document.getElementById("csv");
+  var errorEl = document.getElementById("errorGrams");
+  var errorBox = document.getElementById("error");
+  var netGainEl = document.getElementById("netGain");
+  var dailyRateEl = document.getElementById("dailyRate");
+  var intervalsEl = document.getElementById("intervals");
+  var chartEl = document.getElementById("chart");
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+  }
+  function clearError() {
+    errorBox.textContent = "";
+    errorBox.style.display = "none";
+  }
+
+  function isDecimal(text) {
+    return /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(text);
+  }
+
+  function parseAndAnalyze(csvText, errorText) {
+    var err = "";
+    var errorVal = null;
+    if (errorText === null || errorText === undefined || String(errorText).trim() === "") {
+      err = "Enter a scale error bound in grams (0 is allowed; blank is not).";
+    } else if (!isDecimal(String(errorText).trim())) {
+      err = "Scale error must be a finite number of grams.";
+    } else {
+      errorVal = Number(String(errorText).trim());
+      if (!isFinite(errorVal)) err = "Scale error must be a finite number of grams.";
+      else if (errorVal < 0) err = "Scale error must not be negative.";
+    }
+    if (err) { showError(err); return false; }
+
+    var lines = String(csvText).split(/\r?\n/);
+    var rows = [];
+    var headerSeen = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line.trim() === "") continue;
+      var cells = line.split(",");
+      if (!headerSeen) {
+        if (cells.length !== 2 || cells[0].trim() !== "hours" || cells[1].trim() !== "grams") {
+          showError("First non-blank row must be the header: hours,grams");
+          return false;
+        }
+        headerSeen = true;
+        continue;
+      }
+      if (cells.length !== 2) {
+        showError("Each data row must have exactly two columns: hours,grams");
+        return false;
+      }
+      var hText = cells[0].trim();
+      var gText = cells[1].trim();
+      if (hText === "" || gText === "") {
+        showError("Empty cells are not allowed — each row needs both hours and grams.");
+        return false;
+      }
+      if (!isDecimal(hText) || !isDecimal(gText)) {
+        showError("Hours and grams must be finite decimal numbers.");
+        return false;
+      }
+      var h = Number(hText);
+      var g = Number(gText);
+      if (!isFinite(h) || !isFinite(g)) {
+        showError("Hours and grams must be finite numbers.");
+        return false;
+      }
+      if (h < 0) { showError("Hours must not be negative."); return false; }
+      if (g <= 0) { showError("Grams must be positive."); return false; }
+      rows.push({ hours: h, grams: g });
+    }
+    if (!headerSeen) { showError("CSV is missing the header: hours,grams"); return false; }
+    if (rows.length < 2) { showError("At least two readings are required."); return false; }
+
+    rows.sort(function (a, b) { return a.hours - b.hours; });
+    for (var j = 1; j < rows.length; j++) {
+      if (rows[j].hours === rows[j - 1].hours) {
+        showError("Duplicate times are not allowed — each hour must appear once.");
+        return false;
+      }
+    }
+
+    // Success: compute and render, then save.
+    var initial = rows[0];
+    var final = rows[rows.length - 1];
+    var net = final.grams - initial.grams;
+    var elapsed = final.hours - initial.hours;
+    netGainEl.textContent = net.toFixed(2);
+    dailyRateEl.textContent = (net * 24 / elapsed).toFixed(2);
+
+    var html = "";
+    for (var k = 0; k < rows.length - 1; k++) {
+      var start = rows[k], end = rows[k + 1];
+      var duration = end.hours - start.hours;
+      var change = end.grams - start.grams;
+      var rate = change * 24 / duration;
+      var lower = (change - 2 * errorVal) * 24 / duration;
+      var upper = (change + 2 * errorVal) * 24 / duration;
+      var cls = lower > 0 ? "Gain" : (upper < 0 ? "Loss" : "Uncertain");
+      html += "<tr><td>" + String(start.hours) + "</td><td>" + String(end.hours) + "</td><td>" +
+        change.toFixed(2) + "</td><td>" + rate.toFixed(2) + "</td><td>" +
+        lower.toFixed(2) + "</td><td>" + upper.toFixed(2) + "</td><td>" + cls + "</td></tr>";
+    }
+    intervalsEl.innerHTML = html;
+
+    // Chart: linear x (hours) and y (grams), higher mass at top.
+    var minH = initial.hours, maxH = final.hours;
+    var minG = Math.min.apply(null, rows.map(function (r) { return r.grams; }));
+    var maxG = Math.max.apply(null, rows.map(function (r) { return r.grams; }));
+    var xSpan = maxH - minH, ySpan = maxG - minG;
+    var xPad = xSpan ? xSpan * 0.05 : 1;
+    var yPad = ySpan ? ySpan * 0.1 : 1;
+    var x0 = minH - xPad, x1 = maxH + xPad;
+    var y0 = minG - yPad, y1 = maxG + yPad;
+    function X(h) { return 50 + (h - x0) * 540 / (x1 - x0); }
+    function Y(g) { return 280 - (g - y0) * 240 / (y1 - y0); }
+    var points = rows.map(function (r) { return X(r.hours).toFixed(2) + "," + Y(r.grams).toFixed(2); }).join(" ");
+    var circles = rows.map(function (r) {
+      return '<circle cx="' + X(r.hours).toFixed(2) + '" cy="' + Y(r.grams).toFixed(2) + '" r="5" fill="#0e7a6d" stroke="#fff" stroke-width="1.5"></circle>';
+    }).join("");
+    chartEl.innerHTML =
+      '<line x1="50" y1="280" x2="590" y2="280" stroke="#5b7183" stroke-width="1"></line>' +
+      '<line x1="50" y1="40" x2="50" y2="280" stroke="#5b7183" stroke-width="1"></line>' +
+      '<text x="50" y="30" font-size="13" fill="#5b7183">grams</text>' +
+      '<text x="590" y="305" text-anchor="end" font-size="13" fill="#5b7183">hours</text>' +
+      '<polyline points="' + points + '" fill="none" stroke="#0e7a6d" stroke-width="3" stroke-linejoin="round"></polyline>' +
+      circles;
+
+    clearError();
+    try {
+      localStorage.setItem(KEY_CSV, csvEl.value);
+      localStorage.setItem(KEY_ERROR, errorEl.value);
+    } catch (e) { /* storage unavailable: results still shown */ }
+    return true;
+  }
+
+  document.getElementById("analyze").addEventListener("click", function () {
+    parseAndAnalyze(csvEl.value, errorEl.value);
+  });
+
+  document.getElementById("sample").addEventListener("click", function () {
+    csvEl.value = SAMPLE_CSV;
+    errorEl.value = "0.5";
+    parseAndAnalyze(csvEl.value, errorEl.value);
+  });
+
+  // Restore last successful data, or start with the synthetic example on first use.
+  var savedCsv = null, savedErr = null;
+  try {
+    savedCsv = localStorage.getItem(KEY_CSV);
+    savedErr = localStorage.getItem(KEY_ERROR);
+  } catch (e) {}
+  if (savedCsv !== null && savedErr !== null) {
+    csvEl.value = savedCsv;
+    errorEl.value = savedErr;
+    parseAndAnalyze(csvEl.value, errorEl.value);
+  } else {
+    csvEl.value = SAMPLE_CSV;
+    errorEl.value = "0.5";
+    parseAndAnalyze(csvEl.value, errorEl.value);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+* -text
+*.stl binary
+*.gz binary
+*.step -diff

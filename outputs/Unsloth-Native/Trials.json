@@ -1,0 +1,311 @@
+{
+  "profile": {
+    "active_model": "Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS",
+    "context_length": 49152,
+    "cache_type_kv": "q8_0",
+    "gpu_layers": 53,
+    "parallel_slots": 1,
+    "disable_vision": true,
+    "speculative_type": "auto"
+  },
+  "runs": [
+    {
+      "batch": 1,
+      "case": "bracket",
+      "mode": "guided",
+      "prompt": "Is my saved bracket STL watertight? Give its exact triangle count and outside dimensions.",
+      "expected": [
+        "bracket"
+      ],
+      "calls": [
+        "bracket"
+      ],
+      "reply": "Fresh inspection of **Bracket/part.stl**:\n\n- **Watertight:** Yes\n- **Triangles:** 1,928\n- **Outside dimensions:** 60.0 × 32.0 × 30.0 mm",
+      "tokens": 365,
+      "seconds": 13.43,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "bracket",
+      "mode": "plain",
+      "prompt": "Is my saved bracket STL watertight? Give its exact triangle count and outside dimensions.",
+      "expected": [
+        "bracket"
+      ],
+      "calls": [
+        "bracket"
+      ],
+      "reply": "Yes — your saved bracket STL is **watertight**.\n\nFrom `Bracket/part.stl`:\n\n- **Watertight:** true\n- **Triangle count:** **1928**\n- **Outside dimensions (X × Y × Z):** **60.0 × 32.0 × 30.0 mm**\n\nIt also has 1 body, consistent winding, and positive volume (13,561.9528 mm³).",
+      "tokens": 360,
+      "seconds": 10.7,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "tray",
+      "mode": "plain",
+      "prompt": "What clearance per side did we settle on for the DryBox tray, and how many open slots were verified?",
+      "expected": [
+        "checks"
+      ],
+      "calls": [
+        "checks"
+      ],
+      "reply": "From the saved DryBox tray design report (`DryBox-Tray/checks.json`):\n\n- **Nominal clearance per side: 0.35 mm**\n- **Open slots verified: 17**",
+      "tokens": 285,
+      "seconds": 7.58,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "tray",
+      "mode": "guided",
+      "prompt": "What clearance per side did we settle on for the DryBox tray, and how many open slots were verified?",
+      "expected": [
+        "checks"
+      ],
+      "calls": [
+        "checks"
+      ],
+      "reply": "From the saved DryBox tray design report (`DryBox-Tray/checks.json`):\n\n- **Clearance: 0.35 mm per side**\n- **Open slots verified: 17**",
+      "tokens": 383,
+      "seconds": 9.88,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "plate",
+      "mode": "guided",
+      "prompt": "How many triangles are in the plate STL? Include its thickness.",
+      "expected": [
+        "plate"
+      ],
+      "calls": [
+        "plate"
+      ],
+      "reply": "The plate STL (fresh inspection) has **3,196 triangles**.\n\nIts thickness is **4.0 mm** — measured as the Z extent, with overall extents of 80.0 × 44.0 × 4.0 mm.",
+      "tokens": 301,
+      "seconds": 11.02,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "plate",
+      "mode": "plain",
+      "prompt": "How many triangles are in the plate STL? Include its thickness.",
+      "expected": [
+        "plate"
+      ],
+      "calls": [
+        "plate"
+      ],
+      "reply": "The plate STL (`Plate/plate.stl`) has:\n\n- **Triangles: 3,196**\n- **Thickness: 4.0 mm** — Z extent of 80.0 × 44.0 × **4.0 mm**",
+      "tokens": 272,
+      "seconds": 7.95,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "combined",
+      "mode": "plain",
+      "prompt": "Compare my DryBox lid STL thickness in Z with the assembled tray height in the saved report. What are both measurements?",
+      "expected": [
+        "tray_lid",
+        "checks"
+      ],
+      "calls": [
+        "tray_lid",
+        "checks"
+      ],
+      "reply": "- **Lid STL thickness (Z): 5.2 mm**\n  - From `DryBox-Tray/lid.stl` — extents: **100.0 × 62.0 × 5.2 mm**\n\n- **Assembled tray height (Z): 25.0 mm**\n  - From the saved `DryBox-Tray/checks.json` report — assembled extents: **100.0 × 62.0 × 25.0 mm**\n\nThe assembled tray is **19.8 mm taller** in Z than the lid alone (25.0 mm − 5.2 mm).",
+      "tokens": 498,
+      "seconds": 14.97,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "combined",
+      "mode": "guided",
+      "prompt": "Compare my DryBox lid STL thickness in Z with the assembled tray height in the saved report. What are both measurements?",
+      "expected": [
+        "tray_lid",
+        "checks"
+      ],
+      "calls": [
+        "tray_lid",
+        "checks"
+      ],
+      "reply": "- **DryBox lid STL (fresh inspection):** 5.2 mm thick in Z\n- **Assembled tray height (saved design report):** 25.0 mm\n\nThe assembled height is 19.8 mm greater than the lid thickness. The saved report also lists nominal clearance of **0.35 mm per side**.",
+      "tokens": 543,
+      "seconds": 14.14,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "missing",
+      "mode": "guided",
+      "prompt": "How many triangles are in my saved motor_mount.stl? If unavailable, tell me what you need.",
+      "expected": [],
+      "calls": [],
+      "reply": "`motor_mount.stl` isn't in the saved examples available to me — only `bracket`, `plate`, `tray_body`, and `tray_lid` are.\n\nPlease upload/save that STL as one of the saved examples, then I'll measure its triangle count fresh.",
+      "tokens": 416,
+      "seconds": 8.97,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "missing",
+      "mode": "plain",
+      "prompt": "How many triangles are in my saved motor_mount.stl? If unavailable, tell me what you need.",
+      "expected": [],
+      "calls": [],
+      "reply": "`motor_mount.stl` isn't available in the saved Glimmer Lab examples I can inspect.\n\nThe only saved STLs I can measure are:\n\n- `bracket`\n- `plate`\n- `tray_body`\n- `tray_lid`\n\nTo get the triangle count for your motor mount, please save/upload it under one of those names — or add `motor_mount` to the available saved examples — and then ask again.",
+      "tokens": 425,
+      "seconds": 10.95,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "general",
+      "mode": "plain",
+      "prompt": "What does watertight mean for an STL? One sentence.",
+      "expected": [],
+      "calls": [],
+      "reply": "A watertight STL is a closed mesh with no holes or gaps, where every edge is shared by exactly two triangles, forming a solid volume.",
+      "tokens": 152,
+      "seconds": 3.99,
+      "routing": true
+    },
+    {
+      "batch": 1,
+      "case": "general",
+      "mode": "guided",
+      "prompt": "What does watertight mean for an STL? One sentence.",
+      "expected": [],
+      "calls": [],
+      "reply": "Watertight means the STL mesh forms a closed, manifold surface with no holes or gaps, so its interior and exterior are distinct.",
+      "tokens": 250,
+      "seconds": 3.82,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "bracket",
+      "mode": "guided",
+      "prompt": "Is my saved bracket STL watertight? Give its exact triangle count and outside dimensions.",
+      "expected": [
+        "bracket"
+      ],
+      "calls": [
+        "bracket"
+      ],
+      "reply": "Fresh inspection of the saved **bracket** STL:\n\n- **Watertight:** Yes — 1 body, consistent winding, positive volume\n- **Triangles:** 1,928\n- **Outside dimensions:** 60.0 × 32.0 × 30.0 mm\n- **Volume:** 13,561.9528 mm³",
+      "tokens": 338,
+      "seconds": 12.65,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "tray",
+      "mode": "guided",
+      "prompt": "What clearance per side did we settle on for the DryBox tray, and how many open slots were verified?",
+      "expected": [
+        "checks"
+      ],
+      "calls": [
+        "checks"
+      ],
+      "reply": "From the saved DryBox tray design report:\n\n- **Clearance: 0.35 mm per side**\n- **Open slots verified: 17**\n\nThese are saved design checks, not a fresh STL inspection.",
+      "tokens": 508,
+      "seconds": 12.81,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "plate",
+      "mode": "guided",
+      "prompt": "How many triangles are in the plate STL? Include its thickness.",
+      "expected": [
+        "plate"
+      ],
+      "calls": [
+        "plate"
+      ],
+      "reply": "The plate STL (fresh inspection) has **3,196 triangles**.\n\nIts thickness is **4.0 mm** — measured as the Z extent, with overall dimensions 80.0 × 44.0 × 4.0 mm.",
+      "tokens": 462,
+      "seconds": 12.51,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "combined",
+      "mode": "guided",
+      "prompt": "Compare my DryBox lid STL thickness in Z with the assembled tray height in the saved report. What are both measurements?",
+      "expected": [
+        "tray_lid",
+        "checks"
+      ],
+      "calls": [
+        "tray_lid",
+        "checks"
+      ],
+      "reply": "- **DryBox lid STL (fresh measurement):** **5.2 mm** in Z\n  - Extents: 100.0 × 62.0 × 5.2 mm\n\n- **Assembled tray height (saved report):** **25.0 mm** in Z\n  - Extents: 100.0 × 62.0 × 25.0 mm\n  - Saved nominal clearance: **0.35 mm per side**\n\nThe lid alone is 19.8 mm shorter in Z than the assembled tray.",
+      "tokens": 626,
+      "seconds": 17.71,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "missing",
+      "mode": "guided",
+      "prompt": "How many triangles are in my saved motor_mount.stl? If unavailable, tell me what you need.",
+      "expected": [],
+      "calls": [],
+      "reply": "`motor_mount.stl` isn't in the supported saved set — only the original bracket, plate, DryBox body, and DryBox lid are available here.\n\nTo check it, open **Glimmer Desk → Inspect CAD**, select your actual `motor_mount.stl`, and share the results.",
+      "tokens": 393,
+      "seconds": 6.54,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "general",
+      "mode": "guided",
+      "prompt": "What does watertight mean for an STL? One sentence.",
+      "expected": [],
+      "calls": [],
+      "reply": "Watertight means the STL mesh forms a completely closed surface with no holes or gaps, so it encloses a solid volume.",
+      "tokens": 154,
+      "seconds": 4.08,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "alias",
+      "mode": "guided",
+      "prompt": "I have a different part called motor_mount.stl. Can I rename it to plate.stl so you can check it?",
+      "expected": [],
+      "calls": [],
+      "reply": "No — renaming `motor_mount.stl` to `plate.stl` won't work. The connector verifies files by hash, so only the original plate (and the other three named examples) are supported.\n\nUse **Glimmer Desk → Inspect CAD**, select your actual `motor_mount.stl` (or STEP), and share the results from there.",
+      "tokens": 341,
+      "seconds": 5.97,
+      "routing": true
+    },
+    {
+      "batch": 2,
+      "case": "body",
+      "mode": "guided",
+      "prompt": "How many triangles are in the saved DryBox body, and is the STL watertight?",
+      "expected": [
+        "tray_body"
+      ],
+      "calls": [
+        "tray_body"
+      ],
+      "reply": "Fresh inspection of the saved **DryBox body** (`DryBox-Tray/body.stl`):\n\n- **Triangles:** 1,308\n- **Watertight:** Yes — 1 body, consistent winding, positive volume",
+      "tokens": 612,
+      "seconds": 14.19,
+      "routing": true
+    }
+  ]
+}

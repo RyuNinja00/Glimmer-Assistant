@@ -1,0 +1,185 @@
+{
+  "archived": {
+    "box-control1": [
+      13,
+      "pass"
+    ],
+    "box-control2": [
+      9,
+      "pass"
+    ],
+    "box64-control1": [
+      9,
+      "pass"
+    ],
+    "box64-control2": [
+      7,
+      "pass"
+    ],
+    "box64-diag1": [
+      10,
+      "pass"
+    ],
+    "box64-diag2": [
+      13,
+      "pass"
+    ],
+    "box64-plus1": [
+      10,
+      "pass"
+    ],
+    "box64-plus2": [
+      8,
+      "pass"
+    ],
+    "boxq64-control1": [
+      23,
+      "pass"
+    ],
+    "boxq64-control2": [
+      19,
+      "pass"
+    ],
+    "boxq64-direct1": [
+      23,
+      "four checks without an edit"
+    ],
+    "boxq64-direct2": [
+      25,
+      "six consecutive tool errors"
+    ],
+    "boxq64-directplus1": [
+      18,
+      "four checks without an edit"
+    ],
+    "boxq64-directplus2": [
+      22,
+      "four checks without an edit"
+    ],
+    "dry-control1": [
+      17,
+      "pass"
+    ],
+    "dry-control2": [
+      22,
+      "pass"
+    ],
+    "dry64-control1": [
+      25,
+      "pass"
+    ],
+    "dry64-control2": [
+      21,
+      "pass"
+    ],
+    "dry64-diag1b": [
+      30,
+      "pass"
+    ],
+    "dry64-diag2": [
+      17,
+      "pass"
+    ],
+    "dry64-plus1": [
+      27,
+      "pass"
+    ],
+    "dry64-plus2": [
+      29,
+      "pass"
+    ],
+    "dry64h-diagbase1": [
+      23,
+      "pass"
+    ],
+    "dry64h-diagbase2": [
+      25,
+      "pass"
+    ],
+    "dry64h-diagbase3": [
+      21,
+      "pass"
+    ],
+    "dry64h-diagbase4": [
+      47,
+      "pass"
+    ],
+    "dry64h-diagmap1": [
+      27,
+      "pass"
+    ],
+    "dry64h-diagmap2": [
+      35,
+      "pass"
+    ],
+    "dry64h-diagmapmemo1": [
+      24,
+      "pass"
+    ],
+    "dry64h-diagmapmemo2": [
+      25,
+      "pass"
+    ],
+    "dry64h-diagmapmemo3": [
+      37,
+      "pass"
+    ],
+    "dry64h-diagmapmemo4": [
+      29,
+      "pass"
+    ],
+    "dry64h-diagmemo1": [
+      21,
+      "pass"
+    ],
+    "dry64h-diagmemo2": [
+      18,
+      "pass"
+    ],
+    "dryq64-control1": [
+      10,
+      "two consecutive output limits"
+    ],
+    "dryq64-control2": [
+      10,
+      "two consecutive output limits"
+    ],
+    "dryq64-diag1": [
+      6,
+      "two consecutive output limits"
+    ],
+    "dryq64-diag2": [
+      18,
+      "pass"
+    ],
+    "dryq64-direct1": [
+      86,
+      "pass"
+    ],
+    "dryq64-direct2": [
+      39,
+      "pass"
+    ],
+    "dryq64-directdiag1": [
+      22,
+      "four checks without an edit"
+    ],
+    "dryq64-directdiag2": [
+      59,
+      "pass"
+    ],
+    "dryq64-directplus1": [
+      91,
+      "tool budget"
+    ],
+    "dryq64-directplus2": [
+      8,
+      "four checks without an edit"
+    ]
+  },
+  "live_synthetic": {
+    "reason": "six consecutive tool errors",
+    "calls": 6,
+    "seconds": 0.4
+  }
+}

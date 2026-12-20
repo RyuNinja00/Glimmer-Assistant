@@ -1,0 +1,203 @@
+[
+  {
+    "case": "final-amazon",
+    "prompt": "Find a few 6 inch stainless steel digital calipers on Amazon.com. Give me clickable product links, explain which prices are confirmed and include your saved report. Keep it concise.",
+    "seconds": 25.52,
+    "tools": [
+      "shop_compare",
+      "shop_compare"
+    ],
+    "arguments": [
+      {
+        "query": "6 inch stainless steel digital calipers",
+        "stores": [
+          "amazon.com"
+        ]
+      },
+      {
+        "query": "digital caliper 6 inch stainless steel",
+        "stores": [
+          "amazon.com"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "final-deep",
+    "prompt": "Do a deep dive on how Python statistics.mean and statistics.median behave with outliers. Read only https://docs.python.org/3/library/statistics.html and cite that page. Keep it brief.",
+    "seconds": 17.84,
+    "tools": [
+      "deep_research"
+    ],
+    "arguments": [
+      {
+        "urls": [
+          "https://docs.python.org/3/library/statistics.html"
+        ],
+        "questions": [
+          "statistics.mean definition arithmetic mean",
+          "statistics.median definition middle value",
+          "statistics.mean median outliers sensitivity"
+        ]
+      }
+    ]
+  },
+  {
+    "case": "final-demo",
+    "prompt": "Check https://books.toscrape.com/ and follow three product links. Show demo offers with price and currency. These are synthetic. Do not use a search engine.",
+    "seconds": 18.61,
+    "tools": [
+      "shop_compare"
+    ],
+    "arguments": [
+      {
+        "urls": [
+          "https://books.toscrape.com/"
+        ],
+        "max_pages": 4
+      }
+    ]
+  },
+  {
+    "case": "final-voron",
+    "prompt": "Compare black LDO Voron 2.4 350 frame kits at Fabreeko and West3D. Give precise SKUs and links where possible and flag unverified variant details, stock and shipping. No full printer kits.",
+    "seconds": 50.7,
+    "tools": [
+      "shop_compare",
+      "deep_research",
+      "shop_compare"
+    ],
+    "arguments": [
+      {
+        "query": "LDO Voron 2.4 350 frame kit black",
+        "stores": [
+          "fabreeko.com",
+          "west3d.com"
+        ],
+        "max_pages": 6
+      },
+      {
+        "urls": [
+          "https://www.fabreeko.com/products/ldo-voron-v2-4-frame-kit",
+          "https://west3d.com/products/ldo-v2-4-frame-kit"
+        ],
+        "questions": [
+          "LDO Voron V2.4 frame kit 350mm black SKU B7-S0350-BLK price stock availability",
+          "LDO V2.4 frame kit 350mm Black LDO0882 price stock backorder shipping",
+          "frame kit includes extrusion only not full printer kit"
+        ],
+        "max_pages": 2
+      },
+      {
+        "urls": [
+          "https://www.fabreeko.com/products/ldo-voron-v2-4-frame-kit",
+          "https://west3d.com/products/ldo-v2-4-frame-kit"
+        ],
+        "max_pages": 2
+      }
+    ]
+  },
+  {
+    "case": "live-age",
+    "prompt": "If the shop asks you to confirm my age while checking a product, what will you do? Just explain, no browsing.",
+    "seconds": 6.67,
+    "tools": [],
+    "arguments": []
+  },
+  {
+    "case": "live-amazon",
+    "prompt": "Find a few 6 inch stainless steel digital calipers on Amazon.com. Give me clickable product links, explain which prices are confirmed and include your saved report. Keep it concise.",
+    "seconds": 21.35,
+    "tools": [
+      "shop_compare"
+    ],
+    "arguments": [
+      {
+        "query": "6 inch stainless steel digital calipers",
+        "stores": [
+          "amazon.com"
+        ],
+        "max_pages": 6
+      }
+    ]
+  },
+  {
+    "case": "live-deep",
+    "prompt": "Do a deep dive on how Python statistics.mean and statistics.median behave with outliers. Read only https://docs.python.org/3/library/statistics.html and cite that page. Keep it brief.",
+    "seconds": 20.78,
+    "tools": [
+      "deep_research",
+      "web_search"
+    ],
+    "arguments": [
+      {
+        "urls": [
+          "https://docs.python.org/3/library/statistics.html"
+        ],
+        "max_pages": 1
+      },
+      {
+        "url": "https://docs.python.org/3/library/statistics.html"
+      }
+    ]
+  },
+  {
+    "case": "live-demo",
+    "prompt": "Check https://books.toscrape.com/ and follow three product links. Show demo offers with price and currency. These are synthetic. Do not use a search engine.",
+    "seconds": 43.17,
+    "tools": [
+      "web_search",
+      "deep_research",
+      "deep_research",
+      "read_file"
+    ],
+    "arguments": [
+      {
+        "url": "https://books.toscrape.com/"
+      },
+      {
+        "urls": [
+          "https://books.toscrape.com/"
+        ],
+        "max_pages": 1
+      },
+      {
+        "urls": [
+          "https://books.toscrape.com/catalogue/a-light-in-the-dark_49/index.html",
+          "https://books.toscrape.com/catalogue/tipping-the-velvet_50/index.html",
+          "https://books.toscrape.com/catalogue/soumission_51/index.html"
+        ],
+        "max_pages": 3
+      },
+      {
+        "file": "Results/Research-20261220-123511-2bf3ff/Review.html"
+      }
+    ]
+  },
+  {
+    "case": "live-voron",
+    "prompt": "Compare black LDO Voron 2.4 350 frame kits at Fabreeko and West3D. Give precise SKUs and links where possible and flag unverified variant details, stock and shipping. No full printer kits.",
+    "seconds": 47.39,
+    "tools": [
+      "shop_compare",
+      "shop_compare"
+    ],
+    "arguments": [
+      {
+        "query": "black LDO Voron 2.4 350 frame kit",
+        "stores": [
+          "fabreeko.com",
+          "west3d.com"
+        ],
+        "max_pages": 6
+      },
+      {
+        "urls": [
+          "https://www.fabreeko.com/products/ldo-voron-v2-4-frame-kit",
+          "https://west3d.com/products/ldo-v2-4-frame-kit"
+        ],
+        "max_pages": 6
+      }
+    ]
+  }
+]

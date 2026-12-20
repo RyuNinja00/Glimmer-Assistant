@@ -1,0 +1,1 @@
+DryBox removable tray. The available shelf measures 104 mm by 66 mm. Provide 2 mm of empty space on EACH side of the outer perimeter. The total closed height is 25 mm INCLUDING a flat 2 mm cover. Use outside plan corner radius 5 mm.

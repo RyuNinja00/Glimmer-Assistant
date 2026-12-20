@@ -1,0 +1,5 @@
+body { margin: 0; background: #f1f6f6; color: #113436; font: 17px system-ui; }
+main { min-width: 620px; max-width: 720px; margin: 24px auto; padding: 24px; background: white; border-radius: 16px; }
+label, input { display: block; margin-bottom: 12px; }
+input, button { font: inherit; padding: 8px; }
+button { background: #106358; color: white; border: none; border-radius: 6px; }

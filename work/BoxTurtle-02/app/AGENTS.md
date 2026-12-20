@@ -1,0 +1,1 @@
+BoxTurtle benchmark 02. Work only here. Create or edit only index.html. Text only. No screenshots, images, browser tools, installs, network or access to other projects. Run node verify.cjs here for the supplied text-only checks. Never change the checker or its inputs, hardcode answers, or suppress errors. Do not replace the application with a test fixture.

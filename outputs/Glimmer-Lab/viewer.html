@@ -1,0 +1,38 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Glimmer Lab • CAD inspection</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 "Segoe UI",sans-serif;color:#183b41;background:#f5f6f2}main{max-width:1250px;margin:auto;padding:clamp(14px,3vw,42px)}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small{font:600 12px Consolas,monospace;letter-spacing:1.7px;color:#38726c}h1{font-size:clamp(25px,4vw,46px);line-height:1.1;letter-spacing:-.04em;margin:8px 0}button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid #b4c8c7;border-radius:7px;background:white;padding:8px 14px}button[aria-pressed=true]{color:white;background:#174a52;border-color:#174a52}section{position:relative;background:radial-gradient(ellipse,#fff,#e4ede7);border:1px solid #cad9d5;border-radius:15px;overflow:hidden;margin:20px 0 14px}canvas{display:block;width:100%;height:clamp(370px,59vh,750px);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}#dims{position:absolute;top:16px;left:20px;font:14px Consolas,monospace;pointer-events:none}#help{position:absolute;bottom:12px;right:18px;color:#486b6c;font-size:13px;pointer-events:none}label{display:flex;align-items:center;gap:10px}input{accent-color:#217d78;width:min(30vw,225px)}p{margin:12px 0;color:#466465}#badge{background:#daefe0;color:#215b44;padding:6px 12px;border-radius:24px;font-size:14px}nav{justify-content:flex-start}output{font:14px Consolas,monospace}</style>
+<main><header><div><small>GLIMMER LAB &nbsp; / &nbsp; STL INSPECTION</small><h1 id="title">Vented desiccant tray</h1></div><nav><button id="reset">Reset view</button></nav></header>
+<section><canvas id="model" aria-label="Interactive model from the exported STL files"></canvas><div id="dims"></div><div id="help">Drag to orbit · Scroll to zoom</div></section>
+<footer><nav><select aria-label="Orientation" id="view"><option>Isometric</option><option>Top</option><option>Front</option><option>Underside</option></select><label id="lift">Lid lift <input type="range" min="0" max="46" value="24" id="gap"><output id="mm">24 mm</output></label></nav><span id="badge">Watertight meshes</span></footer><p id="note"></p>
+<script>
+const $=id=>document.getElementById(id),c=$('model'),gl=c.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+if(!gl){$('help').textContent='WebGL is unavailable. Open the STEP files in your CAD application.';throw Error('WebGL unavailable')}
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,`
+attribute vec3 pos,norm;uniform vec3 shift,flip;uniform mat3 rot;uniform vec2 zoom;varying float shade;
+void main(){vec3 p=rot*(pos*flip+shift);vec3 n=normalize(rot*(norm*flip));gl_Position=vec4(p.xy*zoom,-p.z/3000.,1.);shade=.46+.41*max(0.,dot(n,normalize(vec3(-.45,.75,.7))))+.14*max(0.,n.z);}`));
+gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`precision mediump float;varying float shade;uniform vec3 tint;void main(){gl_FragColor=vec4(tint*shade,1.);}`));
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+const uniform=n=>gl.getUniformLocation(program,n);
+function mesh(encoded){
+const a=Uint8Array.from(atob(encoded),x=>x.charCodeAt(0)),v=new DataView(a.buffer),count=v.getUint32(80,true),f=new Float32Array(count*18);
+for(let i=0;i<count;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++){let o=84+i*50+4*k,h=18*i+j*6+k;f[h]=v.getFloat32(o+12*(1+j),true);f[h+3]=v.getFloat32(o,true)}
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);return {buf,n:3*count}}
+const geo=DATA_HERE,parts=geo.parts.map(mesh);
+let mode=0,az=-.56,el=.62,z=1;
+function part(i,h,tint){const m=parts[i];gl.bindBuffer(gl.ARRAY_BUFFER,m.buf);for(const [name,off] of [['pos',0],['norm',12]]){const a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,off)}
+gl.uniform3f(uniform('shift'),-geo.cx,-geo.cy,h);gl.uniform3fv(uniform('flip'),i===1?[1,-1,-1]:[1,1,1]);gl.uniform3fv(uniform('tint'),tint);gl.drawArrays(gl.TRIANGLES,0,m.n)}
+function draw(){
+const d=Math.min(2,devicePixelRatio);c.width=c.clientWidth*d;c.height=c.clientHeight*d;gl.viewport(0,0,c.width,c.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+const a=Math.cos(az),b=Math.sin(az),e=Math.sin(el),f=Math.cos(el),g=+$('gap').value;
+gl.uniformMatrix3fv(uniform('rot'),false,[a,b*e,-b*f,-b,a*e,-a*f,0,f,e]);const sc=z*Math.min(c.width,c.height)/(geo.span*1.25);gl.uniform2f(uniform('zoom'),2*sc/c.width,2*sc/c.height);
+if(parts.length===1)part(0,-geo.z/2,[.18,.65,.59]);else{part(0,-(geo.z+g)/2,[.21,.44,.55]);part(1,(geo.z+g)/2,[.21,.76,.68])}
+$('mm').textContent=g+' mm';$('lift').style.display=parts.length===1?'none':'flex';$('title').textContent=geo.title;
+$('dims').textContent=geo.dims+' mm';
+$('note').textContent='STL geometry · Check physical fit and material suitability before use.'}
+function reset(){[az,el]=[[-.56,.62],[0,Math.PI/2],[0,0],[0,-Math.PI/2]][$('view').selectedIndex];z=1;draw()}
+$('view').onchange=reset;$('reset').onclick=()=>{$('view').selectedIndex=0;$('gap').value=24;reset()};$('gap').oninput=draw;
+c.onpointerdown=e=>c.setPointerCapture(e.pointerId);c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId)){az+=e.movementX*.01;el=Math.min(1.57,Math.max(-1.57,el+e.movementY*.01));draw()}};
+c.onwheel=e=>{e.preventDefault();z=Math.min(4,Math.max(.5,z*Math.exp(-e.deltaY*.001)));draw()};
+window.onresize=draw;draw();
+</script></main></html>

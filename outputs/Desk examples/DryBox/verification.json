@@ -1,0 +1,90 @@
+{
+  "sha256": "a2afcdf6389f432e807273bdcb46fe4882de0c9ac9460127d55e7e92b238996a",
+  "core": {
+    "passed": 10,
+    "total": 10,
+    "reports": [
+      {
+        "name": "Offline desktop start, six sample B rows, four rendered charts",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "All 13 original diagnostic cases pass",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Independent formula checks and valid zero RH",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Missing inputs stay unknown in all three calculations",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Blank final RH produces no invented final water mass or AH",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Three-column CSV preserves existing data and leaves outside values empty",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Delete the displayed row after resorting, persist correct row set",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Reject invalid RH without losing the previous reading",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "No page-wide horizontal overflow at 390px",
+        "passed": true,
+        "error": ""
+      },
+      {
+        "name": "Duplicate, theme, reload, and JSON restore",
+        "passed": true,
+        "error": ""
+      }
+    ]
+  },
+  "extra": {
+    "arg": "dry-check-15LCz8",
+    "sha256": "a2afcdf6389f432e807273bdcb46fe4882de0c9ac9460127d55e7e92b238996a",
+    "checks": [
+      {
+        "name": "sortedEdit",
+        "pass": true
+      },
+      {
+        "name": "duplicateDelete",
+        "pass": true
+      },
+      {
+        "name": "outsideRH",
+        "pass": true
+      },
+      {
+        "name": "fiveColumn",
+        "pass": true
+      },
+      {
+        "name": "reordered",
+        "pass": true
+      },
+      {
+        "name": "mobile360",
+        "pass": true
+      }
+    ],
+    "passed": 6
+  }
+}

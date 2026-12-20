@@ -1,0 +1,1 @@
+Example faceplate, width 80 mm, depth 44 mm, thickness 4 mm. Round the four outside corners to radius 4 mm. Pattern center matches plate center. Four equal through holes at the corners of a 60 mm by 24 mm rectangle. Use the saved decision for diameter.

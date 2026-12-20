@@ -1,0 +1,91 @@
+# Glimmer Workshop
+
+Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 20 tools and eight conversation starters. No version selection or JSON import is needed.
+
+## Daily use
+
+1. Run **Start Glimmer.cmd** after signing into Windows. It starts the local helper, opens Studio and checks the installation. Use the local Glimmer model and review any tool approval before granting it.
+2. For individual files, double-click **Add files.cmd**, select up to 25 files and use the names shown. Duplicate files receive new names. For whole projects put trusted copies in **Inbox**. Use a named subfolder such as Inbox/MySite for related files. Chat attachments are separate. Keep unrelated projects, passwords, tokens and private material out of this shared folder.
+3. Ask for the result you need. For a behavior test give an example input and expected result. Ask for a handoff by project name before ending a work session.
+4. Look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
+
+## What happens automatically
+
+New code revisions and CAD builds save a small .workshop.json record in their own output folder. It contains the project name, source, changed file names, time and a hash of the verification record. A follow-up can locate the latest tracked copy without a timestamped path. The helper rechecks recorded file hashes and looks for browser reports belonging to that exact manifest. It shows the last four matching checks. A changed or missing tracked file invalidates the reported pass. Added files outside the manifest are not covered. No conversation log, cloud index, startup service or background folder watcher is created.
+
+Use the Inbox folder name as the project name. For new standalone work, name the project in your request to avoid unrelated projects sharing a default name. Older outputs from before tracking have no automatic associations. Name their Results folder once and request a new revision with a project name to start tracking. Use “Save a handoff for DryBox” to preserve decisions and next steps. Automatic file tracking cannot infer your decisions.
+
+For stable conventions, copy **Project notes template.md** to **Inbox/YourProject/WORKSHOP.md** and personalize it. Workshop can surface the first 1,800 characters when mapping or resuming that folder. The notes guide work and cannot grant permissions. A project can also be resumed from a handoff alone.
+
+## Document questions
+
+Say “Find the tolerance in my drawing PDF and cite the page” or “Which bin has 17 washers? Give the Excel sheet and cell.” Use the actual file name when several could match. Workshop uses local text extraction. It can search PDF text, DOCX body paragraphs including table text, and stored XLSX values from visible sheets, with page, paragraph or cell references. Treat hidden material as sensitive even if omitted from normal reading.
+
+Documents must be trusted, unlocked and at most 16 MB. Extraction is capped at 250 PDF pages or 2 million text characters. No OCR, diagram interpretation, Word layout analysis, spreadsheet formula refresh or macro execution. Office files can contain information beyond visible text. The picker is a copy aid, not a secret scanner. Only select files suitable for the local model to see. A Studio chat attachment does not automatically become a Workshop file.
+
+## Examples
+
+| Request | Output |
+| --- | --- |
+| “Diagnose Inbox/RateDemo. It gives 24 instead of 48 for 12 grams over 6 hours. Fix a copy and browser-test it on mobile and desktop.” | The practice app contains two deliberate faults. Look for a new Code folder, a diff, verification.json and a separate browser report. |
+| “Measure the bracket. Will it fit inside 61 × 33 × 30.5 mm with 0.35 mm on each side?” | Measured dimensions, limiting axis and required space. The original examples are bracket, plate, tray_body, tray_lid and tray_assembly. For other parts give the actual Inbox filename. |
+| “Make the original DryBox tray with 12 slots. Deliver checked STEP and STL.” | STEP and STL for both pieces, the STEP assembly and checks.json. Plates and joined or cut boxes and cylinders are supported too. |
+| “Summarize WorkshopDemo.csv and flag missing data.” | Numeric statistics and missing counts. |
+| “Save a handoff for DryBox with decisions and next steps.” Later, “Resume DryBox.” | A Markdown note and recall of up to three recent matching handoffs. |
+| “Review recent commits in the public unslothai/unsloth repository.” | Read-only public metadata and links. Studio web search is available for public research. Public queries leave this PC. |
+
+## What the tools check
+
+- Small text projects support up to 40 text files, under 450,000 decoded characters and four relative path components. Code copies are normalized to UTF-8. Up to 32 local PNG, JPEG, WebP, GIF or ICO files totaling 8 MB can accompany the text. Unsupported assets, hidden or generated folders, dependency manifests such as package.json and setup files can be omitted. Check the omission list. Use your normal environment for package builds, backends and larger applications.
+- Browser checks use temporary Chromium contexts with restricted networking at 360, 390 and 1280 pixels. Layout tests default to JavaScript off. Requested interactive tests run the staged site's JavaScript. Use only trusted sites. Tests cover loaded content, horizontal overflow, errors and up to ten requested steps using simple element IDs. They can fill, click, select, check, uncheck or compare exact visible text. A pass covers only the measured conditions.
+- The staging tools check Python, JSON, JS and HTML where supported. They do not run Python programs or shell commands. Individual text inputs are limited to 2 MB. CAD inputs are limited to 25 MB. STL coordinates are assumed to be mm. A fit check compares aligned bounding boxes and cannot establish strength, printability or mechanical tolerances.
+- Studio can offer an enabled connector to other chats with MCP selected. Use it with a trusted local model. The helper uses 127.0.0.1 port 18871, checks a local credential and runs until disabled or Windows signs out. No startup task is required.
+
+## Web research and shopping
+
+Start a fresh chat in the same assistant. Try any of these.
+
+- “Do a deep dive on PLA Basic nozzle temperatures. Cross-check manufacturer guidance with independent tests. Cite each source and flag conflicting claims.”
+- “Compare black LDO Voron 2.4 350 frame kits at Fabreeko and West3D. Exclude full printer kits and flag uncertain stock or shipping.”
+- “Find 6 inch stainless digital calipers on Amazon.com. Give me product links. Which details still need checking?”
+- “Read only this public product category URL and follow up to five product pages.” Include the full HTTPS link.
+
+Public queries go to search providers and public links go to the sites. Leave names, private URLs, tokens and project data out. Workshop checks up to eight pages per call, with up to four store domains or three focused follow-up searches. Ask for another batch for more stores. The reader follows relevant same-site links, checks robots rules and handles static text, HTML and text PDFs. JavaScript-only stores, inaccessible pages and search index gaps can leave missing information.
+
+Open **Results → Shopping-… or Research-… → Review.html** for a dated report with clickable sources. **sources.json** keeps the selected evidence and search coverage. **offers.csv** holds extracted candidates, with up to ten ranked variants per page. Check the variant and delivery region on the original page. An empty column means unknown. Stock, taxes, coupons, member discounts, pack sizes and shipping require separate evidence. Demo store offers are synthetic.
+
+### Amazon and verification
+
+Amazon discovery looks for indexed product IDs and removes tracking parameters. Follow the original link to check the current offer. Search titles can describe the wrong product. If no product ID is found, use the supplied store search link. Workshop does not scrape Amazon pages or use an account.
+
+If a page shows an age, sign-in or human check, answer personally on that site if appropriate. Some popups appear only in a browser. Workshop has no access to your answer, ID, browser cookies or logged-in page. Continue in chat with only the public product details. Example prompt follows.
+
+> I checked these offers myself. Compare the same pack sizes using item price plus shipping, before tax. A costs $24 with $4 shipping for two units. B costs $16 with free shipping for one. No web searches.
+
+### Import public offer data offline
+
+An export from another tool can be a JSON array or have an offers, products or results array. Copy a redacted JSON file with **Add files.cmd**. Ask “Compare Inbox/Offers.json offline using the shopping tool.” An example with fictional data follows.
+
+```json
+[{"title":"Example pair","url":"https://example.com/products/pair","price":"24.00","currency":"USD","shipping":4,"pack":2,"availability":"InStock","seller":"Demo"}]
+```
+
+An Amazon ASIN can replace the URL for the US store. Use a numeric price, a three-letter currency, shipping for the package and a positive integer pack count. Leave unknown shipping out. These are user-supplied snapshots. This import accepts public offer fields only. Never include identity documents, birth dates, cookies or order history.
+
+## Browser reading and discussions
+
+Try “Use the browser to open https://books.toscrape.com/ and follow Tipping the Velvet. Cite the product page.” Workshop reads a public HTTPS page and can navigate a unique matching same-site link. A request uses fresh Chromium sessions. It can scroll, expand standard reply sections and extract visible links, text and reply relationships. No browser profile or extension setup is needed.
+
+For a saved thread, use **Add files.cmd** with a redacted UTF-8 HTML copy under 2 MB. Ask “Read Inbox/Thread.html offline. Which replies challenge the first suggestion? Cite comment IDs.” TXT and Markdown copies supply passages only. You can also paste selected public comments in chat. Avoid saving account pages, personal information or login data.
+
+- The browser uses the existing public access checks. It receives only the permitted HTML and up to four same-site static CSS or JavaScript files. It blocks other network activity, forms, downloads and new windows. It cannot read login-only content or reliably load an infinite feed.
+- Public pages may run their own scripts inside a sandbox. Saved copies have scripts and networking disabled. Only the supplied portion is available. A saved HTML page may omit replies loaded later. The tool can return eight comments at a time from up to 350 detected elements. Follow-up requests for public pages may reflect changes.
+- Reddit links require personal review here. Workshop returns the link and can analyze excerpts you choose to provide. An index hit cannot establish what commenters said. Never supply cookies, passwords, IDs or birth dates.
+
+## Diagnostics and recovery
+
+Use **Check Workshop.cmd** with Studio open to check the saved assistant, selected connector, registered tool names, helper identity, local dependencies and sample hashes. This check does not run a model task. **Disable Workshop.cmd** stops the helper and disconnects the tools. **Enable Workshop.cmd** reconnects and refreshes them. Leave Studio open and wait for active requests to finish first.
+
+On the original PC the Recovery controls switch between two saved builds. Private backups are outside this repository. For a fresh checkout see [setup and recovery](../../docs/SETUP.md).
+
+[Review continuity checks](Continuity%20checks.md) · [Review the earlier merge tests and known limitations](Verification.md).

@@ -1,0 +1,10 @@
+{
+  "reason": "completed",
+  "calls": 5,
+  "seconds": 52.8,
+  "sha256": "c444c5a999000e044695644a8e327ab045bae98e6d6a04afab543c16c34cd798",
+  "changed": [
+    "model.json"
+  ],
+  "target": "model.json"
+}

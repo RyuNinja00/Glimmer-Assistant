@@ -1,0 +1,39 @@
+# Glimmer Assistant
+
+Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A single MCP connector gives the model 20 tools for working with copies of projects, checking engineering calculations, building and inspecting CAD, testing web interfaces, researching public sources and resuming verified work.
+
+**Start with the [handoff](HANDOFF.md)** to continue development. For a new workstation, read the [setup and recovery guide](docs/SETUP.md) before running the installation scripts. The [daily guide](outputs/Glimmer-Studio/Start%20here.md) covers prompts and usage after setup.
+
+## What to use
+
+| Goal | Starting point |
+| --- | --- |
+| Work on the active assistant | [Workshop](outputs/Glimmer-Studio) · [instructions](outputs/Glimmer-Studio/Instructions.txt) · [defaults](outputs/Glimmer-Studio/defaults.json) |
+| Understand the decisions | [Background and architecture](docs/BACKGROUND.md) · [methodology](docs/METHODOLOGY.md) |
+| Check the performance claims | [Glimmer 64K](outputs/Glimmer-64K.md) · [Qwen comparison](outputs/Qwen-vs-Glimmer.md) · [agent add-ons](outputs/DryBox-harness.md) |
+| Reproduce tests | [Offline suite](tests/check.py) · [research scripts](work) · [evidence index](evidence/README.md) |
+| Work on physical parts | [CAD engine](outputs/Glimmer-Lab/cad.py) · [tray](outputs/DryBox-Tray) · [plate](outputs/Plate) · [bracket](outputs/Bracket) |
+| Explore earlier designs | [Lab and Desk](outputs/Glimmer-Lab) · [native CAD pilot](outputs/Unsloth-Native) |
+
+## Current findings
+
+The test machine used an RTX 4070 Ti with 12,282 MiB of VRAM. The resident Glimmer 1.5 30B IQ3_XXS profile was restored to 49,152 tokens. The 65,536-token coding profile retained 53 GPU layers and Q8_0 KV cache. Short-prompt median generation was 41.06 tokens/s at both window sizes with speculation off. At roughly 63K input, 64K produced 38.25 tokens/s with 39.38 seconds to the first streamed token. Long prompts still cost time to process.
+
+In the six matched autonomous coding runs per model, Glimmer passed five and Qwen passed three within budget. Qwen was faster at the ordered retrieval probe. Both results apply to the tested builds and small task set. They measure different things.
+
+## Quick verification
+
+Run from this repository's root with the Windows Studio interpreter and its existing dependencies. These checks use fixture copies and local evidence. They do not load a model or register a connector.
+
+```powershell
+$studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
+& $studioPython -I -B tests/check.py
+```
+
+Add `--browser` after installing the test browser as described in [setup](docs/SETUP.md). The online research tools are optional. Public queries leave the PC. Amazon results are leads, and live Reddit comment reading remains unavailable. The browser supports supplied discussion copies offline.
+
+## Repository boundaries
+
+Keep the relative layout of `outputs` and `work`. The Workshop resolves its helper scripts, test browser, CAD interpreter and reference hashes through those paths. The public release contains a de-identified project history and selected reproducible evidence. Local chat history, personal projects, account credentials, machine-specific connector records, full runtime backups, downloaded dependencies and model weights stay outside Git.
+
+Historical reports describe earlier tool counts and on-device paths. Use this README and the handoff for the current state. No model training, driver changes or overclocking are required.
