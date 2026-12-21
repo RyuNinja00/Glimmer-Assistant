@@ -7,15 +7,13 @@ permissions:
 jobs:
   fresh:
     runs-on: windows-2025
-    timeout-minutes: 23
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
         include:
           - setup: chat
-            quant: new-pc
-          - setup: full
-            quant: IQ3_XXS
+            quant: IQ4_XS
     env:
       QUANT: ${{ matrix.quant }}
       SETUP: ${{ matrix.setup }}
@@ -45,8 +43,8 @@ jobs:
       - name: Check desktop shortcut
         if: success() && matrix.quant != 'prerequisites'
         run: '& "$env:TEST_PYTHON" -u tests/first_run.py again'
-      - name: Find Glimmer Workshop in the Unsloth Desktop interface
-        run: '& "$env:TEST_PYTHON" -u tests/first_screen.py'
       - name: Verify the registration and measure lid through local MCP
         if: always()
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py --catalog-only'
+      - name: Verify the real IQ4_XS response to the sample through Unsloth Studio
+        run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py'

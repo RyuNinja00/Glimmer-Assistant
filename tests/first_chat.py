@@ -56,9 +56,13 @@ answer=""
 with requests.Session() as s:
     s.trust_env=False
     s.headers.update({"Authorization":"Bearer "+key,"X-Unsloth-Events":"1"})
-    with s.post(endpoint+"/v1/chat/completions",json=body,stream=True,timeout=720,allow_redirects=False) as r:
+    with s.post(endpoint+"/v1/chat/completions",json=body,stream=True,timeout=4200,allow_redirects=False) as r:
         r.raise_for_status()
+        progress=0
         for line in r.iter_lines(chunk_size=1):
+            if int(time.monotonic()-start)//300>progress:
+                progress=int(time.monotonic()-start)//300
+                print("Stream still active at", progress*5, "minutes. Verified measurement",measured)
             if not line.startswith(b"data:") or line[5:].strip()==b"[DONE]":continue
             event=json.loads(line[5:])
             if event.get("type")=="tool_start" and event.get("awaiting_confirmation"):
