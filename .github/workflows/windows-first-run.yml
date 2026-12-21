@@ -1,7 +1,6 @@
 name: Windows first run
 on:
-  push:
-    branches: [codex/windows-first-run]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
