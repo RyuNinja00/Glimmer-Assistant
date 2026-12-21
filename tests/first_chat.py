@@ -28,6 +28,20 @@ assert len([s for s in admin.get(admin.MCP) if s["display_name"]==admin.NAME]) =
 assert len([c for c in admin.get(admin.CHAR)["characters"] if c["name"]==admin.NAME]) == 1
 if sys.argv[1:]==["--catalog-only"]:
     print("PASS one connector, one favorite, 21 named tools")
+    with requests.Session() as session:
+        assert admin.bridge.URL=="http://127.0.0.1:18871"
+        session.trust_env=False
+        session.headers.update({**admin.bridge.headers(),
+                                "Accept":"application/json, text/event-stream"})
+        r=session.post(admin.bridge.URL+"/mcp",timeout=150,allow_redirects=False,
+                       json={"jsonrpc":"2.0","id":1,"method":"tools/call",
+                             "params":{"name":"inspect_cad","arguments":{"file":"tray_lid"}}})
+        r.raise_for_status()
+        out=r.json()["result"]
+        assert not out.get("isError")
+        measured=json.loads(out["content"][0]["text"])
+        assert measured["file"]=="tray_lid" and abs(measured["measurements"]["extents"][2]-5.2)<0.001
+    print("PASS direct MCP inspection, tray lid Z = 5.2 mm")
     raise SystemExit(0)
 question = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters."
 body = dict(model=model["active_model"], thread_id=uuid.uuid4().hex,

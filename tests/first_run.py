@@ -60,10 +60,17 @@ def ready():
     except OSError:
         return False
 
+def consoles():
+    return {w.handle for w in Desktop(backend="win32").windows(visible_only=True)
+            if w.class_name() in ("ConsoleWindowClass","CASCADIA_HOSTING_WINDOW_CLASS")}
+
 def wait_setup(proc,win,first=False):
     last=None
+    baseline=consoles()
+    new_consoles=set()
     consented=False
     for i in range(1200):
+        new_consoles.update(consoles()-baseline)
         if proc.poll() is not None: raise RuntimeError("App exited early")
         for modal in visible(proc):
             if modal.class_name()!="#32770": continue
@@ -86,6 +93,7 @@ def wait_setup(proc,win,first=False):
             print("Progress",[line for line in data if line not in (last or [])])
             last=data
         if "Workshop is ready" in data:
+            print("Additional visible console windows sampled while waiting",len(new_consoles))
             if first and os.environ["QUANT"]=="new-pc": assert consented
             return
         if i%60==0: print("Free GB",round(shutil.disk_usage(home).free/1e9,1))
@@ -97,10 +105,10 @@ def initial():
     print("Clean application state. Free C GB", round(shutil.disk_usage(home).free/1e9,1))
     print("Preinstalled dependencies", "Node",Path("C:/Program Files/nodejs/node.exe").exists(),
           "Python",shutil.which("python"),"py",shutil.which("py"),"winget",shutil.which("winget"))
-    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/workshop-v1.6.1/README.md",timeout=30).read().decode()
+    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/workshop-v1.6.2/README.md",timeout=30).read().decode()
     url=re.search(r"\[Download Glimmer for Windows\]\((https:[^)]+)\)",readme)[1]
     assert url.startswith(repo+"/releases/download/")
-    exe=fetch(url,"Glimmer.exe","b2f5dedf50ab0071febf57d9d16e1266b69c2ad860fd859c26e617418326a8a0")
+    exe=fetch(url,"Glimmer.exe","5767eda55be9aa6ac96fd6535d5079f2e9d204ecb0550bcbe230ee42c5d400c7")
     proc=subprocess.Popen([exe])
     win=wait_window(proc)
     print("First window",captions(win))
@@ -213,7 +221,7 @@ def install():
     proc=subprocess.Popen([exe],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     win=wait_window(proc)
     combo=next(c for c in win.children() if c.friendly_class_name()=="ComboBox")
-    combo.select(0 if os.environ.get("QUANT")=="IQ4_XS" else 1)
+    combo.select(0 if os.environ.get("QUANT") in ("new-pc","IQ4_XS") else 1)
     button(win,"Try again" if "Try again" in captions(win) else "Set up Glimmer")
     wait_setup(proc,win,first=True)
     if env["QUANT"]=="prerequisites":return

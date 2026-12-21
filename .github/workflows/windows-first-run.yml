@@ -7,13 +7,15 @@ permissions:
 jobs:
   fresh:
     runs-on: windows-2025
-    timeout-minutes: 18
+    timeout-minutes: 23
     strategy:
       fail-fast: false
       matrix:
         include:
           - setup: chat
             quant: new-pc
+          - setup: full
+            quant: IQ3_XXS
     env:
       QUANT: ${{ matrix.quant }}
       SETUP: ${{ matrix.setup }}
@@ -22,26 +24,29 @@ jobs:
         with:
           persist-credentials: false
       - name: Install test driver
-        run: python -m pip install --quiet pywinauto==0.6.9
+        run: |
+          python -m pip install --quiet pywinauto==0.6.9
+          $driver = python -c "import sys; print(sys.executable)"
+          "TEST_PYTHON=$driver" >> $env:GITHUB_ENV
       - name: Check GitHub download and missing prerequisite
-        run: python -u tests/first_run.py initial
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py initial'
         timeout-minutes: 2
       - name: Install official Unsloth Desktop
-        run: python -u tests/first_run.py prerequisite
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py prerequisite'
       - name: Choose install mode and click Get Started
-        run: python -u tests/first_run.py studio
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py studio'
       - name: Wait for Unsloth Studio chat
-        run: python -u tests/first_run.py ready
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py ready'
       - name: Exercise released app on CPU
-        run: python -u tests/first_run.py install
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py install'
       - name: Diagnose incomplete installation
         if: failure()
-        run: python -u tests/first_run.py diagnostics
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py diagnostics'
       - name: Check desktop shortcut
         if: success() && matrix.quant != 'prerequisites'
-        run: python -u tests/first_run.py again
+        run: '& "$env:TEST_PYTHON" -u tests/first_run.py again'
       - name: Find Glimmer Workshop in the Unsloth Desktop interface
-        run: python -u tests/first_screen.py
-      - name: Verify the registered connector and tool catalog
+        run: '& "$env:TEST_PYTHON" -u tests/first_screen.py'
+      - name: Verify the registration and measure lid through local MCP
         if: always()
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py --catalog-only'

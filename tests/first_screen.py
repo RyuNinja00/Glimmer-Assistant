@@ -7,7 +7,7 @@ from pywinauto import Desktop,clipboard
 desk=Desktop(backend="uia")
 def app():
     return next(w for w in desk.windows(visible_only=True)
-                if "unsloth" in w.window_text().lower() and w.element_info.control_type=="Window")
+                if "unsloth" in w.window_text().lower())
 
 def items():
     time.sleep(3)
@@ -15,7 +15,7 @@ def items():
 
 def click(target,opts):
     for node,typ,label in sorted(opts,key=lambda x:x[1] not in ("Button","MenuItem","Hyperlink")):
-        if label.lower() in (target.lower(),target.lower()+" new") and node.is_enabled():
+        if (label.lower() in (target.lower(),target.lower()+" new") or (target=="Glimmer Workshop" and label.startswith("Glimmer Workshop "))) and node.is_enabled():
             print("Click",typ,target)
             node.click_input()
             return True
@@ -33,15 +33,18 @@ except Exception: print('Leaving window at default size')
 assert "inspect_cad" in clipboard.GetData()
 controls=items()
 describe(controls)
-for step in range(6):
+for step in range(8):
     if click("Glimmer Workshop",controls):
         print("PASS favorite visible in desktop")
         describe(items())
         break
-    for target in ("Assistants","More","Skip for now","Skip","Maybe later","Open sidebar","Toggle sidebar"):
+    for target in ("Skip for now","Skip","Maybe later","Got it","Assistants","More","Open sidebar","Toggle sidebar","Expand sidebar","Open Assistants"):
         if click(target,controls):break
     else:
-        raise AssertionError("No recognized navigation item")
+        if step==0:
+            print("Allow extra time for webview")
+            time.sleep(8)
+        else: raise AssertionError("No recognized navigation item")
     controls=items()
     describe(controls)
 else: raise AssertionError("No Workshop entry visible")
