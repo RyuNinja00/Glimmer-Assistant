@@ -120,17 +120,49 @@ def prerequisite():
 def start_studio():
     # Keep background app streams separate from the CI step log.
     host = subprocess.Popen([desktop], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for i in range(360):
+    for _ in range(45):
+        for w in Desktop(backend="uia").windows(visible_only=True):
+            if "unsloth" not in w.window_text().lower():continue
+            buttons=[b for b in w.descendants(control_type="Button") if b.window_text()=="Get Started"]
+            if not buttons:continue
+            choices=w.descendants(control_type="CheckBox")
+            print("Options",[(b.window_text(),b.get_toggle_state()) for b in choices])
+            if choices:
+                matching=[b for b in choices if "chat only" in b.window_text().lower()]
+                if not matching and len(choices)==1 and any("Chat only" in t.window_text() for t in w.descendants(control_type="Text")):
+                    matching=choices
+                assert len(matching)==1
+                expected=int(os.environ["SETUP"]=="chat")
+                if matching[0].get_toggle_state()!=expected:
+                    matching[0].toggle()
+                    time.sleep(1)
+                assert matching[0].get_toggle_state()==expected
+            elif os.environ["SETUP"]=="chat":
+                print("Controls",[(b.element_info.control_type,b.window_text()[:50]) for b in w.descendants() if b.window_text()][:30])
+                raise RuntimeError("Chat only choice not found")
+            print("Get Started",os.environ["SETUP"])
+            buttons[0].invoke()
+            time.sleep(3)
+            return
+        time.sleep(1)
+    raise RuntimeError("Get Started was not displayed")
+
+
+def wait_ready():
+    for i in range(600):
         if studio.exists() and ready():
             print("Unsloth Studio ready",i,"seconds")
             return
-        if i%30==0:
-            print("Launching",i,host.poll(),"Python",studio.is_file(),"free GB",round(shutil.disk_usage(home).free/1e9,1))
+        if i%15==0:
+            print("Launching",i,"Python",studio.is_file(),"free GB",round(shutil.disk_usage(home).free/1e9,1))
             windows=Desktop(backend="uia").windows(visible_only=True)
             for w in windows:
                 if "unsloth" in w.window_text().lower():
-                    print("Window",w.window_text()[:50],"Buttons",[b.window_text()[:50] for b in w.descendants(control_type="Button")][:12])
-                    print("Status",[b.window_text()[:95] for b in w.descendants(control_type="Text") if len(b.window_text())<100][:12])
+                    labels=[b.window_text()[:50] for b in w.descendants(control_type="Button")][:12]
+                    print("Window",w.window_text()[:50],"Buttons",labels)
+                    print("Status",[b.window_text()[:95] for b in w.descendants(control_type="Text") if len(b.window_text())<100][:8])
+                    if i>=45 and any(k in labels for k in ["Retry","Try again","Get Started"]):
+                        raise RuntimeError("First-run prompt did not advance")
         if i>120 and not studio.exists() and not (home/".unsloth/studio").exists():break
         time.sleep(1)
     raise RuntimeError("Unsloth Desktop first run did not reach local chat")
@@ -173,4 +205,4 @@ def again():
     print("PASS repeat startup from desktop shortcut")
 
 
-{"initial":initial,"prerequisite":prerequisite,"studio":start_studio,"install":install,"again":again}[phase]()
+{"initial":initial,"prerequisite":prerequisite,"studio":start_studio,"ready":wait_ready,"install":install,"again":again}[phase]()

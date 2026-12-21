@@ -8,6 +8,17 @@ jobs:
   fresh:
     runs-on: windows-2025
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - setup: chat
+            quant: IQ4_XS
+          - setup: full
+            quant: IQ3_XXS
+    env:
+      QUANT: ${{ matrix.quant }}
+      SETUP: ${{ matrix.setup }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,11 +30,11 @@ jobs:
         timeout-minutes: 2
       - name: Install official Unsloth Desktop
         run: python -u tests/first_run.py prerequisite
-      - name: Wait for Unsloth Studio chat
+      - name: Choose install mode and click Get Started
         run: python -u tests/first_run.py studio
-      - name: Exercise released app with four-bit model on CPU
-        env:
-          QUANT: IQ4_XS
+      - name: Wait for Unsloth Studio chat
+        run: python -u tests/first_run.py ready
+      - name: Exercise released app on CPU
         run: python -u tests/first_run.py install
       - name: Check desktop shortcut
         run: python -u tests/first_run.py again
