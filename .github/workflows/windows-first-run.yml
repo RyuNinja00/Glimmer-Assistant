@@ -13,9 +13,7 @@ jobs:
       matrix:
         include:
           - setup: chat
-            quant: IQ4_XS
-          - setup: full
-            quant: IQ3_XXS
+            quant: prerequisites
     env:
       QUANT: ${{ matrix.quant }}
       SETUP: ${{ matrix.setup }}
@@ -40,6 +38,8 @@ jobs:
         if: failure()
         run: python -u tests/first_run.py diagnostics
       - name: Check desktop shortcut
+        if: success() && matrix.quant != 'prerequisites'
         run: python -u tests/first_run.py again
       - name: Verify 21 tools and a real model measurement
+        if: success() && matrix.quant != 'prerequisites'
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py'

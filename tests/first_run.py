@@ -62,13 +62,21 @@ def ready():
 
 def wait_setup(proc,win):
     last=None
+    consented=False
     for i in range(1200):
         if proc.poll() is not None: raise RuntimeError("App exited early")
         for modal in visible(proc):
             if modal.class_name()!="#32770": continue
             msg=" ".join(captions(modal))
             print("Dialog",msg[:280])
+            if os.environ["QUANT"]=="prerequisites" and "Download Muse-Glimmer" in msg:
+                assert consented
+                button(modal,"No")
+                assert not (app/"work/studio-install/character.json").exists()
+                print("PASS accepted missing software, passed dependencies, declined optional model")
+                return
             if "using Windows Package Manager?" in msg or "Download Muse-Glimmer" in msg:
+                consented |= "using Windows Package Manager?" in msg
                 button(modal,"Yes")
             else: raise RuntimeError("Unexpected installer dialog")
         data=captions(win)
@@ -177,12 +185,26 @@ def wait_ready():
 def install():
     exe=scratch/"Glimmer.exe"
     assert not app.exists() and ready()
-    proc=subprocess.Popen([exe],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    env=os.environ.copy()
+    if env["QUANT"]=="prerequisites":
+        # GitHub's throwaway image bundles Node and Python. Use the Windows package
+        # manager only in this disposable image. Keep the CI interpreter out of the app's PATH.
+        assert os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted" and os.environ.get("GITHUB_ACTIONS")=="true"
+        assert os.environ.get("GITHUB_REPOSITORY")=="RyuNinja00/Glimmer-Assistant"
+        node=Path("C:/Program Files/nodejs/node.exe")
+        for package in ("OpenJS.NodeJS.LTS","OpenJS.NodeJS.22","OpenJS.NodeJS"):
+            if not node.exists():break
+            subprocess.run(["winget","uninstall","--exact","--id",package,"--silent","--disable-interactivity"],timeout=90)
+        env["PATH"]=os.pathsep.join(p for p in env["PATH"].split(os.pathsep)
+            if not any((Path(p)/name).is_file() for name in ("python.exe","py.exe")) or "windowsapps" in p.lower())
+        print("Node still present",node.exists(),"WinGet",shutil.which("winget",path=env["PATH"]))
+    proc=subprocess.Popen([exe],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     win=wait_window(proc)
     combo=next(c for c in win.children() if c.friendly_class_name()=="ComboBox")
     combo.select(0 if os.environ.get("QUANT")=="IQ4_XS" else 1)
     button(win,"Try again" if "Try again" in captions(win) else "Set up Glimmer")
     wait_setup(proc,win)
+    if env["QUANT"]=="prerequisites":return
     print("PASS ready")
     assert (app/"work/studio-install/character.json").exists()
     assert (app/"work/studio-install/server.json").exists()
