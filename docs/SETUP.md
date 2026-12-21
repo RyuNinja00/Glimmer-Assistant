@@ -1,67 +1,115 @@
-# Setup and recovery
+# Glimmer Workshop on Windows
 
-These instructions describe the Windows research build. The original installation was exercised end to end. The public checkout was tested separately with the existing Windows Python and browser dependencies. Registering a brand-new Studio installation from the published adapter is still an integration test to run on a disposable system.
+Use this guide for the single **Glimmer Workshop** favorite in Unsloth Studio. The [handoff](../HANDOFF.md) records the current release and remaining work. [Daily use](../outputs/Glimmer-Studio/Start%20here.md) covers example requests and file limits.
 
-## 1. Prepare an isolated checkout
+| Starting point | Action |
+| --- | --- |
+| Working Workshop on the original PC | Run **Start Glimmer.cmd** inside **outputs/Glimmer-Studio**, then **Check Workshop.cmd**. Open the existing favorite and start a fresh chat. Skip registration. |
+| New PC or disposable Studio installation | Follow sections 1–5 in order. Registration writes to the local Studio instance. |
+| An existing installation needs an update or recovery | Use the [operations guide](OPERATIONS.md). The original PC has private rollback packs. A clone has public code and templates. |
+| Review without installing | Read [the architecture](BACKGROUND.md), [capability changes](CAPABILITIES.md) and [test evidence](../evidence/README.md). Run the offline checks on a compatible Windows host. |
 
-Keep the repository in a private, writable local directory. Keep `work` beside `outputs`. Some files are checked by byte-level SHA-256, so preserve line endings. Git attributes disable text normalization. Never use a checkout under a different person's account as your Workshop. Back up local settings and current model parameters privately before changing an installation.
+## 1. Prepare the workstation
 
-The tested environment used Unsloth Studio Desktop on Windows, a Python 3.13.18 Studio interpreter, Node in `C:\Program Files\nodejs`, Playwright 1.66.1 and a separate Python 3.12 CAD environment. The Studio API helper uses private functions in `unsloth_cli.commands.start`. Confirm those interfaces before using a different release. The original pre-update Studio executable reported 0.1.937-beta. The backend later updated, so this is not a complete dependency lock.
+Use a private, writable directory under the same Windows account that runs Studio. Have Git, the Studio desktop app with its backend initialized, Node.js and npm, and a separate Python 3.12 installation with venv and pip. The Windows Python launcher is used below. If it is unavailable, substitute the full path to Python 3.12 for `py -3.12`. Use a short ordinary directory path without junctions. Leave the repository layout intact. Run the commands in PowerShell, one at a time, and check for errors before continuing. The release uses byte-level checks, including for the CAD engine. Preserve Git line endings.
 
-From the repository root in PowerShell, set the interpreter and check imports.
-
-```powershell
+~~~powershell
+git clone https://github.com/RyuNinja00/Glimmer-Assistant.git
+Set-Location -LiteralPath .\Glimmer-Assistant
+git rev-parse HEAD
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
-& $studioPython -I -B -c "from mcp.server.mcpserver import MCPServer; import win32crypt,requests,psutil,lxml,pymupdf,ddgs,urllib3,certifi,uvicorn; from unsloth_cli.commands import start"
+$workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
+Test-Path -LiteralPath $studioPython
+& $studioPython -I -B tests/verify_release.py
+~~~
+
+Open Studio once and let its own installer initialize the backend before testing the Python path. **Start Glimmer.cmd** looks for `%LOCALAPPDATA%\Unsloth Studio (Desktop)\unsloth-studio.exe` under the standard user profile. Studio Python and pythonw.exe belong together in the Scripts directory above. The assistant uses Windows user credential protection, Tk for manual file selection and a background Python helper. No startup task or firewall exception is required.
+
+The [observed environment](../evidence/workshop-environment.json) records the verified versions. The tested desktop executable was **0.1.939-beta**, the running API reported **2026.12.13**, Studio Python was **3.13.18**, and the CAD interpreter was **3.12.10**. Earlier reports describe older versions. Studio supplies its own Python packages and private API helpers. The observed versions describe one working machine. They are not a complete installer lock. Avoid replacing packages in a working Studio environment to force a match.
+
+~~~powershell
+& $studioPython -I -B -c "from mcp.server.mcpserver import MCPServer; import tkinter,win32crypt,requests,psutil,lxml,pymupdf,ddgs,urllib3,certifi,uvicorn,starlette,docx; from unsloth_cli.commands import start as s; assert callable(s._agent_api_key) and callable(s._model_status)"
+& 'C:\Program Files\nodejs\node.exe' --version
+npm.cmd --version
+py -3.12 --version
+& $studioPython -I -B tests/registration.py
 & $studioPython -I -B tests/check.py
-```
+~~~
 
-Observed libraries included mcp 2.4.0, lxml 6.2.1, PyMuPDF 1.27.2.3, ddgs 9.14.4, urllib3 2.8.1, requests 2.34.2, pywin32 312, psutil 7.2.2, certifi 2026.11.20 and uvicorn 0.52.1. The document fixture generator needs python-docx 1.2.0. Treat these as observations. Avoid upgrading a working Studio environment in place to match them.
+The registration test simulates Studio and the helper with temporary files. It checks the public command sequence without requesting a key, making a network connection or creating a real assistant. The base suite verifies CAD reference hashes, historical comparison calculations, project staging, continuity and public research fixtures. Run without `-O` because the adapters and tests use assertions.
 
-## 2. Install optional test and CAD dependencies
+## 2. Configure the model in Studio
 
-The full health check expects both. These commands download dependencies. Review packages in a clean environment first. The included CAD requirements describe the tested environment and may include transitive dependencies.
+Obtain your own compatible GGUF and load it in Studio. The reference file was `Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf`. The running instance selected it through a Studio model reference. Choose the matching local entry in Studio. The repository does not contain model weights, a download credential or a verified GGUF checksum. The reference GPU was an RTX 4070 Ti with 12,282 MiB of VRAM.
 
-```powershell
+| Setting | Daily profile |
+| --- | --- |
+| Model | Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS |
+| Context and parallel slots | 49,152 tokens, one slot |
+| GPU memory and layers | Manual, 53 GPU layers |
+| KV cache | q8_0 |
+| Speculative decoding | Auto |
+| Vision and tensor parallelism | Disabled |
+| CPU MoE layers | 0 |
+| Assistant generation | Medium thinking effort, temperature 0.15 |
+| Assistant tools | Native web search, URL fetch, code tools and Workshop MCP on. Native full-report Deep Research off. |
+| Workshop search | Moderate by default. Owner can choose on, moderate or off. |
+
+The first seven rows describe the loaded model. The remaining rows are assistant and Workshop settings. Studio registration does not load a model or enforce its context size. The [earlier baseline](../outputs/glimmer-baseline.md) and OpenCode launchers include different generation settings. The 8,128-token limit belongs to those launchers. The [64K research](../outputs/Glimmer-64K.md) covers an optional 65,536-token coding profile and extra long-prompt cost. Keep the daily profile for ordinary work. If changing profiles for a benchmark, record the original settings, leave other sessions idle and restore the original profile afterward. No driver, clock or BIOS changes are needed for this setup.
+
+## 3. Install browser and CAD dependencies
+
+Both are expected by the full health check. Node lives at the exact path checked above. The project pins Playwright in [package.json](../work/tools/package.json). Run the Chromium installation under the Windows account that will run Workshop. The health check looks for the headless shell in `%USERPROFILE%\AppData\Local\ms-playwright`. The CAD environment belongs in `work/cad-env` and stays separate from Studio Python. The pip input includes transitive versions from the tested system.
+
+~~~powershell
 npm.cmd install --prefix work/tools --ignore-scripts
 & .\work\tools\node_modules\.bin\playwright.cmd install chromium
 & $studioPython -I -B tests/check.py --browser
-& $studioPython -I -B work/continuity/probe.py
-
 py -3.12 -m venv work/cad-env
-& .\work\cad-env\Scripts\python.exe -m pip install --only-binary=:all: -r outputs/Glimmer-Lab/cad-requirements.txt
-& .\work\cad-env\Scripts\python.exe -I -B outputs/Glimmer-Lab/cad.py inspect outputs/Bracket/part.stl
+$cadPython = Join-Path (Get-Location).Path 'work\cad-env\Scripts\python.exe'
+& $cadPython -m pip install --only-binary=:all: -r outputs/Glimmer-Lab/cad-requirements.txt
+& $cadPython -I -B outputs/Glimmer-Lab/cad.py inspect outputs/Bracket/part.stl
 & $studioPython -I -B work/continuity/probe.py full
-```
+& $studioPython -I -B work/restore/roundtrip.py
+~~~
 
-The browser package uses the version recorded in [package.json](../work/tools/package.json). The browser tests isolate fixture content and do not require a web account. A fresh CAD export can differ in bytes across builds. Inspect units, bounds, validity and tolerances before updating reference hashes.
+Expect successful Chromium viewport and dynamic reply tests, a document and CAD continuity pass, a measured lid height of 5.2 mm and a newly generated 60 × 40 × 4 mm plate in STEP and STL. Exports can vary in bytes across CAD versions. Validate the geometry before accepting any changed reference hashes.
 
-## 3. Register only on a fresh Studio instance
+## 4. Register once on a fresh instance
 
-Skip this section if the assistant is already registered. The helper binds to loopback port 18871 and expects Studio on 8888. Leave existing registrations alone. Avoid running two copies. Start Studio, load the selected local model, and keep other agent tasks idle. Do not run with Python optimization flags because the research adapters use assertions.
+Start Studio, load the model, and check that no Glimmer Workshop favorite or connector exists. Studio must respond on `http://127.0.0.1:8888`. The helper uses `http://127.0.0.1:18871/mcp`. A listener on 18871 before initial registration can indicate an existing helper. Identify it before continuing. Do not terminate an unrelated process.
 
-```powershell
-New-Item -ItemType Directory -Force outputs/Glimmer-Studio/Inbox,outputs/Glimmer-Studio/Results | Out-Null
+~~~powershell
+Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 8888,18871 } | Select-Object LocalAddress,LocalPort,OwningProcess
+New-Item -ItemType Directory -Force -Path outputs/Glimmer-Studio/Inbox,outputs/Glimmer-Studio/Results | Out-Null
 & $studioPython -I -B work/studio_admin.py inventory
-```
+~~~
 
-Check the reported model and existing connectors in Studio. Stop here if Glimmer Workshop already exists, the loopback port belongs to another process, or the Studio API is incompatible. Run each of the following separately and stop on the first failure.
+Compare the profile to section 2 before proceeding. Inventory saves the first baseline in `work/studio-install/baseline.json`. Later inventory runs leave it alone. If this is the wrong profile, preserve any existing records and diagnose before continuing. Never run a second checkout against a registered instance.
 
-```powershell
+~~~powershell
 & $studioPython -I -B work/studio_admin.py connect
 & $studioPython -I -B work/studio_admin.py setup
 & $studioPython -I -B outputs/Glimmer-Studio/health.py
 & $studioPython -I -B work/workshop_inventory.py
-```
+& $studioPython -I -B outputs/Glimmer-Studio/preferences.py
+~~~
 
-The first command creates a Windows user-protected local key and registers the helper. The second creates a favorite from the current instructions and defaults, with the new server ID inserted locally. The empty server list in defaults.json is intentional. No API credentials belong in that file. The private state and baseline are created in `work/studio-install`. Keep that folder and the locally exported assistant card outside version control. The inventory baseline records selected runtime fields and connector IDs. It cannot restore a Studio database.
+1. `connect` creates a Windows-protected local credential, starts the helper, checks anonymous access is rejected, tests Studio discovery, registers one connector and refreshes the tools. The connector ID is stored in `work/studio-install/server.json`.
+2. `setup` reads [defaults.json](../outputs/Glimmer-Studio/defaults.json) and [Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt), binds the local server ID, creates one favorite and saves `character.json` alongside `server.json`. It also writes a private `Workshop assistant.json` export in the Workshop directory. The empty connector list in the public template is intentional.
+3. Health checks the connector identity, enabled tool names, helper identity, assistant selection, local dependencies and seven reference hashes. Inventory should show one Workshop favorite, one enabled Workshop connector, 20 distinct tools and the same resident profile. Other unrelated assistants may exist. The card has eight starters. Preferences displays the live switches.
 
-Expect one Workshop connector, 20 distinct tools, one Workshop assistant and eight starters. Open a fresh chat. Try “Inspect the original bracket and show the measured dimensions.” For a code exercise copy the [RateDemo fixture](../fixtures/RateDemo) into Inbox and follow the [daily guide](../outputs/Glimmer-Studio/Start%20here.md). Test document generation uses temporary files and leaves the real Inbox alone.
+If the connector was created but the card was not, inspect both the Studio UI and the local records before retrying. A saved connector with no card can proceed to `setup` after its identity is verified. If the UI and stored IDs disagree, follow [recovery](OPERATIONS.md). Do not delete the credential or run setup repeatedly.
 
-## 4. Ongoing operation and recovery
+## 5. Verify real use
 
-- The Windows launchers in [Glimmer-Studio](../outputs/Glimmer-Studio) start, check, disable or enable the registered helper. Review tool requests in Studio. A connector can be offered to other chats. Use a trusted local model and avoid sensitive material in Inbox.
-- To stop the helper use **Disable Workshop.cmd** while Studio is open and idle. To recover a known installation use **Enable Workshop.cmd**, followed by **Check Workshop.cmd**. If the helper identity, source hashes or saved connector records differ, inspect the mismatch before making changes.
-- Preserve Inbox, Results, the private registration directory and a private Studio backup before replacing files. Restore code and matching local state as a set on the same Windows account. Recheck assistant instructions, tool list and model profile. Do not publish the backup or copy a protected key to a different account.
-- On the original PC the Recovery launchers depend on private snapshots. The public adapters check for matching local backups. Use the --check option on work/restore/deploy.py to check for the snapshot manifests. A fresh checkout uses the registration instructions above. Git can recover public code, but cannot reconstruct those private snapshots or project files.
-- The OpenCode launchers outside the Workshop require the separate CLI, a known working local model, `GLIMMER_MODEL` pointing to the GGUF and optionally `GLIMMER_AGENT_BIN` pointing to the directory containing opencode.cmd. They can reload the shared model. Review [methodology](METHODOLOGY.md) first.
+Open **More → Assistants → Glimmer Workshop** and start a new chat. Test these prompts one at a time. Review the tool calls and inspect returned evidence.
+
+| Prompt | Acceptance check |
+| --- | --- |
+| “Measure the original tray lid in Z and compare it to the saved assembly height and side clearance.” | inspect_cad and the saved design report support 5.2 mm, 25 mm and 0.35 mm per side. |
+| “Map Inbox/RateDemo and stage a copy without edits. Test the page and give me the verified path.” | First copy the [fixture](../fixtures/RateDemo) into the Inbox as a folder. Inspect the new Results folder and the 360, 390 and 1280 pixel viewport results. |
+| “Resume RateDemo and tell me which copy passed.” | In a fresh chat the returned folder and test evidence match the prior result. |
+| “Use the browser to open https://books.toscrape.com/ and follow Tipping the Velvet.” | Optional public request. Check the returned product URL and navigation events. A failed request should report its cause. |
+
+The [operations guide](OPERATIONS.md) covers the file picker, settings, recovery, optional live trials, model switches and separate research launchers. No additional public MCP service is needed for these Workshop tools.

@@ -1,5 +1,7 @@
 # Glimmer Workshop
 
+For a new workstation follow [Windows setup](../../docs/SETUP.md). For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
+
 Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 20 tools and eight conversation starters. No version selection or JSON import is needed.
 
 ## Daily use

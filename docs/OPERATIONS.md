@@ -1,0 +1,68 @@
+# Workshop operations and recovery
+
+Start with [Windows setup](SETUP.md) on a fresh PC. The commands here assume PowerShell at the repository root, under the Windows account that created the registration. A second checkout can exercise fixtures without connecting to Studio. Keep one installed Workshop per Studio instance.
+
+~~~powershell
+$studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
+$workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
+~~~
+
+## Daily controls
+
+Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd** after sign-in. Select the existing favorite and the local model in Studio. Start a fresh conversation after a prompt, model or assistant setting changes.
+
+| File | What it does |
+| --- | --- |
+| Start Glimmer.cmd | Starts or verifies the background helper, opens Desktop and checks the installation. It does not load or tune the model. |
+| Check Workshop.cmd | Checks the registered helper, tool names, card linkage, settings and dependencies. Read any prompt-difference notice. It does not run inference. |
+| Workshop settings.cmd | Shows the current filter and Studio switches. Enter keeps the current choice. Studio must be open for interactive changes. |
+| Add files.cmd | Copies up to 25 selected files into Inbox. For a whole project, put a trusted copy in a named Inbox subfolder. |
+| Disable Workshop.cmd | Disconnects this connector and stops its verified helper. Use while Studio is idle. |
+| Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the 20 tools. |
+
+[Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt) supplies the assistant prompt at registration. Studio stores its own copy. Editing the file or pulling Git changes alone does not update an existing card. [defaults.json](../outputs/Glimmer-Studio/defaults.json) is a portable template. The saved card remains authoritative after the owner changes preferences. The current installed export is a snapshot and can become stale. [Research settings.json](../outputs/Glimmer-Studio/Research%20settings.json) supplies the Workshop search preference. A per-call `safe_search` overrides it. Native Studio search is independent.
+
+~~~powershell
+& $studioPython -I -B "$workshop\preferences.py"
+& $studioPython -I -B "$workshop\health.py"
+& $studioPython -I -B work/workshop_inventory.py
+~~~
+
+These commands display status on a registered instance. To change settings use the launcher or invoke `preferences.py` with only the desired options. Accepted flags are `--filter on|moderate|off` and `--webSearch`, `--webFetch`, `--codeTools` and `--deepResearch` with on or off. Native full-report research can change how ordinary factual questions are routed. Workshop deep_research is independently available. The release checksums describe pristine public defaults. A changed search preference is an expected local difference.
+
+## Data and permissions
+
+- Copies go in `outputs/Glimmer-Studio/Inbox`. Results, revisions, checks and handoffs go into separate folders under `outputs/Glimmer-Studio/Results`. Keep hidden receipts and manifests with each result. Resume uses these records to distinguish a newer revision from a previously tested copy.
+- Keep stable project conventions in `Inbox/ProjectName/WORKSHOP.md` using the [template](../outputs/Glimmer-Studio/Project%20notes%20template.md). Ask Glimmer to save decisions, blockers and next steps under the project name. Use “Resume ProjectName” in the next chat.
+- File copies are limited to 2 MB for ordinary text, 16 MB for supported documents and 25 MB for supported CAD. Project bundles allow 120 text files under 1,200,000 combined characters, 32 image assets totaling up to 8 MB and four relative path components. Read the omission list. See [daily examples](../outputs/Glimmer-Studio/Start%20here.md).
+- Local inference can still invoke online tools. Public research queries, web requests, repository lookups and shopping terms can leave the PC. Keep private project contents out of searches. A connector may be visible to other MCP-enabled chats. Review Studio approvals and use trusted local models. The testing allowlists live in test harnesses.
+- The loopback helper uses a Windows-protected key. Keep `work/studio-install`, Studio data, the exported card, local projects, raw trials and recovery packs private. Do not expose the helper port or share its credentials.
+
+## Safe upgrades and rollback
+
+1. Record the current revision and profile. Save a private export of the actual Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate a Studio database.
+2. Validate the candidate in another directory with [the offline tests](SETUP.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.
+3. For documentation-only changes, leave the active helper and card alone. For a runtime upgrade, use a matching migration or review a targeted file update. Disable the connector before manually replacing helper code. Preserve public templates separately from the live card. Merge prompt updates into the existing Studio favorite, keeping its connector ID and owner settings. A code update alone will not refresh the prompt. Enable the connector and run health, inventory and a new-chat acceptance check.
+4. On the original installation, **Recovery/Restore previous build.cmd** and **Recovery/Return to unified Workshop.cmd** switch between the previous and current 20-tool builds. Run them with Studio idle and Workshop enabled. The adapter validates the saved build, prompt, starters and connector before switching. If a mismatch appears, keep the changed files and compare with your backup. Recheck profile, preferences and tool count after switching.
+5. A fresh clone lacks the private packs. `work/restore/deploy.py --check` only reports manifest presence. It does not validate the contents or install a release. The older browser migration targets a different pair of builds. Restore the matching code and state together on the original account, or register afresh on a separate new installation. Git cannot regenerate an original account's protected key or recover private projects.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Missing Python or desktop executable | Confirm the installed user and paths in [setup](SETUP.md). If Desktop lives elsewhere, open it manually. Verify both Studio Python executables and the CLI imports. |
+| Port 8888 unavailable | Confirm the desktop backend is ready under the expected account. A different port requires consistent changes in the local Studio adapter and controls. |
+| Port 18871 busy or identity mismatch | Check for a second checkout or user session. Inspect the registered URL and saved connector ID. Avoid killing unknown processes or replacing bridge.bin. |
+| Missing or disabled tools | Check the saved assistant's MCP selection and disabled tools. Use Enable Workshop.cmd on the correct installation, then Check Workshop.cmd. |
+| Missing Chromium or CAD | Run the dependency checks in section 3 of setup under the same user. Check Node path, headless shell, CAD interpreter and the sample hashes. Restore changed originals from the matching revision. |
+| A page returns no evidence | Inspect the status and navigation trace. A search hit is a lead. A denied request, an interactive challenge and a local time limit require different remedies. Use a supplied redacted copy or an authorized integration when appropriate. |
+| Wrong resume result | Use the exact project name and inspect the matching Results folder, source hashes and receipts. A stale successful test cannot verify a later revision. |
+| Settings appear unchanged | Check the active favorite, the exact local script path and a fresh chat. Compare the live Studio switches to the Workshop search preference separately. |
+
+## Separate research tools
+
+The assistant requires neither OpenCode nor the older Desk UI. [Glimmer Lab](../outputs/Glimmer-Lab/README.md) and [Desk](../outputs/Glimmer%20Desk%20-%20Start%20Here.md) remain available as earlier workflows. The [Fusion import helper](../outputs/Glimmer-Lab/FusionImport) is separate from CAD generation.
+
+The hyphenated `outputs/Start-Glimmer.cmd` and `outputs/Start-Glimmer-64K.cmd` are OpenCode launchers. They require the Studio CLI under `%USERPROFILE%\.unsloth\studio\bin`, an independent OpenCode installation and a trusted working-copy directory. Set `GLIMMER_MODEL` to the actual GGUF path and `GLIMMER_AGENT_BIN` to the directory containing opencode.cmd. The browser package does not install OpenCode. Both launchers request Auto speculation and 8,128 output tokens. `Start-DryBox-64K.cmd` additionally loads diagnostics for a trusted DryBox copy with verify.cjs. These workflows can change the resident model. Record the current profile and follow the [benchmark methodology](METHODOLOGY.md). Keep fixture permissions scoped to their fixtures.
+
+For optional live trials see [the capability ledger](CAPABILITIES.md). Use a new run label for each group. Verify the resulting events and source evidence. Process exit alone cannot establish a successful answer.

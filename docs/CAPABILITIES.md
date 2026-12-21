@@ -1,5 +1,7 @@
 # Workshop capability changes and verification
 
+See [installation and model configuration](SETUP.md), [operations and rollback](OPERATIONS.md) and the [current handoff](../HANDOFF.md). The release includes a [simulated registration test](../tests/registration.py). No runtime defaults changed during the documentation review.
+
 The owner requested permanent change rules, removal of unintended restrictions, tests, recovery and publication. The [development rules](https://github.com/RyuNinja00/Glimmer-Assistant/commit/423f9657f7f25f021f19c4aec8100739a8405ca2) were published before these implementation changes. The root and installed AGENTS.md files carry those rules. The saved assistant also receives the disclosure and testing instruction. The rules guide future work. They cannot enforce decisions by every human, client or model.
 
 ## Changes and reasons

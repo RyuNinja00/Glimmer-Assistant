@@ -8,6 +8,8 @@ Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A s
 
 | Goal | Starting point |
 | --- | --- |
+| Set up or recover Workshop | [Windows installation and model settings](docs/SETUP.md) · [daily controls, updates and rollback](docs/OPERATIONS.md) |
+| Check the release | [Observed versions and profile](evidence/workshop-environment.json) · [checksums](SHA256SUMS) · [simulated registration](tests/registration.py) |
 | Work on the active assistant | [Workshop](outputs/Glimmer-Studio) · [instructions](outputs/Glimmer-Studio/Instructions.txt) · [defaults](outputs/Glimmer-Studio/defaults.json) |
 | Understand the decisions | [Background and architecture](docs/BACKGROUND.md) · [methodology](docs/METHODOLOGY.md) |
 | Check the performance claims | [Glimmer 64K](outputs/Glimmer-64K.md) · [Qwen comparison](outputs/Qwen-vs-Glimmer.md) · [agent add-ons](outputs/DryBox-harness.md) |
@@ -27,12 +29,16 @@ Run from this repository's root with the Windows Studio interpreter and its exis
 
 ```powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
+& $studioPython -I -B tests/verify_release.py
+& $studioPython -I -B tests/registration.py
 & $studioPython -I -B tests/check.py
 ```
 
 Add `--browser` after installing the test browser as described in [setup](docs/SETUP.md). The online research tools are optional. Public queries leave the PC. The MCP browser can navigate public pages, load scripts, expand replies and use GET search forms. Site rules and interactive prompts still affect access. See the [capability ledger](docs/CAPABILITIES.md) for live results, settings and recovery. Read [the owner rules](AGENTS.md) before contributing.
 
 ## Repository boundaries
+
+Use the checksum check on an unmodified checkout. It covers the published files and compares the portable settings to the recorded profile. Changing the local search preference will change its checksum. Use **Check Workshop.cmd** for a running installation.
 
 Keep the relative layout of `outputs` and `work`. The Workshop resolves its helper scripts, test browser, CAD interpreter and reference hashes through those paths. The public release contains a de-identified project history and selected reproducible evidence. Local chat history, personal projects, account credentials, machine-specific connector records, full runtime backups, downloaded dependencies and model weights stay outside Git.
 

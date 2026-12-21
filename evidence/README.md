@@ -4,6 +4,8 @@ The numbers in this repository are observations from one Windows workstation. Pr
 
 | Evidence | What it contains |
 | --- | --- |
+| [Current environment](workshop-environment.json) | Observed Desktop, API, Python, Node and Playwright versions, selected model settings and Workshop defaults. See [installation](../docs/SETUP.md) and [handoff](../HANDOFF.md). |
+| [Workshop capability trials](workshop-capabilities.json) | Live tool choices, elapsed seconds, successful research actions, denied Reddit retrieval and unverified Amazon results. See the [capability record](../docs/CAPABILITIES.md). |
 | [Baseline](../outputs/glimmer-baseline.md) · [agent trials](../outputs/agent-trials.csv) | Early control, effort and runner comparisons. A single successful trial is weak evidence. |
 | [Context](../outputs/context-trials.csv) · [Auto speed](../outputs/auto-speed.csv) · [64K agent comparison](../outputs/comparison-agents.csv) | Window sizes, measured prompt counts, timings and task-level outcomes. |
 | [Qwen context](../outputs/qwen-context.csv) · [28 project runs](../outputs/Qwen-vs-Glimmer.csv) | Equal-text and approximately equal-token retrieval, paired trials, tuning trials and censored failures. |

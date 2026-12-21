@@ -1,0 +1,68 @@
+{
+  "scope": "Observed on the active Windows workstation during the setup audit. No local paths, credentials or account IDs. This record is not a package installer.",
+  "source_release": "56621ed90ebb83181cc00565630ad27d24bc14cf",
+  "platform": "Windows x64",
+  "gpu": "RTX 4070 Ti",
+  "reference_vram_mib": 12282,
+  "studio": {
+    "desktop": "0.1.939-beta",
+    "api": "2026.12.13",
+    "python": "3.13.18",
+    "tk": "8.6",
+    "api_port": 8888,
+    "helper_port": 18871,
+    "packages": {
+      "unsloth": "2026.12.13",
+      "unsloth_zoo": "2026.12.10",
+      "mcp": "2.4.0",
+      "starlette": "1.11.1",
+      "uvicorn": "0.52.1",
+      "pywin32": "312",
+      "requests": "2.34.2",
+      "psutil": "7.2.2",
+      "lxml": "6.2.1",
+      "PyMuPDF": "1.27.2.3",
+      "ddgs": "9.14.4",
+      "urllib3": "2.8.1",
+      "certifi": "2026.11.20",
+      "python-docx": "1.2.0"
+    }
+  },
+  "runtime": {
+    "active_model": "Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS",
+    "context_length": 49152,
+    "gpu_memory_mode": "manual",
+    "gpu_layers": 53,
+    "cache_type_kv": "q8_0",
+    "parallel_slots": 1,
+    "disable_vision": true,
+    "speculative_type": "auto",
+    "tensor_parallel": false,
+    "n_cpu_moe": 0,
+    "reasoning_budget": -1
+  },
+  "workshop": {
+    "assistants": 1,
+    "connectors": 1,
+    "tools": 20,
+    "starters": 8,
+    "temperature": 0.15,
+    "thinkingEffort": "medium",
+    "mcpTools": true,
+    "webSearch": true,
+    "webFetch": true,
+    "codeTools": true,
+    "deepResearch": false,
+    "safe_search": "moderate"
+  },
+  "browser": {
+    "node": "26.15.1",
+    "playwright": "1.66.1",
+    "package_chromium_revision": "1260",
+    "package_chromium_version": "161.0.8219.4"
+  },
+  "cad": {
+    "python": "3.12.10",
+    "requirements": "outputs/Glimmer-Lab/cad-requirements.txt"
+  }
+}
