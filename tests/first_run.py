@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import time
 from urllib.request import urlopen
 
@@ -20,10 +21,7 @@ desktop = local / "Unsloth Studio (Desktop)" / "unsloth-studio.exe"
 studio = home / ".unsloth/studio/unsloth_studio/Scripts/python.exe"
 scratch = Path(os.environ["RUNNER_TEMP"])
 repo = "https://github.com/RyuNinja00/Glimmer-Assistant"
-assert not any(p.exists() for p in (app, desktop, studio, home/".unsloth"))
-print("Clean application state. Free C GB", round(shutil.disk_usage(home).free/1e9,1))
-print("Preinstalled dependencies", "Node",Path("C:/Program Files/nodejs/node.exe").exists(),
-      "Python",shutil.which("python"),"py",shutil.which("py"),"winget",shutil.which("winget"))
+phase=sys.argv[1]
 
 def fetch(url, name, digest):
     dest = scratch/name
@@ -83,55 +81,96 @@ def wait_setup(proc,win):
         time.sleep(1)
     raise RuntimeError("Setup timeout")
 
-readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/main/README.md",timeout=30).read().decode()
-url=re.search(r"\[Download Glimmer for Windows\]\((https:[^)]+)\)",readme)[1]
-assert url.startswith(repo+"/releases/download/")
-exe=fetch(url,"Glimmer.exe","ddc66dde91f75d674247221d81d5ba68fcea3a75caf93cb332bca454a9219bfa")
-proc=subprocess.Popen([exe])
-win=wait_window(proc)
-print("First window",captions(win))
-button(win,"Set up Glimmer")
-time.sleep(2)
-dialog=next(w for w in visible(proc) if w.class_name()=="#32770")
-assert any("Unsloth Desktop" in t for t in captions(dialog))
-button(dialog,"No")
-assert not app.exists()
-print("PASS missing prerequisite detected before extraction")
-try:
-    with urlopen("https://unsloth.ai/download/windows",timeout=30) as r:
-        print("Website link", r.status, r.headers.get("Content-Type"))
-except OSError as exc:
-    print("Website link failed",str(exc)[:70])
-installer=fetch("https://github.com/unslothai/unsloth/releases/download/v0.1.940-beta/Unsloth-Desktop-Windows-x64.exe",
-                "UnslothDesktop.exe","d7c9009192e66ca7c17283dca76de3e955d017ae6beef4c44410ad45998fe562")
-subprocess.run([installer,"/S"],timeout=160,check=True)
-print("Unsloth Desktop installed",desktop.is_file())
-assert desktop.is_file()
-host=subprocess.Popen([desktop])
-for i in range(720):
-    if studio.exists() and ready():break
-    if i%30==0:
-        print("Starting Unsloth Desktop",i,"seconds", "Python ready",studio.exists(),"process",host.poll(),
-              "windows",[w.window_text()[:60] for w in visible(host)][:3],
-              "free GB",round(shutil.disk_usage(home).free/1e9,1))
-    time.sleep(1)
-else:
+def initial():
+    assert not any(p.exists() for p in (app, desktop, studio, home/".unsloth"))
+    print("Clean application state. Free C GB", round(shutil.disk_usage(home).free/1e9,1))
+    print("Preinstalled dependencies", "Node",Path("C:/Program Files/nodejs/node.exe").exists(),
+          "Python",shutil.which("python"),"py",shutil.which("py"),"winget",shutil.which("winget"))
+    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/main/README.md",timeout=30).read().decode()
+    url=re.search(r"\[Download Glimmer for Windows\]\((https:[^)]+)\)",readme)[1]
+    assert url.startswith(repo+"/releases/download/")
+    exe=fetch(url,"Glimmer.exe","ddc66dde91f75d674247221d81d5ba68fcea3a75caf93cb332bca454a9219bfa")
+    proc=subprocess.Popen([exe])
+    win=wait_window(proc)
+    print("First window",captions(win))
+    button(win,"Set up Glimmer")
+    time.sleep(2)
+    dialog=next(w for w in visible(proc) if w.class_name()=="#32770")
+    assert any("Unsloth Desktop" in t for t in captions(dialog))
+    button(dialog,"No")
+    assert not app.exists()
+    print("PASS missing prerequisite detected before extraction")
+    try:
+        with urlopen("https://unsloth.ai/download/windows",timeout=30) as r:
+            print("Website link", r.status, r.headers.get("Content-Type"))
+    except OSError as exc:
+        print("Website link failed",str(exc)[:70])
+    win.close()
+    proc.wait(timeout=12)
+
+
+def prerequisite():
+    installer=fetch("https://github.com/unslothai/unsloth/releases/download/v0.1.940-beta/Unsloth-Desktop-Windows.exe",
+                    "UnslothDesktop.exe","c2391f60ad5ab3065555c5e554cfdcd7b7b9798c8c62e6c10b59a6f6eb07daaf")
+    subprocess.run([installer,"/S"],timeout=160,check=True)
+    print("Unsloth Desktop installed",desktop.is_file())
+    assert desktop.is_file()
+
+
+def start_studio():
+    # Keep background app streams separate from the CI step log.
+    host = subprocess.Popen([desktop], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for i in range(360):
+        if studio.exists() and ready():
+            print("Unsloth Studio ready",i,"seconds")
+            return
+        if i%30==0:
+            print("Launching",i,host.poll(),"Python",studio.is_file(),"free GB",round(shutil.disk_usage(home).free/1e9,1))
+            windows=Desktop(backend="uia").windows(visible_only=True)
+            for w in windows:
+                if "unsloth" in w.window_text().lower():
+                    print("Window",w.window_text()[:50],"Buttons",[b.window_text()[:50] for b in w.descendants(control_type="Button")][:12])
+                    print("Status",[b.window_text()[:95] for b in w.descendants(control_type="Text") if len(b.window_text())<100][:12])
+        if i>120 and not studio.exists() and not (home/".unsloth/studio").exists():break
+        time.sleep(1)
     raise RuntimeError("Unsloth Desktop first run did not reach local chat")
-print("Unsloth Studio ready")
-combo=next(c for c in win.children() if c.friendly_class_name()=="ComboBox")
-combo.select(1)
-button(win,"Try again" if "Try again" in captions(win) else "Set up Glimmer")
-wait_setup(proc,win)
-print("PASS ready")
-assert (app/"work/studio-install/character.json").exists()
-assert (app/"work/studio-install/server.json").exists()
-assert (app/"Glimmer.exe").read_bytes()==exe.read_bytes()
-assert (home/"Desktop/Glimmer Workshop.lnk").exists()
-button(win,"Copy first question")
-button(win,"Close")
-proc.wait(timeout=10)
-proc=subprocess.Popen([app/"Glimmer.exe"])
-win=wait_window(proc)
-button(win,"Start Glimmer")
-wait_setup(proc,win)
-print("PASS repeat startup")
+
+
+def install():
+    exe=scratch/"Glimmer.exe"
+    assert not app.exists() and ready()
+    proc=subprocess.Popen([exe],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    win=wait_window(proc)
+    combo=next(c for c in win.children() if c.friendly_class_name()=="ComboBox")
+    combo.select(0 if os.environ.get("QUANT")=="IQ4_XS" else 1)
+    button(win,"Try again" if "Try again" in captions(win) else "Set up Glimmer")
+    wait_setup(proc,win)
+    print("PASS ready")
+    assert (app/"work/studio-install/character.json").exists()
+    assert (app/"work/studio-install/server.json").exists()
+    assert (app/"Glimmer.exe").read_bytes()==exe.read_bytes()
+    assert (home/"Desktop/Glimmer Workshop.lnk").exists()
+    button(win,"Copy first question")
+    from pywinauto import clipboard
+    assert "inspect_cad" in clipboard.GetData()
+    button(win,"Close")
+    proc.wait(timeout=10)
+
+
+def again():
+    os.startfile(str(home/"Desktop/Glimmer Workshop.lnk"))
+    time.sleep(3)
+    win=next(w for w in Desktop(backend="win32").windows(visible_only=True)
+             if w.window_text()=="Glimmer Workshop")
+    from pywinauto import Application
+    instance=Application().connect(process=win.process_id())
+    class Launcher:
+        pid=win.process_id()
+        def poll(self):
+            return None if instance.is_process_running() else 1
+    button(win,"Start Glimmer")
+    wait_setup(Launcher(),win)
+    print("PASS repeat startup from desktop shortcut")
+
+
+{"initial":initial,"prerequisite":prerequisite,"studio":start_studio,"install":install,"again":again}[phase]()

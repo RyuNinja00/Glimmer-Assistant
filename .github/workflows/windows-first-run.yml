@@ -14,5 +14,18 @@ jobs:
           persist-credentials: false
       - name: Install test driver
         run: python -m pip install --quiet pywinauto==0.6.9
-      - name: Exercise published Windows app on a disposable machine
-        run: python -u tests/first_run.py
+      - name: Check GitHub download and missing prerequisite
+        run: python -u tests/first_run.py initial
+        timeout-minutes: 2
+      - name: Install official Unsloth Desktop
+        run: python -u tests/first_run.py prerequisite
+      - name: Wait for Unsloth Studio chat
+        run: python -u tests/first_run.py studio
+      - name: Exercise released app with four-bit model on CPU
+        env:
+          QUANT: IQ4_XS
+        run: python -u tests/first_run.py install
+      - name: Check desktop shortcut
+        run: python -u tests/first_run.py again
+      - name: Verify 21 tools and a real model measurement
+        run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py'
