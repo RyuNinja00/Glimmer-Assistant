@@ -97,11 +97,13 @@ Compare the profile to section 2 before proceeding. Inventory saves the first ba
 
 1. `connect` creates a Windows-protected local credential, starts the helper, checks anonymous access is rejected, tests Studio discovery, registers one connector and refreshes the tools. The connector ID is stored in `work/studio-install/server.json`.
 2. `setup` reads [defaults.json](../outputs/Glimmer-Studio/defaults.json) and [Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt), binds the local server ID, creates one favorite and saves `character.json` alongside `server.json`. It also writes a private `Workshop assistant.json` export in the Workshop directory. The empty connector list in the public template is intentional.
-3. Health checks the connector identity, enabled tool names, helper identity, assistant selection, local dependencies and seven reference hashes. Inventory should show one Workshop favorite, one enabled Workshop connector, 20 distinct tools and the same resident profile. Other unrelated assistants may exist. The card has eight starters. Preferences displays the live switches.
+3. Health checks the connector identity, enabled tool names, helper identity, assistant selection, local dependencies and seven reference hashes. Inventory should show one Workshop favorite, one enabled Workshop connector, 21 distinct tools and the same resident profile. Other unrelated assistants may exist. The card has eight starters. Preferences displays the live switches.
 
 If the connector was created but the card was not, inspect both the Studio UI and the local records before retrying. A saved connector with no card can proceed to `setup` after its identity is verified. If the UI and stored IDs disagree, follow [recovery](OPERATIONS.md). Do not delete the credential or run setup repeatedly.
 
 ## 5. Verify real use
+
+[Project memory](LEARNING.md) is built into Workshop. Pi is an optional local advisor with separate installation instructions. No Pi dependency is required for registration.
 
 Open **More → Assistants → Glimmer Workshop** and start a new chat. Test these prompts one at a time. Review the tool calls and inspect returned evidence.
 

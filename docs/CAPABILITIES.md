@@ -4,6 +4,10 @@ See [installation and model configuration](SETUP.md), [operations and rollback](
 
 The owner requested permanent change rules, removal of unintended restrictions, tests, recovery and publication. The [development rules](https://github.com/RyuNinja00/Glimmer-Assistant/commit/423f9657f7f25f021f19c4aec8100739a8405ca2) were published before these implementation changes. The root and installed AGENTS.md files carry those rules. The saved assistant also receives the disclosure and testing instruction. The rules guide future work. They cannot enforce decisions by every human, client or model.
 
+## Project memory update
+
+The owner requested investigation and improvements to learning using Pi or other add-ons. The [learning report](LEARNING.md) describes the new project_memory tool, automatic recall, privacy, evidence, remaining limits and rollback. This brings the current total to 21 tools. The original 20-tool release is documented below.
+
 ## Changes and reasons
 
 | Area | Earlier behavior | Current behavior and checks |

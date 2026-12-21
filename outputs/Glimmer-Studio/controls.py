@@ -49,7 +49,7 @@ def toggle(on):
     if current()['is_enabled']!=on:raise RuntimeError('Studio did not confirm the switch')
     if on:
         res=call(root+saved['id']+'/refresh','POST')
-        if not res.get('ok') or res.get('tool_count')!=20:raise RuntimeError('Please check connector status in Studio')
+        if not res.get('ok') or res.get('tool_count')!=21:raise RuntimeError('Please check connector status in Studio')
     else:stop_local()
     print('Workshop connected and verified.' if on else 'Workshop connector disabled. Other Studio settings and all files retained.')
 if __name__=='__main__':

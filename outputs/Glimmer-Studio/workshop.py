@@ -386,7 +386,9 @@ def project_map(folder:str,query:str='')->str:
         pattern=r'^\s*(?:class |def |async |import |export |function |const |let |# )|<script|<link| id=|onclick|addEventListener|@media'
         hits=[f'{i} {t.strip()[:120]}' for i,t in enumerate(lines,1) if (query.casefold() in t.casefold() if query else re.search(pattern,t))]
         rows.append(dict(file=name,lines=len(lines),matches=len(hits),preview=(hits or ([] if query else [body[:115]]))[:(5 if len(files)<=12 else 1)]))
-    return js(dict(folder=folder,project_context=brief(folder),files=rows,images=list(assets),omitted=skipped[:12],omitted_count=len(skipped)))
+    project,_=identity(folder,'')
+    hints=memory.context(sys.modules[__name__],project,query) if project else None
+    return js(dict(folder=folder,project_context=brief(folder),project_memory=hints,files=rows,images=list(assets),omitted=skipped[:12],omitted_count=len(skipped)))
 
 @tool(write=True)
 def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
@@ -578,12 +580,16 @@ def resume_project(project:str='')->str:
                 if tests and tests[0]['passed']:
                     answer['previous_passing_copy']=dict(folder=old['folder'],test=tests[0],applies_to_latest=False)
                     break
-    answer['found']=bool(notes or source or records)
+    hints=memory.context(sys.modules[__name__],query)
+    if hints['notes'] or hints['recheck'] or hints.get('last_cad') or hints.get('error'):answer['project_memory']=hints
+    answer['found']=bool(notes or source or records or hints['notes'])
     if not answer['found']:
         answer['status']='No exact project folder, tracked build or handoff. Stop lookup. Ask for the project name or file.'
     return js(answer)
 
 sys.path.insert(0,str(ROOT))
+import project_memory as memory
+project_memory=memory.register(sys.modules[__name__])
 import research_tools
 research_tools.register(sys.modules[__name__])
 

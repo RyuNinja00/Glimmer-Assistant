@@ -4,6 +4,7 @@ The numbers in this repository are observations from one Windows workstation. Pr
 
 | Evidence | What it contains |
 | --- | --- |
+| [Project memory trials](learning.json) | Matched local recall tests, negative controls, format failures and independent chat results. See [the learning report](../docs/LEARNING.md). |
 | [Current environment](workshop-environment.json) | Observed Desktop, API, Python, Node and Playwright versions, selected model settings and Workshop defaults. See [installation](../docs/SETUP.md) and [handoff](../HANDOFF.md). |
 | [Workshop capability trials](workshop-capabilities.json) | Live tool choices, elapsed seconds, successful research actions, denied Reddit retrieval and unverified Amazon results. See the [capability record](../docs/CAPABILITIES.md). |
 | [Baseline](../outputs/glimmer-baseline.md) · [agent trials](../outputs/agent-trials.csv) | Early control, effort and runner comparisons. A single successful trial is weak evidence. |

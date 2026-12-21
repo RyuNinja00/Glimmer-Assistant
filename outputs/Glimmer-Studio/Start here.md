@@ -2,7 +2,7 @@
 
 For a new workstation follow [Windows setup](../../docs/SETUP.md). For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
 
-Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 20 tools and eight conversation starters. No version selection or JSON import is needed.
+Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 21 tools and eight conversation starters. No version selection or JSON import is needed.
 
 ## Daily use
 
@@ -90,6 +90,16 @@ For a saved thread, use **Add files.cmd** with a redacted UTF-8 HTML copy under 
 Run **Workshop settings.cmd** to review or change search filtering and the assistant's native Studio tools. Start a new chat after changing Studio defaults. Workshop search uses the existing moderate request unless changed to on or off. Example — “Use shop_compare with safe_search off for this search.” The request is recorded in sources.json. Providers decide what they return. Studio's own search is separate. Search preference changes do not require a browser restart.
 
 Native web fetch and code tools are enabled for this Workshop. Use code tools for requested calculations and isolated code tests. Studio controls actual availability and permissions. The separate native full-report Deep Research workflow is optional. It can steer ordinary questions to a full report. The Workshop deep_research tool remains available independently.
+
+## Learning across chats
+
+Use an exact project name. Try “Remember for TrayDemo that the lid gap is 0.62 mm per side. Use key lid_gap.” Later ask “What gap did I save for TrayDemo?” To revise it say “Remember 0.58 mm per side instead for TrayDemo, key lid_gap.” List saved keys or forget one by name. A verified write replaces the prior value under the same key.
+
+Project memory is plain local data in Memory beside Inbox. Keep it private. Only save non-sensitive preferences. Forget removes a live key. Chat history, earlier handoffs, test receipts and backups are separate. Deleting a key does not redact those. No model training, background transcript collection or cloud account is involved.
+
+The latest verified CAD report can supply numeric design inputs. Ask “Resume my tray and show the last clearance setting.” This is a record of the last design, not proof of physical fit.
+
+Resume and project mapping surface saved notes and up to two recent checked numeric browser scenarios from matching project builds. These are suggested tests. Rerun them to check a new copy. Ask to pause or resume test suggestions for a named project. To use Pi optionally, open **Pi project advice.cmd**, name your project and ask one question. This passes scoped notes and test hints to local Glimmer for advice. It does not edit files or run tools. Workshop works independently of Pi.
 
 ## Diagnostics and recovery
 

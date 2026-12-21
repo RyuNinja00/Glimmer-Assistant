@@ -1,6 +1,6 @@
 {
-  "scope": "Observed on the active Windows workstation during the setup audit. No local paths, credentials or account IDs. This record is not a package installer.",
-  "source_release": "56621ed90ebb83181cc00565630ad27d24bc14cf",
+  "scope": "Observed Windows workstation. Source release identifies the pre-learning documentation baseline. Workshop tool count updated after the local memory installation.",
+  "source_release": "5cb95e534bdb7245867da5f1d7cbaded9367c47a",
   "platform": "Windows x64",
   "gpu": "RTX 4070 Ti",
   "reference_vram_mib": 12282,
@@ -44,7 +44,7 @@
   "workshop": {
     "assistants": 1,
     "connectors": 1,
-    "tools": 20,
+    "tools": 21,
     "starters": 8,
     "temperature": 0.15,
     "thinkingEffort": "medium",
@@ -64,5 +64,9 @@
   "cad": {
     "python": "3.12.10",
     "requirements": "outputs/Glimmer-Lab/cad-requirements.txt"
+  },
+  "optional_pi": {
+    "package": "@earendil-works/pi-coding-agent",
+    "version": "1.10.0"
   }
 }

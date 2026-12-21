@@ -1,6 +1,6 @@
 # Glimmer Assistant
 
-Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A single MCP connector gives the model 20 tools for working with copies of projects, checking engineering calculations, building and inspecting CAD, testing web interfaces, researching public sources and resuming verified work.
+Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A single MCP connector gives the model 21 tools for working with copies of projects, checking engineering calculations, building and inspecting CAD, testing web interfaces, researching public sources and resuming verified work.
 
 **Start with the [handoff](HANDOFF.md)** to continue development. For a new workstation, read the [setup and recovery guide](docs/SETUP.md) before running the installation scripts. The [daily guide](outputs/Glimmer-Studio/Start%20here.md) covers prompts and usage after setup.
 
@@ -10,6 +10,7 @@ Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A s
 | --- | --- |
 | Set up or recover Workshop | [Windows installation and model settings](docs/SETUP.md) · [daily controls, updates and rollback](docs/OPERATIONS.md) |
 | Check the release | [Observed versions and profile](evidence/workshop-environment.json) · [checksums](SHA256SUMS) · [simulated registration](tests/registration.py) |
+| Teach a project preference | [Project memory and optional Pi advice](docs/LEARNING.md) · [recall experiment](evidence/learning.json) |
 | Work on the active assistant | [Workshop](outputs/Glimmer-Studio) · [instructions](outputs/Glimmer-Studio/Instructions.txt) · [defaults](outputs/Glimmer-Studio/defaults.json) |
 | Understand the decisions | [Background and architecture](docs/BACKGROUND.md) · [methodology](docs/METHODOLOGY.md) |
 | Check the performance claims | [Glimmer 64K](outputs/Glimmer-64K.md) · [Qwen comparison](outputs/Qwen-vs-Glimmer.md) · [agent add-ons](outputs/DryBox-harness.md) |

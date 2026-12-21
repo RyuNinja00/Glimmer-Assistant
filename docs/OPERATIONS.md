@@ -18,7 +18,7 @@ Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd**
 | Workshop settings.cmd | Shows the current filter and Studio switches. Enter keeps the current choice. Studio must be open for interactive changes. |
 | Add files.cmd | Copies up to 25 selected files into Inbox. For a whole project, put a trusted copy in a named Inbox subfolder. |
 | Disable Workshop.cmd | Disconnects this connector and stops its verified helper. Use while Studio is idle. |
-| Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the 20 tools. |
+| Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the 21 tools. |
 
 [Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt) supplies the assistant prompt at registration. Studio stores its own copy. Editing the file or pulling Git changes alone does not update an existing card. [defaults.json](../outputs/Glimmer-Studio/defaults.json) is a portable template. The saved card remains authoritative after the owner changes preferences. The current installed export is a snapshot and can become stale. [Research settings.json](../outputs/Glimmer-Studio/Research%20settings.json) supplies the Workshop search preference. A per-call `safe_search` overrides it. Native Studio search is independent.
 
@@ -32,6 +32,8 @@ These commands display status on a registered instance. To change settings use t
 
 ## Data and permissions
 
+[Project memory](LEARNING.md) is stored in the private Memory directory beside Inbox. Back it up with the Workshop. A rollback leaves saved preferences in place. The optional Pi project advice launcher uses a temporary session and the local Studio endpoint.
+
 - Copies go in `outputs/Glimmer-Studio/Inbox`. Results, revisions, checks and handoffs go into separate folders under `outputs/Glimmer-Studio/Results`. Keep hidden receipts and manifests with each result. Resume uses these records to distinguish a newer revision from a previously tested copy.
 - Keep stable project conventions in `Inbox/ProjectName/WORKSHOP.md` using the [template](../outputs/Glimmer-Studio/Project%20notes%20template.md). Ask Glimmer to save decisions, blockers and next steps under the project name. Use “Resume ProjectName” in the next chat.
 - File copies are limited to 2 MB for ordinary text, 16 MB for supported documents and 25 MB for supported CAD. Project bundles allow 120 text files under 1,200,000 combined characters, 32 image assets totaling up to 8 MB and four relative path components. Read the omission list. See [daily examples](../outputs/Glimmer-Studio/Start%20here.md).
@@ -43,8 +45,8 @@ These commands display status on a registered instance. To change settings use t
 1. Record the current revision and profile. Save a private export of the actual Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate a Studio database.
 2. Validate the candidate in another directory with [the offline tests](SETUP.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.
 3. For documentation-only changes, leave the active helper and card alone. For a runtime upgrade, use a matching migration or review a targeted file update. Disable the connector before manually replacing helper code. Preserve public templates separately from the live card. Merge prompt updates into the existing Studio favorite, keeping its connector ID and owner settings. A code update alone will not refresh the prompt. Enable the connector and run health, inventory and a new-chat acceptance check.
-4. On the original installation, **Recovery/Restore previous build.cmd** and **Recovery/Return to unified Workshop.cmd** switch between the previous and current 20-tool builds. Run them with Studio idle and Workshop enabled. The adapter validates the saved build, prompt, starters and connector before switching. If a mismatch appears, keep the changed files and compare with your backup. Recheck profile, preferences and tool count after switching.
-5. A fresh clone lacks the private packs. `work/restore/deploy.py --check` only reports manifest presence. It does not validate the contents or install a release. The older browser migration targets a different pair of builds. Restore the matching code and state together on the original account, or register afresh on a separate new installation. Git cannot regenerate an original account's protected key or recover private projects.
+4. On the original installation, **Recovery/Restore previous build.cmd** and **Recovery/Return to unified Workshop.cmd** switch between the prior 20-tool and current 21-tool builds. Run them with Studio idle and Workshop enabled. The adapter validates the saved build, prompt, starters and connector before switching. If a mismatch appears, keep the changed files and compare with your backup. Recheck profile, preferences and tool count after switching.
+5. A fresh clone lacks the private packs. `work/learning/deploy.py --check` only reports manifest presence. It does not validate the contents or install a release. The older browser migration targets a different pair of builds. Restore the matching code and state together on the original account, or register afresh on a separate new installation. Git cannot regenerate an original account's protected key or recover private projects.
 
 ## Troubleshooting
 

@@ -28,7 +28,7 @@ The Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions
 | Files, documents and CSVs | list_files, read_file, summarize_csv |
 | Measurements and CAD | calculate, check_fit, inspect_cad, tray_report, build_cad |
 | Code and browser verification | project_map, stage_code, patch_copy, revise_project, test_page |
-| Continuity and public code research | save_handoff, find_handoffs, resume_project, github_snapshot |
+| Continuity and public code research | save_handoff, find_handoffs, resume_project, project_memory, github_snapshot |
 | Web and products | deep_research, shop_compare, browser_read |
 
 The CAD worker uses an isolated CadQuery environment. Reference files are protected by [dependency hashes](../outputs/Glimmer-Studio/dependencies.json). STEP solid checks and STL mesh checks do not prove physical strength, fit or print quality. The optional Fusion import script is separate.

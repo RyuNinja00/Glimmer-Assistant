@@ -15,9 +15,17 @@ Read the [owner's development rules](AGENTS.md) before editing. Obtain approval 
 
 ## Current state
 
+### Latest update — local project memory
+
+Read [learning and Pi](docs/LEARNING.md) and [the measured results](evidence/learning.json). The installed 21-tool Workshop uses scoped preferences, historical regression suggestions and verified CAD settings. Keep native recall as the default. The optional Pi advisor uses the same local model. No model weights changed. For the current private rollback pair use work/learning/deploy.py via the installed Recovery controls. The work/restore adapter is for an older release.
+
+Run work/learning/check.py full for isolated learning checks. Use the live trials only on a registered installation with an idle model. Next, compare ordinary natural-language memory requests across changing projects, more ambiguous corrections, multi-session retention and false matches. Do not infer general learning from this small recall set.
+
+### Previous releases
+
 The [runtime release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/56621ed90ebb83181cc00565630ad27d24bc14cf) followed the [rules commit](https://github.com/RyuNinja00/Glimmer-Assistant/commit/423f9657f7f25f021f19c4aec8100739a8405ca2). This documentation and verification update adds a setup guide, operating procedures, observed environment, simulated registration test and release checksums. It leaves the running assistant and model unchanged.
 
-- Live verification found Studio Desktop 0.1.939-beta, API 2026.12.13, one registered Workshop with 20 enabled tools and eight starters. The saved prompt and card matched the installed copies. The public defaults have an empty server list and the public prompt omits the owner's name.
+- Live verification found Studio Desktop 0.1.939-beta, API 2026.12.13, one registered Workshop with 21 enabled tools and eight starters. The saved prompt and card matched the installed copies. The public defaults have an empty server list and the public prompt omits the owner's name.
 - The resident model is Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS, 49,152 context, 53 GPU layers in manual mode, q8_0 KV, one slot, Auto speculation and vision off. The saved favorite uses medium effort and temperature 0.15. Web search, URL fetch, native code and MCP are on. Native full-report research is off. Workshop research remains enabled with moderate search filtering, adjustable through Workshop settings.cmd or per call.
 - [64K testing](outputs/Glimmer-64K.md) measured 38.25 tokens/s at roughly 63K input with 39.38 s to first streamed token. The equal short-prompt rate of 41.06 tokens/s was measured with speculation off. Keep these trials distinct from the resident Auto profile. [Glimmer versus Qwen](outputs/Qwen-vs-Glimmer.md) yielded five versus three within-budget passes in six matched coding trials per model. Qwen was faster on the ordered retrieval probe. See [agent add-ons](outputs/DryBox-harness.md) before changing the harness.
 - [Capability changes](docs/CAPABILITIES.md) explain the live Playwright reader, per-URL access decisions, relaxed false positives, restored code and URL tools, expanded project staging and corrected 152-entry integrity check. Both 20-tool builds passed rollback and return during that release. All 99 earlier Inbox and Results files were preserved.
@@ -28,6 +36,7 @@ The [runtime release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/566
 | --- | --- |
 | Registration and runtime | [Studio adapter](work/studio_admin.py), [local API](work/local_studio.py), [bridge](outputs/Glimmer-Studio/bridge.py), [controls](outputs/Glimmer-Studio/controls.py), [health](outputs/Glimmer-Studio/health.py), [inventory](work/workshop_inventory.py) |
 | Prompt and settings | [Instructions](outputs/Glimmer-Studio/Instructions.txt), [portable defaults](outputs/Glimmer-Studio/defaults.json), [owner preferences](outputs/Glimmer-Studio/preferences.py), [daily guide](outputs/Glimmer-Studio/Start%20here.md) |
+| Learning | [Memory store and retrieval](outputs/Glimmer-Studio/project_memory.py), [Pi advisor](outputs/Glimmer-Studio/pi_advice.py), [Pi extension](outputs/Glimmer-Studio/pi-memory.mjs), [tests](work/learning/check.py) |
 | Projects and documents | [Tool catalog](outputs/Glimmer-Studio/workshop.py), [picker](outputs/Glimmer-Studio/bring_files.py), [extraction](outputs/Glimmer-Studio/document_text.py), [staged site checks](outputs/Glimmer-Studio/browser-check.cjs) |
 | Research and shopping | [Research transport](outputs/Glimmer-Studio/research_tools.py), [browser controller](outputs/Glimmer-Studio/browser_reader.py), [Playwright](outputs/Glimmer-Studio/browser-read.cjs), [browser package](work/tools/package.json) |
 | Geometry | [CAD engine](outputs/Glimmer-Lab/cad.py), [CAD environment](outputs/Glimmer-Lab/cad-requirements.txt), [reference hashes](outputs/Glimmer-Studio/dependencies.json), [export checks](work/restore/roundtrip.py) |
@@ -51,7 +60,7 @@ For a future release, review the Git index for private paths and local IDs. Stag
 
 ## Open work, in order
 
-1. **Fresh installation.** Test dependency downloads and registration on a disposable Windows installation without cached packages or a saved Studio identity. Confirm one assistant and connector, all 20 tools, disable and re-enable, duplicate detection, a real busy port and preserved owner settings. The current setup check used installed dependencies and simulated registration. Private Studio APIs may change.
+1. **Fresh installation.** Test dependency downloads and registration on a disposable Windows installation without cached packages or a saved Studio identity. Confirm one assistant and connector, all 21 tools, disable and re-enable, duplicate detection, a real busy port and preserved owner settings. The current setup check used installed dependencies and simulated registration. Private Studio APIs may change.
 2. **Live research.** Reddit's tested thread returned robots_denied. Amazon presented a challenge and the caliper search yielded one unverified lead. No previous Amazon MCP source was found. A permitted source or authorized API is still needed for reliable live comments and marketplace data. Test missing parents, conflicting posts, pagination and citation accuracy. Cross-origin resources, signed-in browsing, POST actions, identity and age attestations, CAPTCHAs, purchases and unrestricted desktop control remain outside the reader. Providers can ignore filter requests.
 3. **Real projects.** Add counterbalanced CAD parameter extraction, multi-file repair and evidence-grounded research cases. The document reader has no OCR or formula recalculation. Project staging has type and size limits. Physical fit, arbitrary CAD designs, native terminal execution and native full-report mode remain unverified.
 4. **Long context.** Measure a repeated multi-turn 64K soak, cold and warm latency, VRAM headroom and correctness against retrieved context. Avoid inferring sustained full speed from short prompts.
