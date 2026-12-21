@@ -4,11 +4,11 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 ## Start here
 
-**[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0-self-signed/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0-self-signed) · [Help](docs/SETUP.md#if-setup-stops)
+**[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.1/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.1) · [Help](docs/SETUP.md#if-setup-stops)
 
 For Windows x64. You’ll need internet for setup. Allow 25 GB free as a starting estimate for Glimmer and one model, plus space for Unsloth Desktop. The download is **self-signed**. Windows may still show an unknown publisher. You only need the executable. Leave the certificate file uninstalled. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
 
-1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)** and open it once. Wait for the Unsloth Studio chat screen. You can skip choosing a model there.
+1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)**. Click **Download for Windows** and open the downloaded installer. Launch Unsloth Desktop, click **Get Started**, and wait for the Unsloth Studio chat screen. Keep the default folder. You can skip choosing a model there.
 2. **Open Glimmer.exe** and check the model choice. On a desktop RTX 5070 Ti, choose **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
 3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop**, start a new chat and paste it. Look for the measurement tool and **5.2 mm**.
 

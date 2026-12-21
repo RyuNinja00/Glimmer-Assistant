@@ -15,13 +15,15 @@ Read the [owner's development rules](AGENTS.md) before editing. Obtain approval 
 
 ## Guided Windows installation
 
-Use [Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0-self-signed/Glimmer.exe) for new installs. The Windows app embeds the verified public files and calls the existing setup code without a console. It offers IQ4_XS on desktop RTX 5070 Ti and IQ3_XXS on desktop RTX 4070 Ti. A loaded model takes priority. New downloads request automatic placement and 16,384 tokens. Keep the original tuned installation unchanged. The [release record](docs/CAPABILITIES.md#windows-app-and-nvidia-profiles) separates simulated, packaged and live checks. Confirm real dispatch with the [5.2 mm lid check](docs/SETUP.md#3-try-it-once).
+The 1.6.1 candidate runs npm from the directory containing the browser package manifest. The [clean Windows test](docs/CAPABILITIES.md#windows-first-run) reproduced the earlier failure with both Unsloth Desktop installation choices. Keep the tested live registration in its original folder.
+
+Use [Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.1/Glimmer.exe) for new installs. The Windows app embeds the verified public files and calls the existing setup code without a console. It offers IQ4_XS on desktop RTX 5070 Ti and IQ3_XXS on desktop RTX 4070 Ti. A loaded model takes priority. New downloads request automatic placement and 16,384 tokens. Keep the original tuned installation unchanged. The [release record](docs/CAPABILITIES.md#windows-app-and-nvidia-profiles) separates simulated, packaged and live checks. Confirm real dispatch with the [5.2 mm lid check](docs/SETUP.md#3-try-it-once).
 
 Use the desktop shortcut for the Windows app. Keep **Start Glimmer.cmd** for source installations. Keep existing installations in their original folders. Use [interrupted setup](docs/OPERATIONS.md#interrupted-setup) if a registration was only partly saved. The public assistant instructions now use the full name Unsloth Studio. The tool catalog, original model profile and portable defaults are unchanged.
 
 ### Self-signed release
 
-The [latest Windows download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0-self-signed) signs the original 1.6 binary from commit `32546b8`. Its embedded documentation describes the unsigned original. The current guides describe the signed download. Keep using the original executable on an existing installation because the launcher checks the whole file hash. The non-exportable key belongs to the Windows user who signed this build. Only the public certificate is attached to the release. See [verification and rollback](docs/CAPABILITIES.md#self-signed-windows-release).
+The [original signed Windows download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0-self-signed) signs the original 1.6 binary from commit `32546b8`. Its embedded documentation describes the unsigned original. The current guides describe the signed download. Keep using the original executable on an existing installation because the launcher checks the whole file hash. The non-exportable key belongs to the Windows user who signed this build. Only the public certificate is attached to the release. See [verification and rollback](docs/CAPABILITIES.md#self-signed-windows-release).
 
 ## Source verification and exact replies
 

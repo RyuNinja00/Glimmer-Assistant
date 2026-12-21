@@ -80,7 +80,8 @@ For an automated dependency check on a pristine copy, run `& '.\Install Glimmer.
 Both are expected by the full health check. Node lives at the exact path checked above. The project pins Playwright in [package.json](../work/tools/package.json). Run the Chromium installation under the Windows account that will run Workshop. The health check looks for the headless shell in `%USERPROFILE%\AppData\Local\ms-playwright`. The CAD environment belongs in `work/cad-env` and stays separate from Unsloth Studio Python. The pip input includes transitive versions from the tested system.
 
 ~~~powershell
-npm.cmd install --prefix work/tools --ignore-scripts
+Push-Location work/tools
+try { npm.cmd install --ignore-scripts } finally { Pop-Location }
 & .\work\tools\node_modules\.bin\playwright.cmd install chromium
 & $studioPython -I -B tests/check.py --browser
 py -3.12 -m venv work/cad-env

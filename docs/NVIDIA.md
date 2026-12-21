@@ -1,6 +1,6 @@
 # Choosing a model for an NVIDIA GPU
 
-**Desktop RTX 5070 Ti** — choose **IQ4_XS** in [Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0-self-signed/Glimmer.exe). If Unsloth Studio already has a model running, unload it first to try this one. The setting is a starting point for testing. No manual layer count is needed.
+**Desktop RTX 5070 Ti** — choose **IQ4_XS** in [Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.1/Glimmer.exe). If Unsloth Studio already has a model running, unload it first to try this one. The setting is a starting point for testing. No manual layer count is needed.
 
 | Option | Model download | Starting settings | Evidence |
 | --- | ---: | --- | --- |

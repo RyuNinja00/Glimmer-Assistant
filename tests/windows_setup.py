@@ -16,7 +16,7 @@ NAME = "Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS"
 def fails(fn, reason):
     try:
         fn()
-    except RuntimeError as exc:
+    except (RuntimeError, install.SetupError) as exc:
         assert reason in str(exc), str(exc)
     else:
         raise AssertionError(reason)
@@ -32,6 +32,22 @@ def reply(block, offset=0):
 
 
 def check(root):
+    # A clean Windows profile running npm 10.9.9 ignored the old --prefix argument.
+    tools = root/"work/tools"
+    tools.mkdir(parents=True)
+    (tools/"package.json").write_text("{}")
+    node = root/"node/node.exe"
+    npm = node.parent/"node_modules/npm/bin/npm-cli.js"
+    npm.parent.mkdir(parents=True)
+    npm.touch()
+    with patch.object(install,"WORK",tools.parent), patch.object(install,"NODE",node), \
+         patch.object(install,"prerequisites",return_value=["python"]), patch.object(install,"run") as run:
+        install.dependencies()
+        call = run.call_args_list[0]
+        assert call.kwargs["cwd"] == tools and call.args[0][:3] == [node,npm,"install"]
+        assert "--ignore-scripts" in call.args[0]
+        npm.unlink()
+        fails(install.dependencies,"missing npm")
     assert model.FILES["IQ4_XS"][0] == 15218454464
     assert model.FILES["IQ3_XXS"][0] == 11142406592
     fixture = {"IQ4_XS": (len(DATA), sha256(DATA).hexdigest())}

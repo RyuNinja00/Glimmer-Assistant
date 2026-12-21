@@ -32,12 +32,12 @@ def consent(text):
     return input(text + " [y/N] ").strip().lower() in ("y", "yes")
 
 
-def run(command, remedy, progress=None, **kwargs):
+def run(command, remedy, progress=None, *, cwd=ROOT, **kwargs):
     if DESKTOP:
         kwargs.update(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                       creationflags=subprocess.CREATE_NO_WINDOW)
     try:
-        with subprocess.Popen(command, cwd=ROOT, **kwargs) as process:
+        with subprocess.Popen(command, cwd=cwd, **kwargs) as process:
             start = time.monotonic()
             while True:
                 try:
@@ -102,8 +102,15 @@ def dependencies():
     print("Installing the browser tools and Chromium. Downloads can take several minutes.")
     tools = WORK / "tools"
     npm = NODE.parent / "node_modules/npm/bin/npm-cli.js"
-    run([NODE, npm, "install", "--prefix", tools, "--ignore-scripts", "--no-fund", "--no-audit"],
-        "Check your internet connection and Node.js installation (including npm).")
+    # npm 10 on Windows can look in the launch folder despite --prefix.
+    if not npm.is_file():
+        raise SetupError("Node.js is missing npm. Install Node.js LTS with npm at the default location and retry.")
+    if not (tools / "package.json").is_file():
+        raise SetupError("Browser setup files are incomplete. Open Setup help for recovery.")
+    run([NODE, npm, "install", "--ignore-scripts", "--no-fund", "--no-audit"],
+        "The browser tools could not download. Check your connection and retry. If it persists, "
+        "open Setup help and check the Node.js LTS installation.", cwd=tools,
+        progress="Downloading browser tools. Keep this window open.")
     run([NODE, tools / "node_modules/playwright/cli.js", "install", "chromium"],
         "Chromium installation failed. Check your connection and free disk space.",
         env=dict(os.environ, PLAYWRIGHT_SKIP_BROWSER_GC="1"))
