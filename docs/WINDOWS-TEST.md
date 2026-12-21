@@ -4,9 +4,18 @@
 
 ## Current download
 
+The [1.6.3 installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) adds a welcome-screen hint and [bounded discovery retries](CAPABILITIES.md#windows-first-run). The [first manual 1.6.2 trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50889967813/attempts/1) stopped during a confirmation check before the connector record was written. The diagnostic could not isolate the exact assertion. No security checks were relaxed.
+
+## 1.6.2 verification
+
 The [1.6.2 installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.2) packages the simplified first-run guide. The [change from 1.6.1](https://github.com/RyuNinja00/Glimmer-Assistant/compare/workshop-v1.6.1...workshop-v1.6.2) covers documentation, the release manifest and the Windows assembly version. Installer logic, dependencies, models and assistant settings stayed the same. An anonymous download matched the local signed executable and public certificate. All 278 embedded files matched the tagged tree.
 
 Windows reported an untrusted root for the self-signed publisher. The SHA-256 content check, signature, DigiCert timestamp countersignature and altered-byte control passed. The certificate remained outside trusted roots and publishers. No trust settings were changed.
+
+The [two-profile test](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50887939031) had two failed jobs. Both installers reached ready, registered one favorite and one connector, exposed 21 tools and returned 5.2 mm from a direct MCP inspection. No additional console windows were seen in once-per-second samples during setup. Brief flashes between samples are possible.
+
+- With IQ3_XXS, the shortcut passed. A welcome dialog blocked the test driver’s attempt to open More. The public guide now includes **Skip setup**.
+- With IQ4_XS, both missing packages installed. The original hosted Python path became unavailable, so the driver could not test that shortcut. Pinning the path alone did not fix the driver. This test deliberately hid an existing development interpreter, which differs from a PC without Python. The installed Unsloth Studio interpreter still worked.
 
 ### Repeat the desktop check
 
@@ -41,6 +50,8 @@ Times include test preparation and internet downloads. A home connection may tak
 The [test driver](https://github.com/RyuNinja00/Glimmer-Assistant/blob/4b6dae3/tests/first_chat.py) used the installed favorite and the local Unsloth Studio streaming API to ask the same question as the button. It checked for one favorite and one connector, allowed only the expected tray lid inspection when prompted and required both an actual tool result and a reply containing 5.2. The launcher check alone establishes tool discovery.
 
 **IQ3_XXS passed.** The [full installation](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50880874030/job/157051861544) reported 16,384 tokens and q8_0 cache. It dispatched the inspection and included 5.2 in the final reply in 1,553 seconds on CPU. The UI clipboard check and the streamed answer are separate tests. The driver did not paste and send a message in the desktop composer.
+
+The [first IQ4_XS job](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50880874030/job/157051860932) loaded the model with 16,384 tokens, completed the shortcut and catalog checks and reached the 40-minute job limit during the question. There was no verified tool event before the timeout.
 
 A separate comparison on the existing Windows 11 RTX 4070 Ti used the published instructions and sample question. The live tool returned 5.2 and the answer included 5.2 in about 14 seconds. That machine has a tuned 49,152-token IQ3_XXS profile and a different model file size from the current download. Keep its results separate from the new profiles.
 

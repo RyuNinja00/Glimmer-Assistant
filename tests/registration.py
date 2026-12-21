@@ -23,6 +23,7 @@ def exercise(root, guided=False):
     cfg = json.loads((d / "defaults.json").read_bytes())
     assert cfg["mcpServers"] == [] and len(cfg["starters"]) == 8
     servers, cards = [], []
+    discovery = []
     tools = [dict(name="fixture")]
     profile = dict(active_model="fixture", context_length=49152)
     bridge = SimpleNamespace(URL="http://127.0.0.1:18871", key=lambda create: None,
@@ -40,6 +41,8 @@ def exercise(root, guided=False):
             if path == "/api/characters/c1/export?format=json":
                 return reply({"spec":"fixture", "data": cards[0]})
         if method == "POST":
+            if path == "/api/mcp/servers/test" and discovery:
+                return reply({"ok": discovery.pop(0)})
             if path in ("/api/mcp/servers/test", "/api/mcp/servers/s1/refresh"):
                 return reply({"ok": True})
             if path == "/api/mcp/servers/":
@@ -88,7 +91,23 @@ def exercise(root, guided=False):
         with patch.object(bridge, "launch", side_effect=OSError("occupied")):
             invoke("connect", "occupied")
         assert not servers and not (state / "server.json").exists()
-        invoke("connect")
+        with patch("time.sleep") as delay:
+            with patch.object(bridge, "probe", return_value=False):
+                invoke("connect", "still starting")
+            with patch("requests.Session.get",return_value=SimpleNamespace(status_code=200)):
+                invoke("connect","access check")
+            delay.assert_not_called()
+            discovery[:] = [False, False, False, True]
+            invoke("connect", "could not find")
+            assert discovery == [True] and delay.call_count == 2
+            assert not servers and not (state / "server.json").exists()
+            discovery[:] = [False, True]
+            with patch.object(bridge, "probe", side_effect=[True, False]):
+                invoke("connect", "disconnected")
+            assert discovery == [True] and not servers
+            discovery[:] = [False, True]
+            invoke("connect")
+            assert not discovery and len(servers) == 1
         invoke("connect")
         assert len(servers) == 1 and servers[0]["is_enabled"]
         invoke("setup")

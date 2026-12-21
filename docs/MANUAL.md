@@ -11,7 +11,7 @@
 
 ## Windows app build
 
-For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The local build produces an unsigned executable. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.2) uses Authenticode after compilation. The 1.6.2 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
+For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The local build produces an unsigned executable. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) uses Authenticode after compilation. The 1.6.3 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
 
 ~~~powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'

@@ -14,7 +14,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("1.6.2.0")]
+[assembly: AssemblyVersion("1.6.3.0")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
@@ -80,7 +80,7 @@ internal sealed class Glimmer : Form {
         heading.Font = new Font("Segoe UI",20F,FontStyle.Bold);
         detail = Add(new Label(), Registered ?
             "Start the local helper and open Unsloth Studio. Your saved favorite and existing projects stay in place." :
-            "Open Unsloth Desktop. Click Get Started on the first screen. Keep the default folder and wait for Unsloth Studio chat. You can skip choosing a model there.",30,75,543,65);
+            "Open Unsloth Desktop. Keep the default folder and click Get Started. If Welcome to Unsloth appears, click Skip setup. Leave Unsloth Studio open.",30,75,543,65);
         desktopLink = Add(new LinkLabel(),"Get Unsloth Desktop for Windows",30,141,530,27);
         desktopLink.Click += delegate { Open(DesktopUrl); };
         desktopLink.Visible = !Registered || !File.Exists(Python);

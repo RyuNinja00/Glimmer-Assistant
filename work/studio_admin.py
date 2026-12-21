@@ -38,16 +38,27 @@ def connect():
     if not (D/'Inbox').is_dir() or not (D/'Results').is_dir():raise RuntimeError('Create Inbox and Results first')
     bridge.key(True)
     bridge.launch()
-    assert bridge.probe()
+    if not bridge.probe():
+        raise RuntimeError("Workshop is still starting. Wait a few seconds and try again.")
     import requests
     s=requests.Session();s.trust_env=False
-    assert s.get(bridge.URL+'/mcp',timeout=5).status_code==401
+    if s.get(bridge.URL+'/mcp',timeout=5).status_code != 401:
+        raise RuntimeError("The local helper did not confirm its access check. Close setup and review Setup help.")
     data=dict(url=bridge.URL+'/mcp',headers=bridge.headers())
-    res=req('POST',MCP+'test',json=data)
-    print('native discovery',res.get('ok'),list(res.keys()),str(res.get('error'))[:100])
-    assert res['ok']
+    # Only repeat the discovery test. Never retry a write to the connector list.
+    for delay in (0, 2, 5):
+        if delay:
+            time.sleep(delay)
+            if not bridge.probe():
+                raise RuntimeError("Workshop disconnected. Wait a few seconds and try again.")
+        res=req('POST',MCP+'test',json=data)
+        if res.get('ok'):
+            break
+    else:
+        raise RuntimeError("Unsloth Studio could not find the Workshop tools. Keep Unsloth Studio open and try again.")
     if (T/'server.json').exists():return
-    assert not any(x['display_name']==NAME or x['url']==data['url'] for x in get(MCP))
+    if any(x['display_name']==NAME or x['url']==data['url'] for x in get(MCP)):
+        raise RuntimeError("A Workshop connector already exists. Use the original Glimmer Workshop shortcut.")
     row=req('POST',MCP,json={**data,'display_name':NAME,'is_enabled':True})
     store(T/'server.json',{'id':row['id'],'display_name':row['display_name']})
     print('registered',row.get('is_enabled'))
