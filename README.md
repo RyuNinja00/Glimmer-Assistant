@@ -12,7 +12,7 @@ In Unsloth Studio, open **More > Assistants > Glimmer Workshop** and start a new
 
 **Already installed?** Double-click **Start Glimmer.cmd** in your original folder. Older copies have it in **outputs/Glimmer-Studio**. Keep using the same folder and favorite.
 
-See the [recommended settings and test results](docs/RECOMMENDED.md) for the 12 GB RTX 4070 Ti.
+See the [recommended settings and test results](docs/RECOMMENDED.md) for the 12 GB RTX 4070 Ti. For multi-file changes, see [working with larger projects and the installed test results](docs/LARGE-PROJECTS.md).
 
 [Step-by-step guide and troubleshooting](docs/SETUP.md) | [Daily use](outputs/Glimmer-Studio/Start%20here.md) | [Updates and recovery](docs/OPERATIONS.md)
 

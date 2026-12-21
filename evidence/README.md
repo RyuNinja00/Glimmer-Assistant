@@ -6,6 +6,7 @@ See the [recommended profile](../docs/RECOMMENDED.md) and [installed verificatio
 
 | Evidence | What it contains |
 | --- | --- |
+| [Large projects](scale.json) | Five installed conversations, clipping, model reads and independent checks. See [fixtures and limitations](../docs/LARGE-PROJECTS.md). |
 | [Tool loading](tool-loading.json) | Isolated real-model trials, answer checks, initial tool lists, cache counters and 42 ranking probes. See [method and limitations](../docs/TOOL-LOADING.md). |
 | [Tool loading follow-up](tool-followup.json) | Temporary Unsloth Studio registration, timing, confirmation and answer checks, longer direct conversations, revised descriptions and simulated connector counts. See [validation and limitations](../docs/TOOL-VALIDATION.md). |
 | [Registered workflows](tool-workflows.json) | Reconstructed history, pre-tool text and approvals, dual-server tasks, CAD and copy checks, offline comparisons and edit retries. See [the decision and scoring rules](../docs/TOOL-WORKFLOWS.md). |

@@ -1,6 +1,6 @@
 # Source checks before project edits
 
-**Glimmer Workshop now returns editing guidance with the [project map](../outputs/Glimmer-Studio/workshop.py).** The new `before_edit` field explains that the map contains previews, shows the order of operations for a two-file edit, and tells the assistant to continue through long files as needed. An unchanged copy can still be staged directly. No other tool response changes. The 21 tools, saved instructions, model profile and approval controls are unchanged.
+**Glimmer Workshop now returns editing guidance with the [project map](../outputs/Glimmer-Studio/workshop.py).** The new `before_edit` field explains that the map contains previews, shows the order of operations for a two-file edit, and tells the assistant to continue through long files as needed. An unchanged copy can still be staged directly. The [subsequent scale tests](LARGE-PROJECTS.md) also led to counts and earlier summaries for project maps and revisions. The 21 tools, saved instructions, model profile and approval controls are unchanged.
 
 The updated helper supplies the hint whenever `project_map` runs, including on a read-only request. It only advises extra reads for edits. A running helper must load the new code before it can return the hint. See [operations](OPERATIONS.md) before changing an existing installation. No card replacement is necessary. This is guidance, with no write gate. A model can still skip reads or call a revision tool directly.
 

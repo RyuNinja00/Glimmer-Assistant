@@ -388,12 +388,15 @@ def project_map(folder:str,query:str='')->str:
         rows.append(dict(file=name,lines=len(lines),matches=len(hits),preview=(hits or ([] if query else [body[:115]]))[:(5 if len(files)<=12 else 1)]))
     project,_=identity(folder,'')
     hints=memory.context(sys.modules[__name__],project,query) if project else None
-    return js(dict(folder=folder,project_context=brief(folder),project_memory=hints,files=rows,images=list(assets),
-                   omitted=skipped[:12],omitted_count=len(skipped),
+    # Unsloth Studio can clip long tool results. Keep the summary and search hits visible.
+    if query:
+        rows.sort(key=lambda row: not row['matches'])
+    return js(dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
                    before_edit="Previews are incomplete. If editing, call read_file separately for each file "
                                "you plan to change, even if the preview shows the target. Follow next for "
                                "remaining lines. For two files, read both sources first, then call revise_project "
-                               "once with both exact replacements. Check the staged files. Skip this for an unchanged copy."))
+                               "once with both exact replacements. Check the staged files. Skip this for an unchanged copy.",
+                   omitted=skipped[:12],project_context=brief(folder),project_memory=hints,files=rows,images=list(assets)))
 
 @tool(write=True)
 def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
@@ -411,7 +414,10 @@ def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
         result[name]=result[name].replace(old,new)
     check(not edits or result!=files,'Edits canceled out')
     r=json.loads(stage(result,files,assets,project=project,source=folder,omitted=skipped))
-    r.update(changed=[n for n in files if files[n]!=result[n]],omitted=skipped[:12],omitted_count=len(skipped))
+    # The per-file hashes can exceed the client display budget on their own.
+    manifest=r.pop('files')
+    r.update(changed=[n for n in files if files[n]!=result[n]],omitted=skipped[:12],omitted_count=len(skipped),
+             file_count=len(files),image_count=len(assets),files=manifest)
     return js(r)
 
 @tool(write=True)
