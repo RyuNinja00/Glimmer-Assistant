@@ -1,6 +1,6 @@
 # Install Glimmer Workshop on Windows
 
-**New here?** Use the [Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0/Glimmer.exe). It includes setup and the daily launcher. You can ignore GitHub’s Code button, source ZIPs and developer commands.
+**New here?** Use the [Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0-self-signed/Glimmer.exe). It includes setup and the daily launcher. You can ignore GitHub’s Code button, source ZIPs and developer commands.
 
 **Already using Glimmer Workshop?** Start it from the original folder or shortcut. Keep one installation per Unsloth Studio account. Copying a new build over a working folder can break the connection. See [updates and recovery](OPERATIONS.md#safe-upgrades-and-rollback).
 
@@ -10,7 +10,7 @@ Install [Unsloth Desktop for Windows](https://unsloth.ai/download/windows). Open
 
 ## 2. Run the installer
 
-1. Open **[Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0/Glimmer.exe)** from Downloads. This unsigned community release may trigger a warning. If you’re unsure, cancel and check the [release and source](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0) with the person who shared it. Keep Windows protections on.
+1. Open **[Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0-self-signed/Glimmer.exe)** from Downloads. Windows may show an unknown publisher because this app is self-signed. The optional .cer file is for verification only. Leave it uninstalled. If you’re unsure, cancel and check the [release and source](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0-self-signed) with the person who shared it. Keep Windows protections on.
 2. Check the dropdown. For the **desktop RTX 5070 Ti** choose **IQ4_XS**. For a **12 GB card** start with **IQ3_XXS**. Both use automatic GPU placement. If you want to use your own model, load it in Unsloth Studio first. Glimmer keeps any model already running.
 3. Click **Set up Glimmer**. It can ask to install missing Node.js and Python 3.12 through Windows Package Manager. Windows may ask permission. Browser and CAD downloads and checks run automatically. For a new model, review the file name and download size before accepting.
 4. Wait for **Workshop is ready**. The first run can take several minutes plus download time. It checks the helper and all 21 tool names. Keep the window open.
@@ -33,11 +33,19 @@ Open the **Glimmer Workshop** desktop shortcut and click **Start Glimmer**. If y
 - **View results** opens saved work. **Open my files** opens the folder containing Inbox and Results. Put a trusted project copy in a named Inbox subfolder. [More examples](../outputs/Glimmer-Studio/Start%20here.md)
 - If setup stops, open **the same app** and retry. A partial download normally resumes. No need to uninstall or create another favorite.
 
+## Check the download
+
+Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glimmer Workshop (Self-Signed) → Details → View Certificate → Details**. Compare the thumbprint with the one you received independently from the sender. A matching thumbprint identifies the certificate. Windows still reports an untrusted root because the publisher issued this certificate. No change to Windows trust settings is needed to inspect it. If unsure, stop and ask the sender.
+
+[Release checksums and certificate](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0-self-signed) · [Microsoft’s explanation of SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+
+Already using the original unsigned 1.6 build? Keep using the shortcut you already have. The self-signed download has a different file hash. It leaves an existing installation alone.
+
 ## If setup stops
 
 | What happened | What to do |
 | --- | --- |
-| Windows blocks the app | Leave protection enabled. Cancel and ask the sender to review the [release](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0). |
+| Windows blocks the app | Leave protection enabled. Cancel and ask the sender to review the [release](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0-self-signed). |
 | Unsloth Studio is missing or still starting | Open Unsloth Desktop under the same Windows account. Wait for chat and try again. The default install location and local port 8888 are required. |
 | Node.js or Python is missing | If automatic setup failed, install only the missing [Node.js LTS with npm](https://nodejs.org/en/download) or [Python 3.12 for Windows x64 with pip](https://www.python.org/downloads/release/python-31210/) in the default location. Reopen Glimmer. |
 | Download stopped or model check failed | Check free space and internet access. Retry first. For a checksum error, use **Open folder → Models** and rename only the file named in the error before retrying. |
