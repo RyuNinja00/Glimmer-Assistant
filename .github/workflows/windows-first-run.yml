@@ -5,17 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  packages:
-    runs-on: windows-2025
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Check uncached browser and CAD packages
-        run: python -u tests/first_run_packages.py
   fresh:
-    if: false
     runs-on: windows-2025
     timeout-minutes: 40
     strategy:
@@ -24,6 +14,8 @@ jobs:
         include:
           - setup: chat
             quant: IQ4_XS
+          - setup: full
+            quant: IQ3_XXS
     env:
       QUANT: ${{ matrix.quant }}
       SETUP: ${{ matrix.setup }}
@@ -44,6 +36,9 @@ jobs:
         run: python -u tests/first_run.py ready
       - name: Exercise released app on CPU
         run: python -u tests/first_run.py install
+      - name: Diagnose incomplete installation
+        if: failure()
+        run: python -u tests/first_run.py diagnostics
       - name: Check desktop shortcut
         run: python -u tests/first_run.py again
       - name: Verify 21 tools and a real model measurement

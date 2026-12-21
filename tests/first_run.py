@@ -73,7 +73,7 @@ def wait_setup(proc,win):
             else: raise RuntimeError("Unexpected installer dialog")
         data=captions(win)
         if data!=last:
-            print("View",str(data)[:1100])
+            print("Progress",[line for line in data if line not in (last or [])])
             last=data
         if "Workshop is ready" in data:
             return
@@ -86,10 +86,10 @@ def initial():
     print("Clean application state. Free C GB", round(shutil.disk_usage(home).free/1e9,1))
     print("Preinstalled dependencies", "Node",Path("C:/Program Files/nodejs/node.exe").exists(),
           "Python",shutil.which("python"),"py",shutil.which("py"),"winget",shutil.which("winget"))
-    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/main/README.md",timeout=30).read().decode()
+    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/workshop-v1.6.1/README.md",timeout=30).read().decode()
     url=re.search(r"\[Download Glimmer for Windows\]\((https:[^)]+)\)",readme)[1]
     assert url.startswith(repo+"/releases/download/")
-    exe=fetch(url,"Glimmer.exe","ddc66dde91f75d674247221d81d5ba68fcea3a75caf93cb332bca454a9219bfa")
+    exe=fetch(url,"Glimmer.exe","b2f5dedf50ab0071febf57d9d16e1266b69c2ad860fd859c26e617418326a8a0")
     proc=subprocess.Popen([exe])
     win=wait_window(proc)
     print("First window",captions(win))
@@ -211,4 +211,15 @@ def again():
     print("PASS repeat startup from desktop shortcut")
 
 
-{"initial":initial,"prerequisite":prerequisite,"studio":start_studio,"ready":wait_ready,"install":install,"again":again}[phase]()
+def diagnostics():
+    print("Free GB",round(shutil.disk_usage(home).free/1e9,1))
+    print("Models",[(f.name, f.stat().st_size) for f in (app/"Models").glob("*")])
+    print("Checkpoints", {s:(app/s).is_file() for s in ("work/cad-env/Scripts/python.exe",
+        "work/tools/node_modules/playwright/cli.js","work/studio-install/server.json","work/studio-install/character.json")})
+    if (app/"work/install.py").exists() and not (app/"work/studio-install/server.json").exists():
+        subprocess.run([studio,"-I","-B","-u",app/"work/install.py","--dependencies-only"],
+                       timeout=300, stdin=subprocess.DEVNULL)
+
+
+{"initial":initial,"prerequisite":prerequisite,"studio":start_studio,"ready":wait_ready,"install":install,
+ "again":again,"diagnostics":diagnostics}[phase]()
