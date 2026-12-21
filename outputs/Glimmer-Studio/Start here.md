@@ -93,6 +93,8 @@ Native web fetch and code tools are enabled for this Workshop. Use code tools fo
 
 ## Learning across chats
 
+See the [memory guide](../../docs/LEARNING.md) for setup, project boundaries, the optional Pi advisor and the test results. Use an unused practice name for these examples.
+
 Use an exact project name. Try “Remember for TrayDemo that the lid gap is 0.62 mm per side. Use key lid_gap.” Later ask “What gap did I save for TrayDemo?” To revise it say “Remember 0.58 mm per side instead for TrayDemo, key lid_gap.” List saved keys or forget one by name. A verified write replaces the prior value under the same key.
 
 Project memory is plain local data in Memory beside Inbox. Keep it private. Only save non-sensitive preferences. Forget removes a live key. Chat history, earlier handoffs, test receipts and backups are separate. Deleting a key does not redact those. No model training, background transcript collection or cloud account is involved.
@@ -105,6 +107,6 @@ Resume and project mapping surface saved notes and up to two recent checked nume
 
 Use **Check Workshop.cmd** with Studio open to check the saved assistant, selected connector, registered tool names, helper identity, local dependencies and sample hashes. This check does not run a model task. **Disable Workshop.cmd** stops the helper and disconnects the tools. **Enable Workshop.cmd** reconnects and refreshes them. Leave Studio open and wait for active requests to finish first.
 
-On the original PC the Recovery controls switch between two saved builds. Private backups are outside this repository. For a fresh checkout see [setup and recovery](../../docs/SETUP.md).
+On the original PC, **Restore previous build.cmd** returns to the 20-tool build. **Return to unified Workshop.cmd** restores the 21-tool build with project memory. Both require Studio to be idle and the helper enabled. The private Memory folder stays on disk. Private backups are outside this repository. For a fresh checkout see [setup and recovery](../../docs/SETUP.md).
 
 [Review continuity checks](Continuity%20checks.md) · [Review the earlier merge tests and known limitations](Verification.md).

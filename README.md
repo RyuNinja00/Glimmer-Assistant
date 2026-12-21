@@ -4,6 +4,10 @@ Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A s
 
 **Start with the [handoff](HANDOFF.md)** to continue development. For a new workstation, read the [setup and recovery guide](docs/SETUP.md) before running the installation scripts. The [daily guide](outputs/Glimmer-Studio/Start%20here.md) covers prompts and usage after setup.
 
+**Current runtime** · [21-tool Workshop](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) · [Project memory](docs/LEARNING.md) · [What changed](docs/CAPABILITIES.md)
+
+Start **outputs/Glimmer-Studio/Start Glimmer.cmd** on the registered PC. Choose an unused practice project. In a fresh Studio chat, try “Remember for TrayDemo that the lid gap is 0.62 mm per side. Use key lid_gap.” In a second chat, ask “Resume TrayDemo. What gap did I save?” To remove the practice preference, ask “Forget lid_gap for TrayDemo.” Pi is optional. Saved preferences are local to this installation.
+
 ## What to use
 
 | Goal | Starting point |
@@ -39,8 +43,8 @@ Add `--browser` after installing the test browser as described in [setup](docs/S
 
 ## Repository boundaries
 
-Use the checksum check on an unmodified checkout. It covers the published files and compares the portable settings to the recorded profile. Changing the local search preference will change its checksum. Use **Check Workshop.cmd** for a running installation.
+After installing the browser and CAD dependencies, run `work/learning/check.py full` with Studio Python for the isolated memory tests. Use the checksum check on an unmodified checkout. It covers the published files and compares the portable settings to the recorded profile. Changing the local search preference will change its checksum. Use **Check Workshop.cmd** for a running installation.
 
-Keep the relative layout of `outputs` and `work`. The Workshop resolves its helper scripts, test browser, CAD interpreter and reference hashes through those paths. The public release contains a de-identified project history and selected reproducible evidence. Local chat history, personal projects, account credentials, machine-specific connector records, full runtime backups, downloaded dependencies and model weights stay outside Git.
+Keep the relative layout of `outputs` and `work`. The Workshop resolves its helper scripts, test browser, CAD interpreter and reference hashes through those paths. The public release contains a de-identified project history and selected reproducible evidence. Private project memory, local chat history, personal projects, account credentials, machine-specific connector records, full runtime backups, downloaded dependencies and model weights stay outside Git.
 
 Historical reports describe earlier tool counts and on-device paths. Use this README and the handoff for the current state. No model training, driver changes or overclocking are required.

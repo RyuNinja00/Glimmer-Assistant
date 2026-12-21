@@ -17,6 +17,7 @@ Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd**
 | Check Workshop.cmd | Checks the registered helper, tool names, card linkage, settings and dependencies. Read any prompt-difference notice. It does not run inference. |
 | Workshop settings.cmd | Shows the current filter and Studio switches. Enter keeps the current choice. Studio must be open for interactive changes. |
 | Add files.cmd | Copies up to 25 selected files into Inbox. For a whole project, put a trusted copy in a named Inbox subfolder. |
+| Pi project advice.cmd | Optional. Ask a single question about one named project using the same local model. See [Pi setup](LEARNING.md) for the separate dependency. |
 | Disable Workshop.cmd | Disconnects this connector and stops its verified helper. Use while Studio is idle. |
 | Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the 21 tools. |
 
@@ -46,7 +47,7 @@ These commands display status on a registered instance. To change settings use t
 2. Validate the candidate in another directory with [the offline tests](SETUP.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.
 3. For documentation-only changes, leave the active helper and card alone. For a runtime upgrade, use a matching migration or review a targeted file update. Disable the connector before manually replacing helper code. Preserve public templates separately from the live card. Merge prompt updates into the existing Studio favorite, keeping its connector ID and owner settings. A code update alone will not refresh the prompt. Enable the connector and run health, inventory and a new-chat acceptance check.
 4. On the original installation, **Recovery/Restore previous build.cmd** and **Recovery/Return to unified Workshop.cmd** switch between the prior 20-tool and current 21-tool builds. Run them with Studio idle and Workshop enabled. The adapter validates the saved build, prompt, starters and connector before switching. If a mismatch appears, keep the changed files and compare with your backup. Recheck profile, preferences and tool count after switching.
-5. A fresh clone lacks the private packs. `work/learning/deploy.py --check` only reports manifest presence. It does not validate the contents or install a release. The older browser migration targets a different pair of builds. Restore the matching code and state together on the original account, or register afresh on a separate new installation. Git cannot regenerate an original account's protected key or recover private projects.
+5. A fresh clone lacks the private packs. `work/learning/deploy.py --check` only reports manifest presence. It does not validate the contents or install a release. The current [learning adapter](../work/learning/deploy.py) checks the 20-to-21-tool upgrade. The earlier work/restore and work/browser adapters target different builds. Legacy CAD and research test scripts under work/restore still work independently of the migration. Restore the matching code and state together on the original account, or register afresh on a separate new installation. Git cannot regenerate an original account's protected key or recover private projects.
 
 ## Troubleshooting
 
@@ -58,6 +59,8 @@ These commands display status on a registered instance. To change settings use t
 | Missing or disabled tools | Check the saved assistant's MCP selection and disabled tools. Use Enable Workshop.cmd on the correct installation, then Check Workshop.cmd. |
 | Missing Chromium or CAD | Run the dependency checks in section 3 of setup under the same user. Check Node path, headless shell, CAD interpreter and the sample hashes. Restore changed originals from the matching revision. |
 | A page returns no evidence | Inspect the status and navigation trace. A search hit is a lead. A denied request, an interactive challenge and a local time limit require different remedies. Use a supplied redacted copy or an authorized integration when appropriate. |
+| Saved preference is missing or outdated | Check the project name, list keys and recall the exact key. Correct it under that same key. If project_memory is missing, check whether the 20-tool version is active. |
+| Pi is unavailable | Verify the optional package version, Node path and active Glimmer model. Studio memory works without Pi. |
 | Wrong resume result | Use the exact project name and inspect the matching Results folder, source hashes and receipts. A stale successful test cannot verify a later revision. |
 | Settings appear unchanged | Check the active favorite, the exact local script path and a fresh chat. Compare the live Studio switches to the Workshop search preference separately. |
 

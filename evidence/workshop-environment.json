@@ -1,6 +1,6 @@
 {
-  "scope": "Observed Windows workstation. Source release identifies the pre-learning documentation baseline. Workshop tool count updated after the local memory installation.",
-  "source_release": "5cb95e534bdb7245867da5f1d7cbaded9367c47a",
+  "scope": "Observed Windows workstation for the 21-tool project memory release. Versions describe the tested machine. No account IDs, private project records or credentials are included.",
+  "source_release": "4d803b803793b4a27d4fe4adcd419515ada1d84f",
   "platform": "Windows x64",
   "gpu": "RTX 4070 Ti",
   "reference_vram_mib": 12282,

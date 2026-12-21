@@ -30,6 +30,18 @@ Use fresh workspaces. Keep the same text prompts, response limit, Medium reasoni
 
 The DryBox extension compared diagnostics alone, a source outline, a reviewed project note, and both additions. The base and combined conditions each had four trials. Single additions had two each. Six independent extra checks covered sorted edits, duplicate timestamps, negative outside RH, five-column CSV with zero RH, reordered columns and 360 px layout. All 16 passed within budget on 1/4 baseline and 3/4 combined attempts. These extra checks are reported separately from the original ten. The note was fixed and the outline generated from source. Neither is evidence of autonomous learning.
 
+### Project memory and Pi
+
+Use the [learning guide](LEARNING.md) for commands, [comparison script](../work/learning/compare.py) for inputs and [archived observations](../evidence/learning.json) for results. The question here is whether saved project facts can be recovered after newer handoffs displace them.
+
+1. Construct four isolated projects. Correct the first project's saved value, then add three unrelated progress handoffs per project. Ask about a gap, a mobile viewport, a package quantity and a value missing from the selected project.
+2. Compare the two most recent handoffs alone with the same handoffs plus scoped memory. Run both inputs through the Studio API and the local Pi advisor. Reverse the four-condition order on alternating cases. Studio uses medium thinking at temperature 0.15. Pi uses thinking off and includes startup time. These settings make each within-client comparison more informative than a direct speed comparison between clients.
+3. Preserve the original answer. Score the requested number or UNKNOWN after the harness strips surrounding spaces, newlines, asterisks and periods. Separately credit “0.62 mm” for factual accuracy while recording the extra unit as a formatting failure. The unknown control only passes when the answer abstains. Include all four elapsed times for each condition in its median.
+4. Keep both complete rounds and the interrupted one. The archive has 16 initial, eight partial and 16 final observations. The middle run stopped when an assertion searched a filename as well as the handoff text. The final runner checks the content and normalizes file labels. Do not pool incomplete and complete rounds. The same cases were reused after changes.
+5. Check actual tool routing separately through [seven fresh requests](../work/learning/trials.py). Review the tool names, arguments, saved state and returned answer. Confirm the corrected value survives a fresh chat and does not appear in the other project or after the live key is forgotten. Inspect every printed verification result. The process exit code alone is insufficient.
+
+Use unused project names, changed values, delayed restarts and similar project names for the next evaluation. No real user records are needed. The historical reach of a retrieval test depends on which evidence the control received.
+
 ## Reproduction commands
 
 Start with the [offline checks](SETUP.md). Only the following optional experiments change the active model or create agent workspaces. Run from the root with Studio open, no competing work, a private rollback plan and a verified 49,152 Auto Glimmer session. Do not proceed on a failed assertion. The research scripts expect the historical configuration and use internal Studio APIs. Use new output names. Do not overwrite previous evidence.

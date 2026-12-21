@@ -6,9 +6,9 @@ The owner requested permanent change rules, removal of unintended restrictions, 
 
 ## Project memory update
 
-The owner requested investigation and improvements to learning using Pi or other add-ons. The [learning report](LEARNING.md) describes the new project_memory tool, automatic recall, privacy, evidence, remaining limits and rollback. This brings the current total to 21 tools. The original 20-tool release is documented below.
+The owner requested investigation and improvements to learning using Pi or other add-ons. The [learning report](LEARNING.md) describes the new project_memory tool, automatic recall, privacy, evidence, remaining limits and rollback. This brings the current total to 21 tools. The current [release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) passed the 20 → 21 → 20 → 21 tool migration with all 102 previous Inbox and Results files unchanged. The [seven fresh-chat checks](../evidence/learning.json) covered saving, correcting, recalling, resuming, isolating and forgetting a preference, followed by a lookup after deletion. The original release figures below remain historical.
 
-## Changes and reasons
+## Earlier 20-tool release
 
 | Area | Earlier behavior | Current behavior and checks |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ The owner requested investigation and improvements to learning using Pi or other
 | Projects | 40 text files and under 450,000 characters. Common manifests could be dropped. | Up to 120 supported text files under 1,200,000 characters, plus 32 images totaling up to 8 MB. package.json, requirements.txt and setup.py can travel as data. No automatic installation or execution of project hooks. A test verified a 50-file project including these manifests. A review found the old 72-entry resume check. The corrected reader verifies all 152 entries and detects one changed image. Originals stay untouched. |
 | Public source | Two historical command paths exited unconditionally and the public admin helper omitted local operations. | Continuity verification has a portable suite when private history is unavailable. The historical browser adapter checks for its matching snapshots. Both migration adapters support --check. The admin script includes first, batch, verify, rollback-test, process and url. Setup stays explicit and first runs separately. The test allowlists apply only to their test cases. |
 
-## Evidence and failures
+## Evidence from the 20-tool release
 
 [Measured Studio results](../evidence/workshop-capabilities.json) include unsuccessful retrievals. The installed Windows system ran single functional checks through the Studio streaming endpoint with the saved prompt, selected native tools and the registered Workshop connector. Elapsed times include the model. These trials do not establish repeatability, throughput or superiority over another model.
 
@@ -29,9 +29,9 @@ The owner requested investigation and improvements to learning using Pi or other
 - Amazon product B07DC3XFYW showed a Continue shopping prompt. The caliper search found one indexed ASIN B0CQ1SZ14Z and the product read also required review. There was no verified price, stock or seller. No pre-existing Amazon MCP server was located or integrated. The shopping and browser tools use the Workshop connector.
 - The model used inspect_cad and tray_report to report lid height 5.2 mm, assembly height 25 mm and clearance 0.35 mm per side. A separate two-hole plate test generated STEP and STL, re-opened both at 60 × 40 × 4 mm and checked volume, a valid single solid and a watertight single mesh. Physical fit was not evaluated.
 - The public copy passed the core, Chromium, synthetic access, preference and document checks using installed dependencies. The previous tests that required local Amazon refusal were replaced with explicit allow and deny policies. Closed and open dialogs are tested separately. An initially mis-escaped policy fixture was corrected and the suite rerun.
-- The final local build switched to the previous build and back. Each had 20 tools and eight starters. The final health check found one assistant and one connector. All 99 prior Inbox and Results files were preserved. The 49,152-token model, q8_0 cache, 53 GPU layers, one slot and Auto speculation settings were unchanged. No new 64K, tuning, driver or hardware test is claimed.
+- The earlier local build switched to the previous build and back. Each had 20 tools and eight starters. The final health check found one assistant and one connector. All 99 prior Inbox and Results files were preserved. The 49,152-token model, q8_0 cache, 53 GPU layers, one slot and Auto speculation settings were unchanged. No new 64K, tuning, driver or hardware test is claimed.
 
-## Reproduce and recover
+## Reproduce and recover the current Workshop
 
 Follow [Windows setup](SETUP.md). With the Studio Python interpreter and the documented dependencies installed, run these from the repository root.
 
@@ -39,7 +39,8 @@ Follow [Windows setup](SETUP.md). With the Studio Python interpreter and the doc
 & $studioPython -I -B tests/check.py --browser
 & $studioPython -I -B work/continuity/probe.py
 & $studioPython -I -B work/restore/roundtrip.py
-& $studioPython -I -B work/restore/deploy.py --check
+& $studioPython -I -B work/learning/check.py full
+& $studioPython -I -B work/learning/deploy.py --check
 ~~~
 
 Only after local registration, the following optional trials use model time, contact public websites and can save new reports. Use a distinct group name for each run. Review the tool events and evidence as well as the answer. The trial runner reports transport failures separately from task outcomes.

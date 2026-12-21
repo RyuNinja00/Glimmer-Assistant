@@ -71,9 +71,13 @@ $cadPython = Join-Path (Get-Location).Path 'work\cad-env\Scripts\python.exe'
 & $cadPython -I -B outputs/Glimmer-Lab/cad.py inspect outputs/Bracket/part.stl
 & $studioPython -I -B work/continuity/probe.py full
 & $studioPython -I -B work/restore/roundtrip.py
+& $studioPython -I -B work/learning/check.py full
+& $studioPython -I -B work/learning/deploy.py --check
 ~~~
 
 Expect successful Chromium viewport and dynamic reply tests, a document and CAD continuity pass, a measured lid height of 5.2 mm and a newly generated 60 × 40 × 4 mm plate in STEP and STL. Exports can vary in bytes across CAD versions. Validate the geometry before accepting any changed reference hashes.
+
+The learning check runs against temporary records. It should report successful recall, isolation, browser checks and CAD invalidation. The last command reports whether private migration manifests exist. **Private packs present False** is expected for a public clone. Do not use a migration script to register a new assistant.
 
 ## 4. Register once on a fresh instance
 
@@ -109,6 +113,7 @@ Open **More → Assistants → Glimmer Workshop** and start a new chat. Test the
 
 | Prompt | Acceptance check |
 | --- | --- |
+| “Remember for TrayDemo that the lid gap is 0.62 mm per side. Use key lid_gap.” | Use an unused practice project. Check the verified save, then ask for the value in a fresh chat. Forget the practice key and confirm it is absent. This creates local data. |
 | “Measure the original tray lid in Z and compare it to the saved assembly height and side clearance.” | inspect_cad and the saved design report support 5.2 mm, 25 mm and 0.35 mm per side. |
 | “Map Inbox/RateDemo and stage a copy without edits. Test the page and give me the verified path.” | First copy the [fixture](../fixtures/RateDemo) into the Inbox as a folder. Inspect the new Results folder and the 360, 390 and 1280 pixel viewport results. |
 | “Resume RateDemo and tell me which copy passed.” | In a fresh chat the returned folder and test evidence match the prior result. |

@@ -2,7 +2,11 @@
 
 Use **Glimmer Workshop** in Studio for everyday work. The project_memory tool is available through its existing connector. It remembers project preferences when asked and retrieves relevant history as work continues. Model weights and the 49,152-token inference profile are unchanged. There is no training service, unattended prompt rewrite or background chat import.
 
+[Runtime release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) · [Development handoff](../HANDOFF.md) · [Evaluation method](METHODOLOGY.md) · [Recovery](OPERATIONS.md)
+
 ## Try it
+
+Choose an unused practice project. Replace TrayDemo in every step if that name already holds real preferences.
 
 1. “Remember for TrayDemo that the lid gap is 0.62 mm per side. Use key lid_gap.”
 2. “Correction for TrayDemo. Remember 0.58 mm per side instead under lid_gap.”
@@ -10,6 +14,15 @@ Use **Glimmer Workshop** in Studio for everyday work. The project_memory tool is
 4. “List my saved keys for TrayDemo.” Then “Forget lid_gap for TrayDemo.”
 
 A verified correction replaces the value for that key. Name the project consistently. Keys and project names are case-insensitive. Use separate names for unrelated projects. Keys support up to 60 simple characters. A preference is one non-sensitive line of up to 420 characters. Prefer short facts with explicit units. Save work history separately with save_handoff. The current request takes precedence.
+
+### Choose the right place for context
+
+| What to carry forward | Where it goes | How to change it |
+| --- | --- | --- |
+| A preference or correction | project_memory for one named project | Reuse the same key, list it or forget it. Ask for the exact key after a correction. |
+| Stable conventions for an Inbox project | [Project notes](../outputs/Glimmer-Studio/Project%20notes%20template.md) copied to WORKSHOP.md | Edit your working copy of the notes. |
+| Decisions, blockers and next steps | A dated save_handoff entry in Results | Save a newer handoff. Keep the earlier record as history. |
+| Geometry and browser evidence | Results files and verification reports | Run checks on the new copy. Historical evidence remains specific to the earlier files. |
 
 ### What is automatic
 
@@ -51,7 +64,7 @@ Studio added “mm” once when the requested format was a bare number. The init
 
 **Recommendation.** Keep Studio as the everyday path. Both memory variants recovered all three facts in the final round. Pi added startup time and a second way to ask the same model. There is no demonstrated improvement to the underlying model from Pi itself.
 
-Seven separate fresh Studio API requests with the installed system prompt and registered tool inventory passed save, correction, recall, resume, project isolation, forget and post-forget lookup. The first harness invocation needed the local legacy admin argument. The completed run used the memory argument below. Its temporary practice record was removed from active memory. The real Pi launcher returned UNKNOWN on an empty practice project. No personal project data was used for these comparisons.
+Seven separate fresh Studio API requests with the installed system prompt and registered tool inventory passed save, correction, recall, resume, project isolation, forget and post-forget lookup. The original workstation needed the memory argument because of its older admin script. The published test command includes that argument. Its temporary practice record was removed from active memory. The real Pi launcher returned UNKNOWN on an empty practice project. No personal project data was used for these comparisons.
 
 ## Reproduce and recover
 
@@ -63,5 +76,7 @@ Run from the repository root with the Studio interpreter defined in [setup](SETU
 & $studioPython -I -B work/learning/compare.py -review01
 & $studioPython -I -B work/learning/trials.py memory
 ~~~
+
+The [comparison](../work/learning/compare.py) saves its local results under work/learning/comparison followed by the supplied suffix and .json. The [fresh-chat runner](../work/learning/trials.py) uses a randomized practice project and moves its test record into work/learning/trials when finished. Keep those raw logs private. Confirm every printed verification is true and inspect the answers before scoring a new run.
 
 During the upgrade the installed helper switched from 20 to 21 tools, back to 20, then to 21. All 102 prior Inbox and Results files matched their saved hashes. The registered assistant, connector identity, eight starters and resident profile stayed in place. The [Recovery launchers](OPERATIONS.md) on the original PC switch builds. Restoring the prior version removes the learning integration from the active helper and leaves the private Memory directory in place. A clone lacks those local packs. No fresh-machine Pi installation, long-term durability study, autonomous training, cross-project transfer or broad agent comparison was performed.

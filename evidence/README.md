@@ -17,6 +17,19 @@ The numbers in this repository are observations from one Windows workstation. Pr
 | [Continuity](continuity-runs.json) · [research](research-runs.json) · [browser](browser-runs.json) | Selected prompt, routing and timing records. Network-dependent results can change. |
 | [Studio history](../outputs/Glimmer-Studio) | Validation, Workshop 2, merge verification, continuity and research reports. The counts describe different releases. |
 
+## Reading the project memory results
+
+The [runtime snapshot](workshop-environment.json) describes the [21-tool release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f). The [learning archive](learning.json) contains 40 synthetic comparison observations and seven separate live requests. The [methodology](../docs/METHODOLOGY.md) explains the missing-value control, failure handling and different reasoning settings.
+
+| Record | How to interpret it |
+| --- | --- |
+| rounds.initial | First complete comparison. Both memory paths missed the pack count. |
+| rounds.partial | Eight observations before a filename assertion stopped the run. Excluded from the final medians. |
+| rounds.final | Four observations per condition. Compare passed for formatting, fact_match for factual accuracy and seconds for elapsed time. |
+| fresh_chats | Actual Studio tool selections, timings and outcomes for saving, correcting, recalling, resuming, isolation, deletion and checking after deletion. |
+
+The 99-file preservation check belongs to the previous browser release. The project memory upgrade verified 102 pre-existing Inbox and Results files and the 20 → 21 → 20 → 21 recovery sequence. The [handoff](../HANDOFF.md) documents the remaining integration tests.
+
 ## Publication checks
 
 The publication copy was checked with the existing local Windows environment. The core suite validated CAD hashes, the selected paired score, 64K median, telemetry readability, arithmetic, isolated staging and project resolution. The Chromium suite ran at three widths, rejected stale evidence and exercised a saved discussion with nested replies and paging. The research tests included private-network rejection, robots checks, mocked age prompts, offline unit costs and PDF text. The document probe exercised generated PDF, DOCX and XLSX files, invalid copies and project continuity.
