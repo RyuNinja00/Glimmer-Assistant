@@ -8,7 +8,7 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 For Windows x64. You’ll need internet for setup. Aim for 30 GB of free space on the Windows drive for Glimmer, Unsloth Desktop and one model. The download is **self-signed**. Windows may still show an unknown publisher. You only need the executable. Leave the certificate file uninstalled. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
 
-1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)**. Click **Download for Windows**, open the installer and launch the app. Choose **Chat only** for a smaller install, keep the default folder and click **Get Started**. Leave the Unsloth Studio chat screen open. Glimmer can download the model for you.
+1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)**. Click **Download for Windows**, open the installer and launch the app. Choose **Chat only** for a smaller install, keep the default folder and click **Get Started**. If **Welcome to Unsloth** appears, click **Skip setup**. Leave Unsloth Studio open. Glimmer can download the model for you.
 2. **Open Glimmer.exe** and check the model choice. On a desktop RTX 5070 Ti, choose **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
 3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop**, start a new chat and paste it. Look for the measurement tool and **5.2 mm**.
 

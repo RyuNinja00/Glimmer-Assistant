@@ -7,7 +7,7 @@
 1. Open [Unsloth Desktop for Windows](https://unsloth.ai/download/windows) and click **Download for Windows**. Ignore the PowerShell section. If Unsloth Desktop is already installed, open it and continue at step 3.
 2. Open **Unsloth-Desktop-Windows.exe** from Downloads and follow its prompts. Launch **Unsloth Desktop** when it finishes.
 3. If chat is already open, skip to the next section. Otherwise, keep the default install location. For a smaller installation, check **Chat only**. Leave it unchecked if you want training tools. Both choices work with Glimmer. Click **Get Started** to begin the second installation step.
-4. Wait for the Unsloth Studio chat screen and leave it open. You can skip choosing a model there if you want Glimmer to download one.
+4. If **Welcome to Unsloth** appears, click **Skip setup** at the bottom. This skips personalization. Glimmer can download the model for you. Leave Unsloth Studio open on the chat screen.
 
 [Unsloth’s illustrated Windows guide](https://unsloth.ai/docs/get-started/install/windows-installation)
 
@@ -52,7 +52,7 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glim
 | Node.js or Python is missing | If automatic setup failed, install only the missing [Node.js LTS with npm](https://nodejs.org/en/download) or [Python 3.12 for Windows x64 with pip](https://www.python.org/downloads/release/python-31210/) in the default location. Reopen Glimmer. |
 | Download stopped or model check failed | Check free space and internet access. Retry first. For a checksum error, use **Open folder → Models** and rename only the file named in the error before retrying. |
 | Model won’t load or chat is very slow | Close GPU-heavy apps. If a model is loaded, unload it in Unsloth Studio. Choose IQ3_XXS and retry. A second model uses additional disk space. |
-| No favorite or no tool call | Reopen the assistant list. Choose Glimmer Workshop, start a new chat and retry the sample. A model must support tools. |
+| No favorite or no tool call | Close the welcome screen and reopen **More → Assistants**. Choose Glimmer Workshop, start a new chat and retry the sample. A model must support tools. |
 | Existing installation, disabled helper, busy port, incompatible files or CAD errors | Keep your current folder. See [recovery](OPERATIONS.md#troubleshooting). Avoid deleting records or starting a second copy. |
 
 ## Stop or remove Glimmer

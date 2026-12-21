@@ -2,7 +2,17 @@
 
 **For installation, use the [quick start](../README.md#start-here).** This report records which steps ran on clean Windows machines, where the previous build stopped and what still needs testing.
 
-## What a new user can do
+## Current download
+
+The [1.6.2 installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.2) packages the simplified first-run guide. The [change from 1.6.1](https://github.com/RyuNinja00/Glimmer-Assistant/compare/workshop-v1.6.1...workshop-v1.6.2) covers documentation, the release manifest and the Windows assembly version. Installer logic, dependencies, models and assistant settings stayed the same. An anonymous download matched the local signed executable and public certificate. All 278 embedded files matched the tagged tree.
+
+Windows reported an untrusted root for the self-signed publisher. The SHA-256 content check, signature, DigiCert timestamp countersignature and altered-byte control passed. The certificate remained outside trusted roots and publishers. No trust settings were changed.
+
+### Repeat the desktop check
+
+Maintainers can run [Windows first run (manual)](../.github/workflows/windows-first-run.yml) from the Actions tab on main. It uses the [pinned test driver](https://github.com/RyuNinja00/Glimmer-Assistant/tree/b27cd153ecfe9baf7fe2952073c79f7e269b2014/tests) on a disposable Windows machine. It covers the public 1.6.2 download, Chat only, IQ3_XXS, the desktop shortcut, the live local CAD tool and finding the assistant. A separate test covers model-generated replies. The workflow has read-only repository access and no push trigger. The launcher and guide require no GitHub account.
+
+## 1.6.1 installation trials
 
 The [self-signed 1.6.1 release](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.1) completed installation and a second launch on two disposable Windows Server 2025 x64 machines. The testers used graphical controls for setup, model selection, consent and restart. A friend following the guide can leave the terminal closed.
 
@@ -24,10 +34,13 @@ Times include test preparation and internet downloads. A home connection may tak
 
 - Both model tests started with no Glimmer or Unsloth Studio data. The hosted machines already had development tools. A [separate run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50881127050) exercised missing Python. A Microsoft Store agreement prevented the test driver from removing Node.js in that run.
 - In the [corrected prerequisite test](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50882637700), the test driver selected the WinGet source to remove Node.js on a disposable machine and hid the hosted Python launchers from the app. Clicking **Yes** installed Node.js LTS and Python 3.12 through Windows Package Manager. Browser, memory and CAD checks passed. Clicking **No** at the model download prompt left no Workshop assistant record.
+- A [combined trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50886096187) accepted both prerequisites and the IQ3_XXS download. The launcher reached ready and the registration check passed. The CI driver's Python command resolved to a Windows Store alias on its next step. The follow-up test records the driver’s executable path before setup. Glimmer already uses a separate, explicit interpreter path.
 
 ## First conversation
 
 The [test driver](https://github.com/RyuNinja00/Glimmer-Assistant/blob/4b6dae3/tests/first_chat.py) used the installed favorite and the local Unsloth Studio streaming API to ask the same question as the button. It checked for one favorite and one connector, allowed only the expected tray lid inspection when prompted and required both an actual tool result and a reply containing 5.2. The launcher check alone establishes tool discovery.
+
+**IQ3_XXS passed.** The [full installation](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50880874030/job/157051861544) reported 16,384 tokens and q8_0 cache. It dispatched the inspection and included 5.2 in the final reply in 1,553 seconds on CPU. The UI clipboard check and the streamed answer are separate tests. The driver did not paste and send a message in the desktop composer.
 
 A separate comparison on the existing Windows 11 RTX 4070 Ti used the published instructions and sample question. The live tool returned 5.2 and the answer included 5.2 in about 14 seconds. That machine has a tuned 49,152-token IQ3_XXS profile and a different model file size from the current download. Keep its results separate from the new profiles.
 
@@ -42,11 +55,12 @@ A separate comparison on the existing Windows 11 RTX 4070 Ti used the published 
 - The signed-out browser check followed the original GitHub download and the [Unsloth website](https://unsloth.ai/download/windows). The website displayed **Download for Windows**. An automated HTTP request received 403. The test used the installer URL from the website. The [Windows driver](https://github.com/RyuNinja00/Glimmer-Assistant/blob/4b6dae3/tests/first_run.py) read the Glimmer link from the 1.6.1 tag README and verified both downloads.
 - Test infrastructure launched the official Unsloth Desktop 0.1.940-beta installer silently and automated the desktop controls. Commands in the test logs belong to the driver. The first vendor installer dialogs, browser download warnings, Windows SmartScreen, elevation and a standard non-admin Windows 11 account still need manual testing. The self-signed certificate does not establish a trusted Windows publisher.
 - Reopening the shortcut kept Unsloth Studio running. A full reboot, cold launch of both apps, real desktop GPU detection, 5070 Ti memory fit, every individual tool, interrupted live downloads, mixed existing installations, removal and a live rollback remain unverified on the disposable machines. See [GPU guidance](NVIDIA.md) and [the verification and recovery record](CAPABILITIES.md#windows-first-run).
-- Local checks covered the packaged app, installer regressions and simulated registration. The existing workstation’s files, private registration, 21-tool inventory and model profile were checked separately. No replacement of the existing installation was needed.
-- The 1.6.2 build updates the embedded guides and version. The installation code is unchanged from the 1.6.1 trials. The test-only branch is separate and uses disposable hosted runners. Its automation and environment preparation are excluded from the installer. No private chats, keys, registration records or model weights are distributed.
+- Local checks covered the packaged app, isolated Chromium, CAD, project memory, installer regressions and simulated registration. The existing workstation’s files, private registration, 21-tool inventory and model profile were checked separately. No replacement of the existing installation was needed.
+- The 1.6.2 build updates the embedded guides and version. The installation code is unchanged from the 1.6.1 trials. The manual workflow and subsequent guide changes are separate from the embedded release. The test-only branch is separate and uses disposable hosted runners. Its automation and environment preparation are excluded from the installer. No private chats, keys, registration records or model weights are distributed.
 
 | Download | SHA-256 |
 | --- | --- |
+| Glimmer.exe 1.6.2 | `5767eda55be9aa6ac96fd6535d5079f2e9d204ecb0550bcbe230ee42c5d400c7` |
 | Glimmer.exe 1.6.1 | `b2f5dedf50ab0071febf57d9d16e1266b69c2ad860fd859c26e617418326a8a0` |
 | Glimmer-Workshop.cer, optional public certificate | `f70155223a85ff276085621e05da6a12e552c120269963f7c3751e1e776d4cf7` |
 | [Unsloth Desktop universal installer](https://github.com/unslothai/unsloth/releases/download/v0.1.940-beta/Unsloth-Desktop-Windows.exe) | `c2391f60ad5ab3065555c5e554cfdcd7b7b9798c8c62e6c10b59a6f6eb07daaf` |
