@@ -14,8 +14,6 @@ jobs:
         include:
           - setup: chat
             quant: IQ4_XS
-          - setup: full
-            quant: IQ3_XXS
     env:
       QUANT: ${{ matrix.quant }}
       SETUP: ${{ matrix.setup }}

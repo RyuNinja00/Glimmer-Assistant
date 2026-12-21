@@ -133,15 +133,21 @@ def start_studio():
                     matching=choices
                 assert len(matching)==1
                 expected=int(os.environ["SETUP"]=="chat")
-                if matching[0].get_toggle_state()!=expected:
-                    matching[0].toggle()
-                    time.sleep(1)
-                assert matching[0].get_toggle_state()==expected
+                choice=matching[0]
+                if choice.get_toggle_state()!=expected:
+                    w.set_focus()
+                    choice.click_input()
+                    time.sleep(2)
+                    check=w.descendants(control_type="CheckBox")
+                    assert len(check)==1
+                    choice=check[0]
+                    print("Selected",choice.window_text(),choice.get_toggle_state())
+                assert choice.get_toggle_state()==expected
             elif os.environ["SETUP"]=="chat":
                 print("Controls",[(b.element_info.control_type,b.window_text()[:50]) for b in w.descendants() if b.window_text()][:30])
                 raise RuntimeError("Chat only choice not found")
             print("Get Started",os.environ["SETUP"])
-            buttons[0].invoke()
+            buttons[0].click_input()
             time.sleep(3)
             return
         time.sleep(1)
