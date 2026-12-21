@@ -60,7 +60,7 @@ def ready():
     except OSError:
         return False
 
-def wait_setup(proc,win):
+def wait_setup(proc,win,first=False):
     last=None
     consented=False
     for i in range(1200):
@@ -76,7 +76,7 @@ def wait_setup(proc,win):
                 print("PASS accepted missing software, passed dependencies, declined optional model")
                 return
             if "using Windows Package Manager?" in msg or "Download Muse-Glimmer" in msg:
-                if os.environ["QUANT"]=="prerequisites":
+                if "using Windows Package Manager?" in msg and os.environ["QUANT"] in ("prerequisites","new-pc"):
                     assert "Node.js LTS" in msg and "Python 3.12" in msg
                 consented |= "using Windows Package Manager?" in msg
                 button(modal,"Yes")
@@ -86,6 +86,7 @@ def wait_setup(proc,win):
             print("Progress",[line for line in data if line not in (last or [])])
             last=data
         if "Workshop is ready" in data:
+            if first and os.environ["QUANT"]=="new-pc": assert consented
             return
         if i%60==0: print("Free GB",round(shutil.disk_usage(home).free/1e9,1))
         time.sleep(1)
@@ -188,7 +189,7 @@ def install():
     exe=scratch/"Glimmer.exe"
     assert not app.exists() and ready()
     env=os.environ.copy()
-    if env["QUANT"]=="prerequisites":
+    if env["QUANT"] in ("prerequisites", "new-pc"):
         # GitHub's throwaway image bundles Node and Python. Use the Windows package
         # manager only in this disposable image. Keep the CI interpreter out of the app's PATH.
         assert os.environ.get("RUNNER_ENVIRONMENT")=="github-hosted" and os.environ.get("GITHUB_ACTIONS")=="true"
@@ -214,7 +215,7 @@ def install():
     combo=next(c for c in win.children() if c.friendly_class_name()=="ComboBox")
     combo.select(0 if os.environ.get("QUANT")=="IQ4_XS" else 1)
     button(win,"Try again" if "Try again" in captions(win) else "Set up Glimmer")
-    wait_setup(proc,win)
+    wait_setup(proc,win,first=True)
     if env["QUANT"]=="prerequisites":return
     print("PASS ready")
     assert (app/"work/studio-install/character.json").exists()

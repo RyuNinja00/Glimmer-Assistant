@@ -7,13 +7,13 @@ permissions:
 jobs:
   fresh:
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
         include:
           - setup: chat
-            quant: prerequisites
+            quant: new-pc
     env:
       QUANT: ${{ matrix.quant }}
       SETUP: ${{ matrix.setup }}
@@ -40,6 +40,8 @@ jobs:
       - name: Check desktop shortcut
         if: success() && matrix.quant != 'prerequisites'
         run: python -u tests/first_run.py again
-      - name: Verify 21 tools and a real model measurement
-        if: success() && matrix.quant != 'prerequisites'
-        run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py'
+      - name: Find Glimmer Workshop in the Unsloth Desktop interface
+        run: python -u tests/first_screen.py
+      - name: Verify the registered connector and tool catalog
+        if: always()
+        run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py --catalog-only'

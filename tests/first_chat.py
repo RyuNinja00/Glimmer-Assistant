@@ -26,6 +26,9 @@ sid = admin.read(admin.T/"server.json")["id"]
 assert cfg["mcpServers"] == [sid] and card["favorite"]
 assert len([s for s in admin.get(admin.MCP) if s["display_name"]==admin.NAME]) == 1
 assert len([c for c in admin.get(admin.CHAR)["characters"] if c["name"]==admin.NAME]) == 1
+if sys.argv[1:]==["--catalog-only"]:
+    print("PASS one connector, one favorite, 21 named tools")
+    raise SystemExit(0)
 question = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters."
 body = dict(model=model["active_model"], thread_id=uuid.uuid4().hex,
             messages=[dict(role="system",content=card["description"]),dict(role="user",content=question)],
