@@ -15,6 +15,10 @@ Read the [owner's development rules](AGENTS.md) before editing. Obtain approval 
 
 ## Guided Windows installation
 
+**Current release** · [1.6.3 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/workshop-v1.6.3) at `f3f0a58`. The [two fresh Windows installations](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50893592999) verified shortcuts, favorite selection, a 21-tool inventory and a direct 5.2 mm tool result. See the [test report](docs/WINDOWS-TEST.md) for the full record, earlier failures, sign-off limits and rollback links. The desktop check stopped at Start new chat. The earlier IQ3_XXS API conversation passed, while IQ4_XS timed out once and lost the local stream on retry. Verify the latter on physical hardware. The online guide recommends IQ3_XXS for a first try. The 5070 Ti suggestion in the app is unchanged.
+
+The Windows workflow is manual only. Automatic runs on pushes to the test branch produced failure emails. The push trigger has been removed. Main pins the tested drivers from that branch. The signed app embeds the tag’s files. Subsequent guide, evidence, workflow and checksum edits on main do not change the executable.
+
 The 1.6.1 release runs npm from the directory containing the browser package manifest. The [clean Windows test](docs/WINDOWS-TEST.md) reproduced the earlier failure with both Unsloth Desktop installation choices. The 1.6.1 installer and public certificate are [test assets](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.1) from `ac61b08`. Later documentation and evidence are separate. Keep the tested live registration in its original folder.
 
 The public 1.6.1 executable completed setup, installed the selected model and reopened from the desktop shortcut on separate Windows Server 2025 runners with Chat only and full Unsloth Desktop. A separate test exercised the missing Node.js and Python prompt. Read the [results and limitations](docs/WINDOWS-TEST.md) before reporting chat or GPU support. CI scripts on the linked test branch target disposable GitHub machines and stay outside the Windows release.

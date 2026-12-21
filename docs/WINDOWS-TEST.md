@@ -4,6 +4,23 @@
 
 ## Current download
 
+**[Both 1.6.3 installation tests passed](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50893592999)** on separate disposable Windows Server 2025 x64 machines with no Glimmer or Unsloth Studio installation. Each used the signed download linked from the tag README. The anonymous download matched the local signed build. The certificate, signature, timestamp countersignature, original image digest and tamper control passed. The 279 embedded files matched the release tree.
+
+| 1.6.3 check | [Chat only with IQ4_XS](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50893592999/job/157095808368) | [Full with IQ3_XXS](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50893592999/job/157095808785) |
+| --- | --- | --- |
+| Missing Unsloth Desktop detected before extraction | Passed | Passed |
+| Node.js and Python 3.12 | Installed both after consent | Already available |
+| Download, verify and load model | Passed | Passed |
+| One favorite, one connector, all 21 tools listed | Passed | Passed |
+| Copy first question and reopen from desktop shortcut | Passed | Passed |
+| Additional visible console windows sampled during setup and restart | 0 | 0 |
+| Direct tool call through the installed local MCP helper | Lid height 5.2 mm | Lid height 5.2 mm |
+| Skip setup → More → Assistants → Glimmer Workshop | Start new chat visible | Start new chat visible |
+
+The script selected the existing favorite and stopped at **Start new chat**. It did not send a message through the desktop composer. The [separate conversation tests](#first-conversation) used the same model files and prompts on earlier builds. IQ3_XXS completed the sample. IQ4_XS did not. The launcher still suggests IQ4_XS for a desktop 5070 Ti. The current online guide recommends IQ3_XXS for a first trial. This is a documentation change only.
+
+The test driver used Python 3.13 so installing Python 3.12 could not replace its interpreter. For the missing-software case it removed Node.js on the disposable machine and hid the development Python commands from the app. No user terminal input was required. One-second window samples cannot exclude a brief flash. The runner automated the vendor installer, so the standard Windows permission dialogs and SmartScreen remain unverified.
+
 The [1.6.3 installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) adds a welcome-screen hint and [bounded discovery retries](CAPABILITIES.md#windows-first-run). The [first manual 1.6.2 trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50889967813/attempts/1) stopped during a confirmation check before the connector record was written. The diagnostic could not isolate the exact assertion. No security checks were relaxed.
 
 ## 1.6.2 verification
@@ -14,12 +31,12 @@ Windows reported an untrusted root for the self-signed publisher. The SHA-256 co
 
 The [two-profile test](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50887939031) had two failed jobs. Both installers reached ready, registered one favorite and one connector, exposed 21 tools and returned 5.2 mm from a direct MCP inspection. No additional console windows were seen in once-per-second samples during setup. Brief flashes between samples are possible.
 
-- With IQ3_XXS, the shortcut passed. A welcome dialog blocked the test driver’s attempt to open More. The public guide now includes **Skip setup**.
+- With IQ3_XXS, the shortcut passed. A welcome dialog blocked the test driver’s attempt to open More. The public guide now includes **Skip setup**. A [new attempt](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50889967813/attempts/2) passed setup, shortcut and direct inspection, then clicked Skip setup. It stopped because Windows combined the Assistants item and New assistant shortcut into one accessible name. The 1.6.3 driver selects the existing menu row.
 - With IQ4_XS, both missing packages installed. The original hosted Python path became unavailable, so the driver could not test that shortcut. Pinning the path alone did not fix the driver. This test deliberately hid an existing development interpreter, which differs from a PC without Python. The installed Unsloth Studio interpreter still worked.
 
-### Repeat the desktop check
+## Repeat the desktop check
 
-Maintainers can run [Windows first run (manual)](../.github/workflows/windows-first-run.yml) from the Actions tab on main. It uses the [pinned test driver](https://github.com/RyuNinja00/Glimmer-Assistant/tree/b27cd153ecfe9baf7fe2952073c79f7e269b2014/tests) on a disposable Windows machine. It covers the public 1.6.2 download, Chat only, IQ3_XXS, the desktop shortcut, the live local CAD tool and finding the assistant. A separate test covers model-generated replies. The workflow has read-only repository access and no push trigger. The launcher and guide require no GitHub account.
+Maintainers can run [Windows first run (manual)](../.github/workflows/windows-first-run.yml) from the Actions tab on main. It uses the [pinned test driver](https://github.com/RyuNinja00/Glimmer-Assistant/tree/90084a3d62a72c645920dde460b77f5c549c219e/tests) on a disposable Windows machine. It covers the public 1.6.3 download, both models, both Unsloth Desktop install modes, the shortcut, a direct local CAD call and finding the assistant. The Chat only job simulates missing prerequisites and uses IQ4_XS. The full job uses IQ3_XXS. A separate test covers model-generated replies. The workflow has read-only repository access and no push trigger. The launcher and guide require no GitHub account.
 
 ## 1.6.1 installation trials
 
@@ -53,6 +70,8 @@ The [test driver](https://github.com/RyuNinja00/Glimmer-Assistant/blob/4b6dae3/t
 
 The [first IQ4_XS job](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50880874030/job/157051860932) loaded the model with 16,384 tokens, completed the shortcut and catalog checks and reached the 40-minute job limit during the question. There was no verified tool event before the timeout.
 
+The [1.6.2 retry with a longer limit](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50888516340) passed the desktop shortcut and direct MCP measurement. The local inference stream remained active for over 15 minutes, then reset with Windows error 10054 before a model-initiated inspection was confirmed. There is no verified IQ4_XS reply or confirmed explanation for the reset. IQ3_XXS is the better-supported first trial. The app’s desktop 5070 Ti suggestion stays unchanged.
+
 A separate comparison on the existing Windows 11 RTX 4070 Ti used the published instructions and sample question. The live tool returned 5.2 and the answer included 5.2 in about 14 seconds. That machine has a tuned 49,152-token IQ3_XXS profile and a different model file size from the current download. Keep its results separate from the new profiles.
 
 ## Failure history and fix
@@ -67,10 +86,11 @@ A separate comparison on the existing Windows 11 RTX 4070 Ti used the published 
 - Test infrastructure launched the official Unsloth Desktop 0.1.940-beta installer silently and automated the desktop controls. Commands in the test logs belong to the driver. The first vendor installer dialogs, browser download warnings, Windows SmartScreen, elevation and a standard non-admin Windows 11 account still need manual testing. The self-signed certificate does not establish a trusted Windows publisher.
 - Reopening the shortcut kept Unsloth Studio running. A full reboot, cold launch of both apps, real desktop GPU detection, 5070 Ti memory fit, every individual tool, interrupted live downloads, mixed existing installations, removal and a live rollback remain unverified on the disposable machines. See [GPU guidance](NVIDIA.md) and [the verification and recovery record](CAPABILITIES.md#windows-first-run).
 - Local checks covered the packaged app, isolated Chromium, CAD, project memory, installer regressions and simulated registration. The existing workstation’s files, private registration, 21-tool inventory and model profile were checked separately. No replacement of the existing installation was needed.
-- The 1.6.2 build updates the embedded guides and version. The installation code is unchanged from the 1.6.1 trials. The manual workflow and subsequent guide changes are separate from the embedded release. The test-only branch is separate and uses disposable hosted runners. Its automation and environment preparation are excluded from the installer. No private chats, keys, registration records or model weights are distributed.
+- For the exact 1.6.3 source and embedded files use the tag. The pinned workflow on main and subsequent guide and evidence updates are separate. The test-only branch is separate and uses disposable hosted runners. The installer includes a manual workflow definition. Its separate test scripts and machine preparation are never run by the installer. No private chats, keys, registration records or model weights are distributed.
 
 | Download | SHA-256 |
 | --- | --- |
+| Glimmer.exe 1.6.3 | `36fd152fc579b07fc7ad366c6c73dce1c0b641a1e3ba934181b6f332d2025652` |
 | Glimmer.exe 1.6.2 | `5767eda55be9aa6ac96fd6535d5079f2e9d204ecb0550bcbe230ee42c5d400c7` |
 | Glimmer.exe 1.6.1 | `b2f5dedf50ab0071febf57d9d16e1266b69c2ad860fd859c26e617418326a8a0` |
 | Glimmer-Workshop.cer, optional public certificate | `f70155223a85ff276085621e05da6a12e552c120269963f7c3751e1e776d4cf7` |

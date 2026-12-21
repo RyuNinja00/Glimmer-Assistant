@@ -9,8 +9,8 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 For Windows x64. You’ll need internet for setup. Aim for 30 GB of free space on the Windows drive for Glimmer, Unsloth Desktop and one model. The download is **self-signed**. Windows may still show an unknown publisher. You only need the executable. Leave the certificate file uninstalled. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
 
 1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)**. Click **Download for Windows**, open the installer and launch the app. Choose **Chat only** for a smaller install, keep the default folder and click **Get Started**. If **Welcome to Unsloth** appears, click **Skip setup**. Leave Unsloth Studio open. Glimmer can download the model for you.
-2. **Open Glimmer.exe** and check the model choice. On a desktop RTX 5070 Ti, choose **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
-3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop**, start a new chat and paste it. Look for the measurement tool and **5.2 mm**.
+2. **Open Glimmer.exe** and select **IQ3_XXS** for a first try. Desktop RTX 5070 Ti users can also try **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
+3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop → Start new chat**. Paste the question and send it. Look for the measurement tool and **5.2 mm**.
 
 **Next time** use the Glimmer Workshop desktop shortcut and click **Start Glimmer**.
 
@@ -19,7 +19,7 @@ For Windows x64. You’ll need internet for setup. Aim for 30 GB of free space o
 | Your setup | Choose | Download |
 | --- | --- | ---: |
 | Desktop RTX 5070 Ti, 16 GB | IQ4_XS, four-bit trial profile | 15.2 GB |
-| 12 GB card or less room available | IQ3_XXS, lighter option | 11.1 GB |
+| First try or a 12 GB card | IQ3_XXS, lighter option | 11.1 GB |
 | Already have a working local model with tool support | Use my loaded model | None |
 
 An already loaded model takes priority. Unload it first if you want Glimmer to load a different one. The 5070 Ti option is new and still needs testing on that card. [Model details and test status](docs/NVIDIA.md)

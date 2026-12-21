@@ -14,7 +14,7 @@
 ## 2. Run the installer
 
 1. Open **[Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** from Downloads. Windows may show an unknown publisher because this app is self-signed. The optional .cer file is for verification only. Leave it uninstalled. If you’re unsure, cancel and check the [release and source](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) with the person who shared it. Keep Windows protections on.
-2. Check the dropdown. For the **desktop RTX 5070 Ti** choose **IQ4_XS**. For a **12 GB card** start with **IQ3_XXS**. Both use automatic GPU placement. If you want to use your own model, load it in Unsloth Studio first. Glimmer keeps any model already running.
+2. Check the dropdown. Start with **IQ3_XXS** for the smaller download and tested sample answer. On a **desktop RTX 5070 Ti**, the app suggests **IQ4_XS**. Its chat performance on that card still needs testing. Both use automatic GPU placement. If you want to use your own model, load it in Unsloth Studio first. Glimmer keeps any model already running.
 3. Click **Set up Glimmer**. It can ask to install missing Node.js and Python 3.12 through Windows Package Manager. Windows may ask permission. Browser and CAD downloads and checks run automatically. For a new model, review the file name and download size before accepting.
 4. Wait for **Workshop is ready**. The first run can take several minutes plus download time. It checks the helper and all 21 tool names. Keep the window open.
 
@@ -22,7 +22,7 @@ The model alone needs 15.2 GB or 11.1 GB on disk. Aim for 30 GB free on your Win
 
 ## 3. Try it once
 
-Click **Copy first question** in Glimmer. Open **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a **new chat** and paste the question, or send this one.
+Click **Copy first question** in Glimmer. Open **More → Assistants → Glimmer Workshop → Start new chat** in Unsloth Studio. Paste and send the question, or use this one.
 
 > Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.
 
