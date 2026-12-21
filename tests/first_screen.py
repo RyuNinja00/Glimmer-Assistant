@@ -17,10 +17,14 @@ def click(target,opts):
     for node,typ,label in sorted(opts,key=lambda x:x[1] not in ("Button","MenuItem","Hyperlink")):
         text=" ".join(label.lower().split())
         match=text in (target.lower(),target.lower()+" new")
-        if target=="Glimmer Workshop":match |= text.startswith("glimmer workshop ")
+        if target=="Assistants" and typ=="MenuItem" and text=="assistants new assistant":match=True
+        if target=="Glimmer Workshop":match |= text.startswith("glimmer workshop ") or "glimmer workshop" in text and typ in ("Hyperlink","ListItem")
         if match and node.is_enabled():
             print("Click",typ,target)
-            node.click_input()
+            if target=="Assistants" and typ=="MenuItem":
+                node.click_input(coords=(42,node.rectangle().height()//2))
+            else:
+                node.click_input()
             return True
     return False
 
@@ -47,9 +51,18 @@ for step in range(9):
         print("PASS favorite visible in desktop after onboarding")
         controls=items()
         describe(controls)
-        for target in ("Chat","Start chat","Chat with Glimmer Workshop"):
-            if click(target,controls):
-                describe(items())
+        if not any(typ=="Edit" and label=="Message input" for _,typ,label in controls):
+            for target in ("Chat","Start chat","Chat with Glimmer Workshop"):
+                if click(target,controls):
+                    controls=items()
+                    describe(controls)
+                    break
+        for control,typ,label in controls:
+            if typ=="Edit" and label=="Message input":
+                control.click_input()
+                app().type_keys("^v")
+                time.sleep(2)
+                print("Pasted the clipboard into Message input without sending")
                 break
         break
     if click("Assistants",controls):

@@ -105,10 +105,10 @@ def initial():
     print("Clean application state. Free C GB", round(shutil.disk_usage(home).free/1e9,1))
     print("Preinstalled dependencies", "Node",Path("C:/Program Files/nodejs/node.exe").exists(),
           "Python",shutil.which("python"),"py",shutil.which("py"),"winget",shutil.which("winget"))
-    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/workshop-v1.6.2/README.md",timeout=30).read().decode()
+    readme=urlopen("https://raw.githubusercontent.com/RyuNinja00/Glimmer-Assistant/workshop-v1.6.3/README.md",timeout=30).read().decode()
     url=re.search(r"\[Download Glimmer for Windows\]\((https:[^)]+)\)",readme)[1]
     assert url.startswith(repo+"/releases/download/")
-    exe=fetch(url,"Glimmer.exe","5767eda55be9aa6ac96fd6535d5079f2e9d204ecb0550bcbe230ee42c5d400c7")
+    exe=fetch(url,"Glimmer.exe","36fd152fc579b07fc7ad366c6c73dce1c0b641a1e3ba934181b6f332d2025652")
     proc=subprocess.Popen([exe])
     win=wait_window(proc)
     print("First window",captions(win))
