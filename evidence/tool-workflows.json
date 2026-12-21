@@ -1,0 +1,1137 @@
+{
+  "scope": "Synthetic Unsloth Studio tests. See docs/TOOL-WORKFLOWS.md for scoring and scope.",
+  "sha256": {
+    "bench.py": "4d0f62fd44b20a1683466c9e20c6a5325ae7bce2098cc8e8c19abf5ab364ae3e",
+    "candidate.py": "a68297688090485dac088b1de2e607f3bc9f7e281ca45c82de00bfb0e782f365",
+    "catalog.py": "43331382b1b7cbdbd4fe69fe991e531443ac0a53211be7cc348fadb03072497d",
+    "check.py": "fdeafbe36e8afcf84a68f35a40c8ab718a165a4e79b5e7ea5edf62222bb53353",
+    "continuity.py": "d6d74999954a86a50862872a658d551d50d6019f8f8b6f259783eb9f8f53cce1",
+    "disposable.py": "c0ec2a071810f0023b00f17a2b2d89efe49e272949718e4c8a02e3145d1f1cc6",
+    "followup.py": "42c659ac81b4b41427a62d8aee3650c1c9cdd848db0d6c5db321ad9d1e2d8915",
+    "inventory.py": "054836c65170fa190453f301004bffe43b954dc7b0218b11be828cd9c0c986c5",
+    "local.py": "ce27d3cbae6af2754dc67e41be5d3183eb9f83443529b2e0bcca2f5834e6c260",
+    "recheck.py": "6488abbad8ac94a6b361b71d0ee061153d037f0d365e2553182ccb70f30acfab",
+    "registered.py": "63d80929fe00c683d913bd09e6c91eb8a62ffb316f686e040e662227104dc834",
+    "replay.py": "6deb0c945b063ae119bbf4ed038b61c98b014d5faee9629f8f432004af740585",
+    "report.py": "10f18f2cfdd0e083a7abbd307df22601d8d3d9f0e7405e69d5763744478b3672",
+    "second.py": "308ae9d388b8c17a3232e343ee0c9a4de2fd0aa887bcbc0b4c68cae1ef5f8eba",
+    "validation.py": "919dc2ab0564e96e37023061e72fb0fea4b22b570dea4925a353c72e820a0c73",
+    "workflows.py": "5fd3ed6a715c324c7a76cdf5217abc19df900565b5a104403aeea09935dc6946",
+    "Instructions.txt": "c15b555442fe31748f8c344e457c8973c929b55e43e5a025b054e76f20e3b696",
+    "defaults.json": "c85691fecd1d17d8ad5b4504d95a764b965c90be2b8836aef3db8f5b8a3f4ba3",
+    "workshop.py": "b66135137673e6a3c1923d2a2621eedc6d0dff37c33fa11672356dc8faca3445",
+    "bridge.py": "d2cc152b7c5ebe01be9f6717296362f1e767dc9f1904cbbbd6beaca8ebc9b767",
+    "cad.py": "dc7695b2293aa7022c54326d11ebf629d80ed665bde21aca07edfa2ee9d6bbb8",
+    "llama_cpp.py": "97a8d63c4dc491cf981053079ede2d3dc49a1b4ef2807baa2737da5fcdc2123f",
+    "inference.py": "ea05b789b686a5aa9a653ef056bbc92e182e40e946872fb45abb7f725f8c8c80",
+    "chat-adapter-D5E097UG.js": "0b2ebc47030981aed674f59625965f32fa1e4429d2df85961be2b3a26791c652"
+  },
+  "replay": [
+    {
+      "mode": "full",
+      "case": "read",
+      "history": 13,
+      "mcp_tokens": 3616,
+      "count": 6854,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6980,
+      "first_delta": 4.285,
+      "first_text": 5.372,
+      "passed": false,
+      "prompt": 7100,
+      "completion": 145,
+      "seconds": 8.233,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 38,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "replay"
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "history": 13,
+      "mcp_tokens": 2826,
+      "count": 6064,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6191,
+      "first_delta": 3.726,
+      "first_text": 4.849,
+      "passed": false,
+      "prompt": 6311,
+      "completion": 146,
+      "seconds": 7.652,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 35,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "replay"
+    },
+    {
+      "mode": "revised",
+      "case": "read",
+      "history": 13,
+      "mcp_tokens": 3008,
+      "count": 6246,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6413,
+      "first_delta": 3.887,
+      "first_text": 6.09,
+      "passed": false,
+      "prompt": 6533,
+      "completion": 188,
+      "seconds": 8.908,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 34,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "replay"
+    },
+    {
+      "mode": "restore",
+      "case": "read",
+      "history": 13,
+      "mcp_tokens": 3005,
+      "count": 6243,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6411,
+      "first_delta": 3.9,
+      "first_text": 6.113,
+      "passed": false,
+      "prompt": 6531,
+      "completion": 189,
+      "seconds": 8.955,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 39,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "replay"
+    },
+    {
+      "mode": "restore",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 3003,
+      "count": 6345,
+      "calls": [
+        "inspect_cad"
+      ],
+      "confirmations": [],
+      "cached": 6498,
+      "first_delta": 3.964,
+      "first_text": 5.716,
+      "passed": false,
+      "prompt": 6724,
+      "completion": 182,
+      "seconds": 12.9,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 43,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "inspect_cad"
+      ],
+      "phase": "replay"
+    },
+    {
+      "mode": "revised",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 3008,
+      "count": 6350,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.923,
+      "first_text": 3.923,
+      "passed": false,
+      "prompt": 6350,
+      "completion": 5,
+      "seconds": 3.951,
+      "verified": false,
+      "exact": false,
+      "final_exact": false,
+      "contains": false,
+      "leading_chars": 2,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "replay"
+    },
+    {
+      "mode": "revised",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 3008,
+      "count": 6364,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.951,
+      "first_text": 3.951,
+      "passed": false,
+      "prompt": 6364,
+      "completion": 5,
+      "seconds": 3.979,
+      "verified": false,
+      "exact": false,
+      "final_exact": false,
+      "contains": false,
+      "leading_chars": 2,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "recovered"
+    },
+    {
+      "mode": "short",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 2826,
+      "count": 6168,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.842,
+      "first_text": 3.842,
+      "passed": false,
+      "prompt": 6168,
+      "completion": 7,
+      "seconds": 3.922,
+      "verified": false,
+      "exact": false,
+      "final_exact": false,
+      "contains": false,
+      "leading_chars": 4,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "replay"
+    },
+    {
+      "mode": "full",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 3616,
+      "count": 6958,
+      "calls": [
+        "inspect_cad"
+      ],
+      "confirmations": [],
+      "cached": 7120,
+      "first_delta": 4.319,
+      "first_text": 6.29,
+      "passed": false,
+      "prompt": 7346,
+      "completion": 191,
+      "seconds": 13.5,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 43,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "inspect_cad"
+      ],
+      "phase": "replay"
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5000,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5113,
+      "first_delta": 3.114,
+      "first_text": 3.867,
+      "passed": false,
+      "prompt": 5233,
+      "completion": 159,
+      "seconds": 7.383,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 44,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5044,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5157,
+      "first_delta": 3.096,
+      "first_text": 3.821,
+      "passed": false,
+      "prompt": 5277,
+      "completion": 181,
+      "seconds": 7.915,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 48,
+      "reminder": true,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5047,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5266,
+      "first_delta": 3.081,
+      "first_text": 5.943,
+      "passed": false,
+      "prompt": 5384,
+      "completion": 331,
+      "seconds": 11.938,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 33,
+      "reminder": true,
+      "rendered_prompt": true,
+      "dispatched": [
+        "project_memory"
+      ],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5003,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5197,
+      "first_delta": 3.113,
+      "first_text": 4.932,
+      "passed": false,
+      "prompt": 5315,
+      "completion": 259,
+      "seconds": 9.977,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "leading_chars": 33,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "project_memory"
+      ],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "slots",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5003,
+      "calls": [
+        "tray_report"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5150,
+      "first_delta": 3.089,
+      "first_text": 5.062,
+      "passed": false,
+      "prompt": 5381,
+      "completion": 165,
+      "seconds": 7.598,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 56,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "tray_report"
+      ],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "slots",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5047,
+      "calls": [
+        "tray_report"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5194,
+      "first_delta": 3.126,
+      "first_text": 5.106,
+      "passed": false,
+      "prompt": 5425,
+      "completion": 165,
+      "seconds": 7.594,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 56,
+      "reminder": true,
+      "rendered_prompt": true,
+      "dispatched": [
+        "tray_report"
+      ],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "deny",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5055,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "deny"
+      ],
+      "cached": 5236,
+      "first_delta": 3.09,
+      "first_text": 4.503,
+      "passed": false,
+      "prompt": 5288,
+      "completion": 207,
+      "seconds": 8.625,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "dispatches": [],
+      "leading_chars": 51,
+      "reminder": true,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "deny",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5011,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "deny"
+      ],
+      "cached": 5210,
+      "first_delta": 3.118,
+      "first_text": 5.382,
+      "passed": false,
+      "prompt": 5262,
+      "completion": 225,
+      "seconds": 9.044,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "dispatches": [],
+      "leading_chars": 51,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "plain",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 4996,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.078,
+      "first_text": 4.536,
+      "passed": true,
+      "prompt": 4996,
+      "completion": 64,
+      "seconds": 4.658,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 11,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "format"
+    },
+    {
+      "mode": "short",
+      "case": "plain",
+      "history": 0,
+      "mcp_tokens": 2826,
+      "count": 5040,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.135,
+      "first_text": 4.83,
+      "passed": true,
+      "prompt": 5040,
+      "completion": 73,
+      "seconds": 4.938,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 11,
+      "reminder": true,
+      "rendered_prompt": true,
+      "dispatched": [],
+      "phase": "format"
+    }
+  ],
+  "workflows": [
+    {
+      "mode": "full",
+      "case": "stock",
+      "seed": 113,
+      "count": 5913,
+      "mcp_tokens": 3736,
+      "calls": [
+        "stock_code"
+      ],
+      "approvals": [
+        "allow"
+      ],
+      "builtin_count_only": {
+        "tokens": 6469,
+        "all_mcp": true,
+        "native": [
+          "python",
+          "terminal",
+          "web_search"
+        ]
+      },
+      "seconds": 7.639,
+      "dispatched": [],
+      "stock_visits": 1,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "full",
+      "case": "edit",
+      "seed": 113,
+      "count": 5937,
+      "mcp_tokens": 3736,
+      "calls": [
+        "list_files",
+        "project_map",
+        "revise_project",
+        "read_file",
+        "read_file"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "seconds": 25.531,
+      "dispatched": [
+        "project_map",
+        "revise_project"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "mapped_and_read": false,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "full",
+      "case": "lid",
+      "seed": 42,
+      "count": 7078,
+      "mcp_tokens": 3736,
+      "calls": [
+        "inspect_cad"
+      ],
+      "approvals": [],
+      "seconds": 15.034,
+      "dispatched": [
+        "inspect_cad"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "full",
+      "case": "offers",
+      "seed": 113,
+      "count": 5929,
+      "mcp_tokens": 3736,
+      "calls": [
+        "shop_compare"
+      ],
+      "approvals": [],
+      "seconds": 15.304,
+      "dispatched": [
+        "shop_compare"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "full",
+      "case": "part",
+      "seed": 42,
+      "count": 5953,
+      "mcp_tokens": 3736,
+      "calls": [
+        "build_cad"
+      ],
+      "approvals": [],
+      "seconds": 27.827,
+      "dispatched": [
+        "build_cad"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "short",
+      "case": "lid",
+      "seed": 42,
+      "count": 6288,
+      "mcp_tokens": 2946,
+      "calls": [
+        "inspect_cad"
+      ],
+      "approvals": [],
+      "seconds": 13.574,
+      "dispatched": [
+        "inspect_cad"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "short",
+      "case": "edit",
+      "seed": 113,
+      "count": 5147,
+      "mcp_tokens": 2946,
+      "calls": [
+        "project_map",
+        "revise_project",
+        "revise_project",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "revise_project",
+        "stage_code",
+        "list_files",
+        "list_files"
+      ],
+      "approvals": [
+        "allow",
+        "allow",
+        "allow",
+        "allow",
+        "deny",
+        "deny"
+      ],
+      "seconds": 50.648,
+      "dispatched": [
+        "project_map",
+        "revise_project",
+        "revise_project",
+        "read_file",
+        "read_file",
+        "revise_project"
+      ],
+      "stock_visits": 0,
+      "artifact": false,
+      "answer_marker": false,
+      "passed": false,
+      "mapped_and_read": false,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "short",
+      "case": "part",
+      "seed": 42,
+      "count": 5163,
+      "mcp_tokens": 2946,
+      "calls": [
+        "build_cad",
+        "build_cad",
+        "build_cad",
+        "tray_report",
+        "list_files",
+        "list_files",
+        "calculate",
+        "build_cad",
+        "inspect_cad"
+      ],
+      "approvals": [
+        "deny"
+      ],
+      "seconds": 63.228,
+      "dispatched": [
+        "build_cad",
+        "build_cad",
+        "inspect_cad"
+      ],
+      "stock_visits": 0,
+      "artifact": false,
+      "answer_marker": false,
+      "passed": false,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "short",
+      "case": "stock",
+      "seed": 113,
+      "count": 5123,
+      "mcp_tokens": 2946,
+      "calls": [
+        "stock_code"
+      ],
+      "approvals": [
+        "allow"
+      ],
+      "builtin_count_only": {
+        "tokens": 5679,
+        "all_mcp": true,
+        "native": [
+          "python",
+          "terminal",
+          "web_search"
+        ]
+      },
+      "seconds": 7.224,
+      "dispatched": [],
+      "stock_visits": 1,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "short",
+      "case": "offers",
+      "seed": 113,
+      "count": 5139,
+      "mcp_tokens": 2946,
+      "calls": [
+        "shop_compare",
+        "calculate"
+      ],
+      "approvals": [],
+      "seconds": 22.55,
+      "dispatched": [
+        "shop_compare"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "selective",
+      "case": "stock",
+      "seed": 113,
+      "count": 5656,
+      "mcp_tokens": 3479,
+      "calls": [
+        "stock_code"
+      ],
+      "approvals": [
+        "allow"
+      ],
+      "builtin_count_only": {
+        "tokens": 6212,
+        "all_mcp": true,
+        "native": [
+          "python",
+          "terminal",
+          "web_search"
+        ]
+      },
+      "seconds": 7.41,
+      "dispatched": [],
+      "stock_visits": 1,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "selective",
+      "case": "offers",
+      "seed": 113,
+      "count": 5672,
+      "mcp_tokens": 3479,
+      "calls": [
+        "shop_compare"
+      ],
+      "approvals": [],
+      "seconds": 13.736,
+      "dispatched": [
+        "shop_compare"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "selective",
+      "case": "edit",
+      "seed": 113,
+      "count": 5680,
+      "mcp_tokens": 3479,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "read_file",
+        "read_file",
+        "project_map"
+      ],
+      "approvals": [
+        "allow",
+        "allow",
+        "deny"
+      ],
+      "seconds": 29.998,
+      "dispatched": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "revise_project"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "mapped_and_read": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "selective",
+      "case": "lid",
+      "seed": 42,
+      "count": 6821,
+      "mcp_tokens": 3479,
+      "calls": [
+        "inspect_cad"
+      ],
+      "approvals": [],
+      "seconds": 13.752,
+      "dispatched": [
+        "inspect_cad"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    },
+    {
+      "mode": "selective",
+      "case": "part",
+      "seed": 42,
+      "count": 5696,
+      "mcp_tokens": 3479,
+      "calls": [
+        "build_cad",
+        "inspect_cad",
+        "calculate"
+      ],
+      "approvals": [],
+      "seconds": 40.082,
+      "dispatched": [
+        "build_cad"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "originals_unchanged": true
+    }
+  ],
+  "recheck": [
+    {
+      "mode": "selective",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 3403,
+      "count": 6745,
+      "calls": [
+        "inspect_cad"
+      ],
+      "confirmations": [],
+      "cached": 6902,
+      "first_delta": 4.161,
+      "first_text": 5.909,
+      "passed": false,
+      "prompt": 7132,
+      "completion": 186,
+      "seconds": 13.354,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 43,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "inspect_cad"
+      ],
+      "phase": "selective"
+    },
+    {
+      "mode": "selective",
+      "case": "read",
+      "history": 13,
+      "mcp_tokens": 3403,
+      "count": 6641,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6769,
+      "first_delta": 4.069,
+      "first_text": 5.109,
+      "passed": false,
+      "prompt": 6893,
+      "completion": 151,
+      "seconds": 8.169,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 38,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ],
+      "phase": "selective"
+    },
+    {
+      "mode": "selective",
+      "case": "edit",
+      "seed": 113,
+      "count": 5678,
+      "mcp_tokens": 3477,
+      "calls": [
+        "project_map",
+        "revise_project"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "seconds": 15.905,
+      "dispatched": [
+        "project_map",
+        "revise_project"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "mapped_and_read": false,
+      "phase": "edit_retry",
+      "completed": [
+        "project_map",
+        "revise_project"
+      ],
+      "originals_unchanged": true,
+      "sources_before_edit": false,
+      "copies_after_edit": false
+    },
+    {
+      "mode": "short",
+      "case": "edit",
+      "seed": 113,
+      "count": 5145,
+      "mcp_tokens": 2944,
+      "calls": [
+        "list_files",
+        "list_files",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "project_map",
+        "revise_project",
+        "revise_project"
+      ],
+      "approvals": [
+        "allow",
+        "allow",
+        "allow",
+        "allow"
+      ],
+      "seconds": 42.449,
+      "dispatched": [
+        "list_files",
+        "list_files",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "project_map",
+        "revise_project",
+        "revise_project"
+      ],
+      "stock_visits": 0,
+      "artifact": false,
+      "answer_marker": false,
+      "passed": false,
+      "mapped_and_read": false,
+      "phase": "edit_retry",
+      "completed": [
+        "list_files",
+        "list_files",
+        "source/title.txt",
+        "source/watts.txt",
+        "project_map"
+      ],
+      "originals_unchanged": true,
+      "sources_before_edit": false,
+      "copies_after_edit": false
+    },
+    {
+      "mode": "full",
+      "case": "edit",
+      "seed": 113,
+      "count": 5935,
+      "mcp_tokens": 3734,
+      "calls": [
+        "project_map",
+        "revise_project"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "seconds": 16.447,
+      "dispatched": [
+        "project_map",
+        "revise_project"
+      ],
+      "stock_visits": 0,
+      "artifact": true,
+      "answer_marker": true,
+      "passed": true,
+      "mapped_and_read": false,
+      "phase": "edit_retry",
+      "completed": [
+        "project_map",
+        "revise_project"
+      ],
+      "originals_unchanged": true,
+      "sources_before_edit": false,
+      "copies_after_edit": false
+    }
+  ]
+}

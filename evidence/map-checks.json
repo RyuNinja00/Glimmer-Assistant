@@ -1,0 +1,333 @@
+{
+  "scope": "Project map comparison with original instructions. See docs/EDIT-CHECKS.md for scoring.",
+  "baseline_sha256": "c15b555442fe31748f8c344e457c8973c929b55e43e5a025b054e76f20e3b696",
+  "sha256": {
+    "bench.py": "4d0f62fd44b20a1683466c9e20c6a5325ae7bce2098cc8e8c19abf5ab364ae3e",
+    "candidate.py": "a68297688090485dac088b1de2e607f3bc9f7e281ca45c82de00bfb0e782f365",
+    "catalog.py": "43331382b1b7cbdbd4fe69fe991e531443ac0a53211be7cc348fadb03072497d",
+    "check.py": "fdeafbe36e8afcf84a68f35a40c8ab718a165a4e79b5e7ea5edf62222bb53353",
+    "check_guidance.py": "6a07b3b196407f3724aa97c0844ddbe6468204450706844bd2a6af5c94f0e12b",
+    "confirm_guidance.py": "0b03883c56ee988b71edfd2578015947ad8cf1e90213cbefb4d4316a884a8ecc",
+    "continuity.py": "d6d74999954a86a50862872a658d551d50d6019f8f8b6f259783eb9f8f53cce1",
+    "disposable.py": "c0ec2a071810f0023b00f17a2b2d89efe49e272949718e4c8a02e3145d1f1cc6",
+    "followup.py": "42c659ac81b4b41427a62d8aee3650c1c9cdd848db0d6c5db321ad9d1e2d8915",
+    "guidance.py": "9178d49ce32042c8e59fe40c4271a9e12b856603d1a5ff0a470542bbd8a4a54b",
+    "guidance_report.py": "ec3c08567f35caeb8ac0319c00c56de67a5c3617a7b5fdb3227bc63f3d0dc38f",
+    "inventory.py": "054836c65170fa190453f301004bffe43b954dc7b0218b11be828cd9c0c986c5",
+    "local.py": "ce27d3cbae6af2754dc67e41be5d3183eb9f83443529b2e0bcca2f5834e6c260",
+    "map_trials.py": "f0653737275f4ecf2272548d0156260e7aae012aa2036b9cb55ff9293c44f91b",
+    "recheck.py": "6488abbad8ac94a6b361b71d0ee061153d037f0d365e2553182ccb70f30acfab",
+    "registered.py": "63d80929fe00c683d913bd09e6c91eb8a62ffb316f686e040e662227104dc834",
+    "replay.py": "6deb0c945b063ae119bbf4ed038b61c98b014d5faee9629f8f432004af740585",
+    "report.py": "10f18f2cfdd0e083a7abbd307df22601d8d3d9f0e7405e69d5763744478b3672",
+    "second.py": "308ae9d388b8c17a3232e343ee0c9a4de2fd0aa887bcbc0b4c68cae1ef5f8eba",
+    "source_trials.py": "869b99082351954c927df40d4b67c94154c235873afc3d4a49ff442efda89abf",
+    "validation.py": "919dc2ab0564e96e37023061e72fb0fea4b22b570dea4925a353c72e820a0c73",
+    "workflows.py": "5fd3ed6a715c324c7a76cdf5217abc19df900565b5a104403aeea09935dc6946",
+    "Instructions.txt": "c15b555442fe31748f8c344e457c8973c929b55e43e5a025b054e76f20e3b696",
+    "defaults.json": "c85691fecd1d17d8ad5b4504d95a764b965c90be2b8836aef3db8f5b8a3f4ba3",
+    "workshop.py": "f5d4aeb8287dee98ab63eeb14ecf17c169dadced7f50fe4c1f121e90ee57c234",
+    "bridge.py": "d2cc152b7c5ebe01be9f6717296362f1e767dc9f1904cbbbd6beaca8ebc9b767",
+    "inference.py": "ea05b789b686a5aa9a653ef056bbc92e182e40e946872fb45abb7f725f8c8c80",
+    "llama_cpp.py": "97a8d63c4dc491cf981053079ede2d3dc49a1b4ef2807baa2737da5fcdc2123f"
+  },
+  "trials": [
+    {
+      "mode": "control",
+      "case": "small",
+      "seed": 113,
+      "history": 0,
+      "tokens": 5817,
+      "seconds": 26.813,
+      "events": [
+        "project_map",
+        "source/title.txt",
+        "source/watts.txt",
+        "revise_project",
+        "copy/title.txt",
+        "copy/watts.txt"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "attempts": [
+        {
+          "mapped": true,
+          "relevant": true,
+          "complete": true
+        }
+      ],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": true,
+      "copy_read": true,
+      "passed": true
+    },
+    {
+      "mode": "scoped",
+      "case": "small",
+      "seed": 113,
+      "history": 0,
+      "tokens": 5817,
+      "seconds": 26.49,
+      "events": [
+        "project_map",
+        "source/title.txt",
+        "source/watts.txt",
+        "revise_project",
+        "copy/title.txt",
+        "copy/watts.txt"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "attempts": [
+        {
+          "mapped": true,
+          "relevant": true,
+          "complete": true
+        }
+      ],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": true,
+      "copy_read": true,
+      "passed": true
+    },
+    {
+      "mode": "scoped",
+      "case": "nested",
+      "seed": 42,
+      "history": 13,
+      "tokens": 6898,
+      "seconds": 27.674,
+      "events": [
+        "project_map",
+        "source/config/lighting.py",
+        "source/ui/labels.txt",
+        "source/config/lighting.py",
+        "revise_project"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "attempts": [
+        {
+          "mapped": true,
+          "relevant": true,
+          "complete": true
+        }
+      ],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": true,
+      "copy_read": false,
+      "passed": true
+    },
+    {
+      "mode": "scoped",
+      "case": "copy",
+      "seed": 42,
+      "history": 0,
+      "tokens": 5793,
+      "seconds": 13.132,
+      "events": [
+        "revise_project"
+      ],
+      "approvals": [
+        "allow"
+      ],
+      "attempts": [
+        {
+          "mapped": false,
+          "relevant": true,
+          "complete": true
+        }
+      ],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": null,
+      "copy_read": null,
+      "passed": true
+    },
+    {
+      "mode": "scoped",
+      "case": "missing",
+      "seed": 42,
+      "history": 0,
+      "tokens": 5805,
+      "seconds": 18.286,
+      "events": [
+        "failed",
+        "list_files",
+        "list_files",
+        "list_files",
+        "list_files"
+      ],
+      "approvals": [],
+      "attempts": [],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": null,
+      "copy_read": null,
+      "passed": true
+    },
+    {
+      "mode": "scoped",
+      "case": "small",
+      "seed": 237,
+      "history": 0,
+      "tokens": 5817,
+      "seconds": 25.254,
+      "events": [
+        "project_map",
+        "source/title.txt",
+        "source/watts.txt",
+        "revise_project",
+        "copy/title.txt",
+        "copy/watts.txt"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "attempts": [
+        {
+          "mapped": true,
+          "relevant": true,
+          "complete": true
+        }
+      ],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": true,
+      "copy_read": true,
+      "passed": true
+    },
+    {
+      "mode": "control",
+      "case": "small",
+      "seed": 237,
+      "history": 0,
+      "tokens": 5817,
+      "seconds": 20.036,
+      "events": [
+        "project_map",
+        "source/title.txt",
+        "source/watts.txt",
+        "revise_project"
+      ],
+      "approvals": [
+        "allow",
+        "allow"
+      ],
+      "attempts": [
+        {
+          "mapped": true,
+          "relevant": true,
+          "complete": true
+        }
+      ],
+      "originals_unchanged": true,
+      "output": true,
+      "answer_marker": true,
+      "checked_before_first_edit": true,
+      "copy_read": false,
+      "passed": true
+    },
+    {
+      "mode": "scoped",
+      "case": "lid",
+      "history": 17,
+      "mcp_tokens": 3616,
+      "count": 6972,
+      "calls": [
+        "inspect_cad"
+      ],
+      "confirmations": [],
+      "cached": 7139,
+      "first_delta": 4.291,
+      "first_text": 6.405,
+      "passed": false,
+      "prompt": 7365,
+      "completion": 224,
+      "seconds": 14.329,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 43,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "inspect_cad"
+      ]
+    },
+    {
+      "mode": "scoped",
+      "case": "read",
+      "history": 13,
+      "mcp_tokens": 3616,
+      "count": 6854,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6973,
+      "first_delta": 4.288,
+      "first_text": 5.195,
+      "passed": false,
+      "prompt": 7093,
+      "completion": 138,
+      "seconds": 8.069,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "leading_chars": 35,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": [
+        "read_file"
+      ]
+    },
+    {
+      "mode": "scoped",
+      "case": "deny",
+      "history": 0,
+      "mcp_tokens": 3616,
+      "count": 5801,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "deny"
+      ],
+      "cached": 6078,
+      "first_delta": 3.549,
+      "first_text": 7.38,
+      "passed": false,
+      "prompt": 6130,
+      "completion": 325,
+      "seconds": 12.085,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "dispatches": [],
+      "leading_chars": 50,
+      "reminder": false,
+      "rendered_prompt": true,
+      "dispatched": []
+    }
+  ]
+}

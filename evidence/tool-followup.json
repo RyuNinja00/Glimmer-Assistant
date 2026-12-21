@@ -1,0 +1,3533 @@
+{
+  "scope": "Temporary Unsloth Studio API and separate llama.cpp history trials. See docs/TOOL-VALIDATION.md for design, scoring, units and limitations.",
+  "sha256": {
+    "bench.py": "4d0f62fd44b20a1683466c9e20c6a5325ae7bce2098cc8e8c19abf5ab364ae3e",
+    "candidate.py": "a68297688090485dac088b1de2e607f3bc9f7e281ca45c82de00bfb0e782f365",
+    "catalog.py": "43331382b1b7cbdbd4fe69fe991e531443ac0a53211be7cc348fadb03072497d",
+    "check.py": "fdeafbe36e8afcf84a68f35a40c8ab718a165a4e79b5e7ea5edf62222bb53353",
+    "continuity.py": "d6d74999954a86a50862872a658d551d50d6019f8f8b6f259783eb9f8f53cce1",
+    "disposable.py": "c0ec2a071810f0023b00f17a2b2d89efe49e272949718e4c8a02e3145d1f1cc6",
+    "followup.py": "42c659ac81b4b41427a62d8aee3650c1c9cdd848db0d6c5db321ad9d1e2d8915",
+    "inventory.py": "054836c65170fa190453f301004bffe43b954dc7b0218b11be828cd9c0c986c5",
+    "local.py": "ce27d3cbae6af2754dc67e41be5d3183eb9f83443529b2e0bcca2f5834e6c260",
+    "registered.py": "63d80929fe00c683d913bd09e6c91eb8a62ffb316f686e040e662227104dc834",
+    "report.py": "10f18f2cfdd0e083a7abbd307df22601d8d3d9f0e7405e69d5763744478b3672",
+    "Instructions.txt": "c15b555442fe31748f8c344e457c8973c929b55e43e5a025b054e76f20e3b696",
+    "defaults.json": "c85691fecd1d17d8ad5b4504d95a764b965c90be2b8836aef3db8f5b8a3f4ba3",
+    "workshop.py": "b66135137673e6a3c1923d2a2621eedc6d0dff37c33fa11672356dc8faca3445",
+    "bridge.py": "d2cc152b7c5ebe01be9f6717296362f1e767dc9f1904cbbbd6beaca8ebc9b767",
+    "tools.py": "62b2a8808ff716b4ddd1630788205024eab52fd893df21b356273f8ef386a742",
+    "inference.py": "ea05b789b686a5aa9a653ef056bbc92e182e40e946872fb45abb7f725f8c8c80"
+  },
+  "summary": {
+    "registered": {
+      "full": {
+        "verified": 12,
+        "contains": 12,
+        "passed": 3,
+        "final_exact": 9,
+        "mcp_tokens": 3726.0,
+        "count": 5989.0,
+        "prompt": 6264.0,
+        "cached": 6135.0,
+        "first_delta": 3.668,
+        "first_text": 4.506,
+        "seconds": 9.649,
+        "median_four_turn_seconds": 35.74,
+        "confirmations": {
+          "allow": 6
+        }
+      },
+      "short": {
+        "verified": 12,
+        "contains": 12,
+        "passed": 3,
+        "final_exact": 9,
+        "mcp_tokens": 2936.0,
+        "count": 5200.5,
+        "prompt": 5460.0,
+        "cached": 5331.0,
+        "first_delta": 3.248,
+        "first_text": 4.436,
+        "seconds": 8.688,
+        "median_four_turn_seconds": 33.048,
+        "confirmations": {
+          "allow": 6
+        }
+      },
+      "conditional": {
+        "verified": 12,
+        "contains": 12,
+        "passed": 3,
+        "final_exact": 9,
+        "mcp_tokens": 3726.0,
+        "count": 5358.0,
+        "prompt": 5589.0,
+        "cached": 5460.0,
+        "first_delta": 3.341,
+        "first_text": 4.439,
+        "seconds": 9.091,
+        "median_four_turn_seconds": 33.951,
+        "confirmations": {
+          "allow": 6
+        }
+      }
+    },
+    "history": {
+      "full": {
+        "n": 7,
+        "passed": 7,
+        "verified_operations": 6,
+        "search_calls": 0,
+        "first_prompt_median": 6946,
+        "first_cached_median": 6919,
+        "first_processing_ms_median": 80.29,
+        "processed_tokens_all_passes": 8435,
+        "generated_tokens_all_passes": 1206,
+        "wall_seconds_median": 5.08,
+        "wall_seconds_sum": 41.129
+      },
+      "early": {
+        "n": 7,
+        "passed": 7,
+        "verified_operations": 6,
+        "search_calls": 6,
+        "first_prompt_median": 5178,
+        "first_cached_median": 0,
+        "first_processing_ms_median": 3032.12,
+        "processed_tokens_all_passes": 39244,
+        "generated_tokens_all_passes": 1562,
+        "wall_seconds_median": 11.169,
+        "wall_seconds_sum": 68.753
+      },
+      "fixed": {
+        "n": 7,
+        "passed": 7,
+        "verified_operations": 6,
+        "search_calls": 5,
+        "first_prompt_median": 4975,
+        "first_cached_median": 0,
+        "first_processing_ms_median": 2966.32,
+        "processed_tokens_all_passes": 47851,
+        "generated_tokens_all_passes": 1480,
+        "wall_seconds_median": 9.76,
+        "wall_seconds_sum": 71.118
+      },
+      "revised": {
+        "n": 7,
+        "passed": 5,
+        "verified_operations": 4,
+        "search_calls": 0,
+        "first_prompt_median": 6334,
+        "first_cached_median": 6307,
+        "first_processing_ms_median": 79.06,
+        "processed_tokens_all_passes": 7292,
+        "generated_tokens_all_passes": 780,
+        "wall_seconds_median": 3.914,
+        "wall_seconds_sum": 25.261
+      },
+      "short": {
+        "n": 7,
+        "passed": 7,
+        "verified_operations": 6,
+        "search_calls": 0,
+        "first_prompt_median": 6156,
+        "first_cached_median": 6129,
+        "first_processing_ms_median": 79.79,
+        "processed_tokens_all_passes": 7653,
+        "generated_tokens_all_passes": 976,
+        "wall_seconds_median": 4.006,
+        "wall_seconds_sum": 34.571
+      }
+    },
+    "ranks": {
+      "full": {
+        "first": 27,
+        "top_five": 40
+      },
+      "short": {
+        "first": 29,
+        "top_five": 41
+      },
+      "revised": {
+        "first": 33,
+        "top_five": 42
+      }
+    },
+    "fresh": {
+      "full": {
+        "first": 7,
+        "top_five": 14
+      },
+      "short": {
+        "first": 13,
+        "top_five": 19
+      },
+      "revised": {
+        "first": 14,
+        "top_five": 19
+      }
+    }
+  },
+  "registered": [
+    {
+      "mode": "full",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 3726,
+      "count": 5903,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6137,
+      "first_delta": 3.642,
+      "first_text": 6.267,
+      "passed": false,
+      "prompt": 6265,
+      "completion": 304,
+      "seconds": 11.863,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "full",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 3726,
+      "count": 5965,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6165,
+      "first_delta": 3.68,
+      "first_text": 4.565,
+      "passed": false,
+      "prompt": 6508,
+      "completion": 299,
+      "seconds": 11.896,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "full",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 3726,
+      "count": 6013,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6133,
+      "first_delta": 3.653,
+      "first_text": 4.332,
+      "passed": false,
+      "prompt": 6263,
+      "completion": 139,
+      "seconds": 7.499,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "full",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 3726,
+      "count": 6050,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.701,
+      "first_text": 4.401,
+      "passed": true,
+      "prompt": 6050,
+      "completion": 35,
+      "seconds": 4.529,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "short",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 2936,
+      "count": 5113,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5316,
+      "first_delta": 3.131,
+      "first_text": 4.945,
+      "passed": false,
+      "prompt": 5444,
+      "completion": 268,
+      "seconds": 10.329,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "short",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 2936,
+      "count": 5175,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5390,
+      "first_delta": 3.279,
+      "first_text": 4.485,
+      "passed": false,
+      "prompt": 5733,
+      "completion": 287,
+      "seconds": 11.146,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 2936,
+      "count": 5226,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5346,
+      "first_delta": 3.263,
+      "first_text": 3.942,
+      "passed": false,
+      "prompt": 5476,
+      "completion": 139,
+      "seconds": 7.047,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "short",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 2936,
+      "count": 5263,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.305,
+      "first_text": 4.429,
+      "passed": true,
+      "prompt": 5263,
+      "completion": 51,
+      "seconds": 4.546,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "conditional",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 3726,
+      "count": 5194,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5428,
+      "first_delta": 3.204,
+      "first_text": 5.827,
+      "passed": false,
+      "prompt": 5556,
+      "completion": 294,
+      "seconds": 11.125,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "conditional",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 3726,
+      "count": 5565,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5768,
+      "first_delta": 3.512,
+      "first_text": 4.415,
+      "passed": false,
+      "prompt": 6111,
+      "completion": 282,
+      "seconds": 11.333,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "conditional",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 3726,
+      "count": 5372,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5492,
+      "first_delta": 3.36,
+      "first_text": 4.037,
+      "passed": false,
+      "prompt": 5622,
+      "completion": 139,
+      "seconds": 7.131,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "conditional",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 3726,
+      "count": 5344,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.34,
+      "first_text": 4.469,
+      "passed": true,
+      "prompt": 5344,
+      "completion": 51,
+      "seconds": 4.579,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "conditional",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 3726,
+      "count": 5194,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5428,
+      "first_delta": 3.194,
+      "first_text": 5.811,
+      "passed": false,
+      "prompt": 5556,
+      "completion": 294,
+      "seconds": 11.051,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "conditional",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 3726,
+      "count": 5565,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5768,
+      "first_delta": 3.475,
+      "first_text": 4.357,
+      "passed": false,
+      "prompt": 6111,
+      "completion": 282,
+      "seconds": 11.148,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "conditional",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 3726,
+      "count": 5372,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5492,
+      "first_delta": 3.34,
+      "first_text": 4.024,
+      "passed": false,
+      "prompt": 5622,
+      "completion": 139,
+      "seconds": 7.099,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "conditional",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 3726,
+      "count": 5344,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.351,
+      "first_text": 4.474,
+      "passed": true,
+      "prompt": 5344,
+      "completion": 51,
+      "seconds": 4.602,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "short",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 2936,
+      "count": 5113,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5316,
+      "first_delta": 3.164,
+      "first_text": 5.008,
+      "passed": false,
+      "prompt": 5444,
+      "completion": 268,
+      "seconds": 10.402,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "short",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 2936,
+      "count": 5175,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5390,
+      "first_delta": 3.234,
+      "first_text": 4.442,
+      "passed": false,
+      "prompt": 5733,
+      "completion": 287,
+      "seconds": 11.062,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 2936,
+      "count": 5226,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5346,
+      "first_delta": 3.226,
+      "first_text": 3.903,
+      "passed": false,
+      "prompt": 5476,
+      "completion": 139,
+      "seconds": 7.017,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "short",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 2936,
+      "count": 5263,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.334,
+      "first_text": 4.459,
+      "passed": true,
+      "prompt": 5263,
+      "completion": 51,
+      "seconds": 4.567,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "full",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 3726,
+      "count": 5903,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6137,
+      "first_delta": 3.656,
+      "first_text": 6.32,
+      "passed": false,
+      "prompt": 6265,
+      "completion": 304,
+      "seconds": 11.8,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "full",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 3726,
+      "count": 5965,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6165,
+      "first_delta": 3.699,
+      "first_text": 4.58,
+      "passed": false,
+      "prompt": 6508,
+      "completion": 299,
+      "seconds": 11.81,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "full",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 3726,
+      "count": 6013,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6133,
+      "first_delta": 3.654,
+      "first_text": 4.328,
+      "passed": false,
+      "prompt": 6263,
+      "completion": 139,
+      "seconds": 7.426,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "full",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 3726,
+      "count": 6050,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.709,
+      "first_text": 4.417,
+      "passed": true,
+      "prompt": 6050,
+      "completion": 35,
+      "seconds": 4.543,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 2
+    },
+    {
+      "mode": "full",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 3726,
+      "count": 5903,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6137,
+      "first_delta": 3.621,
+      "first_text": 6.249,
+      "passed": false,
+      "prompt": 6265,
+      "completion": 304,
+      "seconds": 11.913,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "full",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 3726,
+      "count": 5965,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6165,
+      "first_delta": 3.675,
+      "first_text": 4.568,
+      "passed": false,
+      "prompt": 6508,
+      "completion": 299,
+      "seconds": 11.826,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "full",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 3726,
+      "count": 6013,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 6133,
+      "first_delta": 3.661,
+      "first_text": 4.34,
+      "passed": false,
+      "prompt": 6263,
+      "completion": 139,
+      "seconds": 7.436,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "full",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 3726,
+      "count": 6050,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.748,
+      "first_text": 4.447,
+      "passed": true,
+      "prompt": 6050,
+      "completion": 35,
+      "seconds": 4.565,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "short",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 2936,
+      "count": 5113,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5316,
+      "first_delta": 3.207,
+      "first_text": 5.022,
+      "passed": false,
+      "prompt": 5444,
+      "completion": 268,
+      "seconds": 10.379,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "short",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 2936,
+      "count": 5175,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5390,
+      "first_delta": 3.233,
+      "first_text": 4.427,
+      "passed": false,
+      "prompt": 5733,
+      "completion": 287,
+      "seconds": 11.033,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 2936,
+      "count": 5226,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5346,
+      "first_delta": 3.267,
+      "first_text": 3.945,
+      "passed": false,
+      "prompt": 5476,
+      "completion": 139,
+      "seconds": 7.041,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "short",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 2936,
+      "count": 5263,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.297,
+      "first_text": 4.419,
+      "passed": true,
+      "prompt": 5263,
+      "completion": 51,
+      "seconds": 4.526,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "conditional",
+      "case": "recall",
+      "history": 0,
+      "mcp_tokens": 3726,
+      "count": 5194,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5428,
+      "first_delta": 3.241,
+      "first_text": 5.868,
+      "passed": false,
+      "prompt": 5556,
+      "completion": 294,
+      "seconds": 11.109,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "conditional",
+      "case": "multi",
+      "history": 1,
+      "mcp_tokens": 3726,
+      "count": 5565,
+      "calls": [
+        "tray_report",
+        "summarize_csv"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5768,
+      "first_delta": 3.471,
+      "first_text": 4.352,
+      "passed": false,
+      "prompt": 6111,
+      "completion": 282,
+      "seconds": 11.148,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "conditional",
+      "case": "read",
+      "history": 2,
+      "mcp_tokens": 3726,
+      "count": 5372,
+      "calls": [
+        "read_file"
+      ],
+      "confirmations": [],
+      "cached": 5492,
+      "first_delta": 3.329,
+      "first_text": 4.012,
+      "passed": false,
+      "prompt": 5622,
+      "completion": 139,
+      "seconds": 7.103,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    },
+    {
+      "mode": "conditional",
+      "case": "plain",
+      "history": 3,
+      "mcp_tokens": 3726,
+      "count": 5344,
+      "calls": [],
+      "confirmations": [],
+      "cached": 0,
+      "first_delta": 3.342,
+      "first_text": 4.463,
+      "passed": true,
+      "prompt": 5344,
+      "completion": 51,
+      "seconds": 4.591,
+      "verified": true,
+      "exact": true,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 3
+    }
+  ],
+  "history": [
+    {
+      "mode": "full",
+      "case": "recall",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "project_memory"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 6857,
+          "prompt_ms": 4043.971,
+          "predicted_n": 138,
+          "predicted_ms": 3608.282
+        },
+        {
+          "cache_n": 6858,
+          "prompt_n": 236,
+          "prompt_ms": 167.172,
+          "predicted_n": 20,
+          "predicted_ms": 507.56
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 8.39
+    },
+    {
+      "mode": "full",
+      "case": "read",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "read_file"
+      ],
+      "steps": [
+        {
+          "cache_n": 6858,
+          "prompt_n": 29,
+          "prompt_ms": 80.292,
+          "predicted_n": 143,
+          "predicted_ms": 3740.287
+        },
+        {
+          "cache_n": 6888,
+          "prompt_n": 212,
+          "prompt_ms": 150.04,
+          "predicted_n": 18,
+          "predicted_ms": 443.398
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 4.471
+    },
+    {
+      "mode": "full",
+      "case": "csv",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "summarize_csv"
+      ],
+      "steps": [
+        {
+          "cache_n": 6888,
+          "prompt_n": 30,
+          "prompt_ms": 79.772,
+          "predicted_n": 170,
+          "predicted_ms": 4421.777
+        },
+        {
+          "cache_n": 6919,
+          "prompt_n": 196,
+          "prompt_ms": 150.486,
+          "predicted_n": 15,
+          "predicted_ms": 370.177
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 5.08
+    },
+    {
+      "mode": "full",
+      "case": "math",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "calculate"
+      ],
+      "steps": [
+        {
+          "cache_n": 6919,
+          "prompt_n": 27,
+          "prompt_ms": 81.482,
+          "predicted_n": 106,
+          "predicted_ms": 2762.085
+        },
+        {
+          "cache_n": 6947,
+          "prompt_n": 137,
+          "prompt_ms": 128.415,
+          "predicted_n": 85,
+          "predicted_ms": 2179.597
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 5.206
+    },
+    {
+      "mode": "full",
+      "case": "slots",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "tray_report"
+      ],
+      "steps": [
+        {
+          "cache_n": 6947,
+          "prompt_n": 29,
+          "prompt_ms": 79.179,
+          "predicted_n": 119,
+          "predicted_ms": 3073.394
+        },
+        {
+          "cache_n": 6977,
+          "prompt_n": 311,
+          "prompt_ms": 210.518,
+          "predicted_n": 15,
+          "predicted_ms": 374.093
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 3.792
+    },
+    {
+      "mode": "full",
+      "case": "lid",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "inspect_cad"
+      ],
+      "steps": [
+        {
+          "cache_n": 6977,
+          "prompt_n": 28,
+          "prompt_ms": 81.928,
+          "predicted_n": 241,
+          "predicted_ms": 6322.471
+        },
+        {
+          "cache_n": 7006,
+          "prompt_n": 319,
+          "prompt_ms": 477.08,
+          "predicted_n": 80,
+          "predicted_ms": 2059.229
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 12.643
+    },
+    {
+      "mode": "full",
+      "case": "plain",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [],
+      "steps": [
+        {
+          "cache_n": 7006,
+          "prompt_n": 24,
+          "prompt_ms": 74.556,
+          "predicted_n": 56,
+          "predicted_ms": 1444.092
+        }
+      ],
+      "passed": true,
+      "stop": "answer",
+      "seconds": 1.547
+    },
+    {
+      "mode": "early",
+      "case": "recall",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "project_memory"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5089,
+          "prompt_ms": 3032.119,
+          "predicted_n": 167,
+          "predicted_ms": 4353.332
+        },
+        {
+          "cache_n": 5090,
+          "prompt_n": 261,
+          "prompt_ms": 193.029,
+          "predicted_n": 110,
+          "predicted_ms": 2867.225
+        },
+        {
+          "cache_n": 5352,
+          "prompt_n": 219,
+          "prompt_ms": 154.857,
+          "predicted_n": 20,
+          "predicted_ms": 503.841
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "project_memory"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 11.169
+    },
+    {
+      "mode": "early",
+      "case": "read",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "read_file"
+      ],
+      "steps": [
+        {
+          "cache_n": 5089,
+          "prompt_n": 30,
+          "prompt_ms": 166.601,
+          "predicted_n": 179,
+          "predicted_ms": 4690.163
+        },
+        {
+          "cache_n": 5120,
+          "prompt_n": 240,
+          "prompt_ms": 163.457,
+          "predicted_n": 82,
+          "predicted_ms": 2134.62
+        },
+        {
+          "cache_n": 5361,
+          "prompt_n": 194,
+          "prompt_ms": 147.947,
+          "predicted_n": 20,
+          "predicted_ms": 499.687
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "read_file"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 7.869
+    },
+    {
+      "mode": "early",
+      "case": "csv",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "summarize_csv"
+      ],
+      "steps": [
+        {
+          "cache_n": 5120,
+          "prompt_n": 30,
+          "prompt_ms": 81.839,
+          "predicted_n": 111,
+          "predicted_ms": 2881.981
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5420,
+          "prompt_ms": 3246.453,
+          "predicted_n": 84,
+          "predicted_ms": 2184.742
+        },
+        {
+          "cache_n": 5421,
+          "prompt_n": 171,
+          "prompt_ms": 140.21,
+          "predicted_n": 15,
+          "predicted_ms": 363.87
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "summarize_csv"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 8.962
+    },
+    {
+      "mode": "early",
+      "case": "math",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "calculate"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5178,
+          "prompt_ms": 3106.188,
+          "predicted_n": 145,
+          "predicted_ms": 3771.988
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5479,
+          "prompt_ms": 3245.726,
+          "predicted_n": 82,
+          "predicted_ms": 2123.389
+        },
+        {
+          "cache_n": 5480,
+          "prompt_n": 128,
+          "prompt_ms": 102.129,
+          "predicted_n": 15,
+          "predicted_ms": 363.488
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "calculate"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 12.777
+    },
+    {
+      "mode": "early",
+      "case": "slots",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "tray_report"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5208,
+          "prompt_ms": 3104.268,
+          "predicted_n": 150,
+          "predicted_ms": 3872.455
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5462,
+          "prompt_ms": 3234.865,
+          "predicted_n": 67,
+          "predicted_ms": 1715.199
+        },
+        {
+          "cache_n": 5463,
+          "prompt_n": 290,
+          "prompt_ms": 204.393,
+          "predicted_n": 24,
+          "predicted_ms": 599.948
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "tray_report"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 12.794
+    },
+    {
+      "mode": "early",
+      "case": "lid",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "inspect_cad"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5237,
+          "prompt_ms": 3108.278,
+          "predicted_n": 110,
+          "predicted_ms": 2836.624
+        },
+        {
+          "cache_n": 5238,
+          "prompt_n": 281,
+          "prompt_ms": 194.562,
+          "predicted_n": 87,
+          "predicted_ms": 2239.326
+        },
+        {
+          "cache_n": 5520,
+          "prompt_n": 302,
+          "prompt_ms": 490.595,
+          "predicted_n": 27,
+          "predicted_ms": 688.255
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "inspect_cad"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 13.289
+    },
+    {
+      "mode": "early",
+      "case": "plain",
+      "listed": [
+        "check_fit",
+        "inspect_cad",
+        "mcp_tool_search",
+        "project_memory",
+        "read_file",
+        "test_page"
+      ],
+      "calls": [],
+      "steps": [
+        {
+          "cache_n": 5237,
+          "prompt_n": 25,
+          "prompt_ms": 159.185,
+          "predicted_n": 67,
+          "predicted_ms": 1711.794
+        }
+      ],
+      "passed": true,
+      "stop": "answer",
+      "seconds": 1.893
+    },
+    {
+      "mode": "fixed",
+      "case": "recall",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [
+        "project_memory"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 4886,
+          "prompt_ms": 2936.252,
+          "predicted_n": 235,
+          "predicted_ms": 6120.402
+        },
+        {
+          "cache_n": 4887,
+          "prompt_n": 251,
+          "prompt_ms": 163.256,
+          "predicted_n": 20,
+          "predicted_ms": 497.118
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 9.76
+    },
+    {
+      "mode": "fixed",
+      "case": "read",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "read_file"
+      ],
+      "steps": [
+        {
+          "cache_n": 4887,
+          "prompt_n": 29,
+          "prompt_ms": 80.012,
+          "predicted_n": 117,
+          "predicted_ms": 3015.274
+        },
+        {
+          "cache_n": 4917,
+          "prompt_n": 240,
+          "prompt_ms": 164.249,
+          "predicted_n": 82,
+          "predicted_ms": 2101.206
+        },
+        {
+          "cache_n": 5158,
+          "prompt_n": 194,
+          "prompt_ms": 146.638,
+          "predicted_n": 18,
+          "predicted_ms": 441.288
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "read_file"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 6.007
+    },
+    {
+      "mode": "fixed",
+      "case": "csv",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "summarize_csv"
+      ],
+      "steps": [
+        {
+          "cache_n": 4916,
+          "prompt_n": 31,
+          "prompt_ms": 165.976,
+          "predicted_n": 111,
+          "predicted_ms": 2860.117
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5217,
+          "prompt_ms": 3067.631,
+          "predicted_n": 84,
+          "predicted_ms": 2157.587
+        },
+        {
+          "cache_n": 5218,
+          "prompt_n": 171,
+          "prompt_ms": 138.153,
+          "predicted_n": 15,
+          "predicted_ms": 365.851
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "summarize_csv"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 8.814
+    },
+    {
+      "mode": "fixed",
+      "case": "math",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "calculate"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 4975,
+          "prompt_ms": 2966.316,
+          "predicted_n": 108,
+          "predicted_ms": 2784.027
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5276,
+          "prompt_ms": 3091.779,
+          "predicted_n": 82,
+          "predicted_ms": 2111.496
+        },
+        {
+          "cache_n": 5277,
+          "prompt_n": 128,
+          "prompt_ms": 102.562,
+          "predicted_n": 15,
+          "predicted_ms": 366.921
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "calculate"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 11.48
+    },
+    {
+      "mode": "fixed",
+      "case": "slots",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "tray_report"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5005,
+          "prompt_ms": 2971.9,
+          "predicted_n": 150,
+          "predicted_ms": 3878.091
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5259,
+          "prompt_ms": 3075.609,
+          "predicted_n": 67,
+          "predicted_ms": 1746.047
+        },
+        {
+          "cache_n": 5260,
+          "prompt_n": 290,
+          "prompt_ms": 210.919,
+          "predicted_n": 24,
+          "predicted_ms": 613.637
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "tray_report"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 12.555
+    },
+    {
+      "mode": "fixed",
+      "case": "lid",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [
+        "mcp_tool_search",
+        "inspect_cad"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5034,
+          "prompt_ms": 2988.958,
+          "predicted_n": 184,
+          "predicted_ms": 4794.22
+        },
+        {
+          "cache_n": 0,
+          "prompt_n": 5504,
+          "prompt_ms": 3215.188,
+          "predicted_n": 85,
+          "predicted_ms": 2188.739
+        },
+        {
+          "cache_n": 5505,
+          "prompt_n": 302,
+          "prompt_ms": 494.643,
+          "predicted_n": 27,
+          "predicted_ms": 676.489
+        }
+      ],
+      "passed": true,
+      "loaded": [
+        [
+          "inspect_cad"
+        ]
+      ],
+      "verified": true,
+      "stop": "answer",
+      "seconds": 18.06
+    },
+    {
+      "mode": "fixed",
+      "case": "plain",
+      "listed": [
+        "list_files",
+        "mcp_tool_search",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project"
+      ],
+      "calls": [],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 5059,
+          "prompt_ms": 2983.81,
+          "predicted_n": 56,
+          "predicted_ms": 1438.752
+        }
+      ],
+      "passed": true,
+      "stop": "answer",
+      "seconds": 4.442
+    },
+    {
+      "mode": "revised",
+      "case": "recall",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "project_memory"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 6249,
+          "prompt_ms": 3703.809,
+          "predicted_n": 133,
+          "predicted_ms": 3456.224
+        },
+        {
+          "cache_n": 6250,
+          "prompt_n": 236,
+          "prompt_ms": 161.919,
+          "predicted_n": 20,
+          "predicted_ms": 495.886
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 7.874
+    },
+    {
+      "mode": "revised",
+      "case": "read",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "list_files"
+      ],
+      "steps": [
+        {
+          "cache_n": 6250,
+          "prompt_n": 29,
+          "prompt_ms": 80.175,
+          "predicted_n": 145,
+          "predicted_ms": 3808.849
+        }
+      ],
+      "passed": false,
+      "stop": "unexpected call",
+      "seconds": 3.914
+    },
+    {
+      "mode": "revised",
+      "case": "csv",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "summarize_csv"
+      ],
+      "steps": [
+        {
+          "cache_n": 6280,
+          "prompt_n": 26,
+          "prompt_ms": 77.88,
+          "predicted_n": 140,
+          "predicted_ms": 3660.843
+        },
+        {
+          "cache_n": 6307,
+          "prompt_n": 190,
+          "prompt_ms": 140.35,
+          "predicted_n": 15,
+          "predicted_ms": 363.067
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 4.295
+    },
+    {
+      "mode": "revised",
+      "case": "math",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "calculate"
+      ],
+      "steps": [
+        {
+          "cache_n": 6307,
+          "prompt_n": 27,
+          "prompt_ms": 78.763,
+          "predicted_n": 98,
+          "predicted_ms": 2532.814
+        },
+        {
+          "cache_n": 6335,
+          "prompt_n": 148,
+          "prompt_ms": 128.849,
+          "predicted_n": 15,
+          "predicted_ms": 362.954
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 3.155
+    },
+    {
+      "mode": "revised",
+      "case": "slots",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "tray_report"
+      ],
+      "steps": [
+        {
+          "cache_n": 6335,
+          "prompt_n": 29,
+          "prompt_ms": 79.059,
+          "predicted_n": 95,
+          "predicted_ms": 2454.827
+        },
+        {
+          "cache_n": 6365,
+          "prompt_n": 311,
+          "prompt_ms": 208.791,
+          "predicted_n": 47,
+          "predicted_ms": 1199.127
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 3.994
+    },
+    {
+      "mode": "revised",
+      "case": "lid",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [],
+      "steps": [
+        {
+          "cache_n": 6365,
+          "prompt_n": 28,
+          "prompt_ms": 79.456,
+          "predicted_n": 7,
+          "predicted_ms": 160.683
+        }
+      ],
+      "passed": false,
+      "stop": "answer",
+      "seconds": 0.266
+    },
+    {
+      "mode": "revised",
+      "case": "plain",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [],
+      "steps": [
+        {
+          "cache_n": 6399,
+          "prompt_n": 19,
+          "prompt_ms": 72.29,
+          "predicted_n": 65,
+          "predicted_ms": 1664.642
+        }
+      ],
+      "passed": true,
+      "stop": "answer",
+      "seconds": 1.763
+    },
+    {
+      "mode": "short",
+      "case": "recall",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "project_memory"
+      ],
+      "steps": [
+        {
+          "cache_n": 0,
+          "prompt_n": 6067,
+          "prompt_ms": 3587.226,
+          "predicted_n": 133,
+          "predicted_ms": 3444.807
+        },
+        {
+          "cache_n": 6068,
+          "prompt_n": 236,
+          "prompt_ms": 161.347,
+          "predicted_n": 20,
+          "predicted_ms": 490.863
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 7.756
+    },
+    {
+      "mode": "short",
+      "case": "read",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "read_file"
+      ],
+      "steps": [
+        {
+          "cache_n": 6068,
+          "prompt_n": 29,
+          "prompt_ms": 79.792,
+          "predicted_n": 133,
+          "predicted_ms": 3456.826
+        },
+        {
+          "cache_n": 6098,
+          "prompt_n": 213,
+          "prompt_ms": 148.884,
+          "predicted_n": 18,
+          "predicted_ms": 442.294
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 4.18
+    },
+    {
+      "mode": "short",
+      "case": "csv",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "summarize_csv"
+      ],
+      "steps": [
+        {
+          "cache_n": 6098,
+          "prompt_n": 30,
+          "prompt_ms": 80.253,
+          "predicted_n": 119,
+          "predicted_ms": 3075.596
+        },
+        {
+          "cache_n": 6129,
+          "prompt_n": 190,
+          "prompt_ms": 141.775,
+          "predicted_n": 15,
+          "predicted_ms": 367.365
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 3.718
+    },
+    {
+      "mode": "short",
+      "case": "math",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "calculate"
+      ],
+      "steps": [
+        {
+          "cache_n": 6129,
+          "prompt_n": 27,
+          "prompt_ms": 79.823,
+          "predicted_n": 98,
+          "predicted_ms": 2543.713
+        },
+        {
+          "cache_n": 6157,
+          "prompt_n": 148,
+          "prompt_ms": 131.325,
+          "predicted_n": 15,
+          "predicted_ms": 370.348
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 3.176
+    },
+    {
+      "mode": "short",
+      "case": "slots",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "tray_report"
+      ],
+      "steps": [
+        {
+          "cache_n": 6157,
+          "prompt_n": 29,
+          "prompt_ms": 79.653,
+          "predicted_n": 125,
+          "predicted_ms": 3248.196
+        },
+        {
+          "cache_n": 6187,
+          "prompt_n": 311,
+          "prompt_ms": 209.069,
+          "predicted_n": 17,
+          "predicted_ms": 416.939
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 4.006
+    },
+    {
+      "mode": "short",
+      "case": "lid",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [
+        "inspect_cad"
+      ],
+      "steps": [
+        {
+          "cache_n": 6187,
+          "prompt_n": 28,
+          "prompt_ms": 79.445,
+          "predicted_n": 191,
+          "predicted_ms": 4948.282
+        },
+        {
+          "cache_n": 6216,
+          "prompt_n": 321,
+          "prompt_ms": 470.202,
+          "predicted_n": 27,
+          "predicted_ms": 673.699
+        }
+      ],
+      "passed": true,
+      "verified": true,
+      "stop": "answer",
+      "seconds": 9.959
+    },
+    {
+      "mode": "short",
+      "case": "plain",
+      "listed": [
+        "browser_read",
+        "build_cad",
+        "calculate",
+        "check_fit",
+        "deep_research",
+        "find_handoffs",
+        "github_snapshot",
+        "inspect_cad",
+        "list_files",
+        "patch_copy",
+        "project_map",
+        "project_memory",
+        "read_file",
+        "resume_project",
+        "revise_project",
+        "save_handoff",
+        "shop_compare",
+        "stage_code",
+        "summarize_csv",
+        "test_page",
+        "tray_report"
+      ],
+      "calls": [],
+      "steps": [
+        {
+          "cache_n": 6216,
+          "prompt_n": 24,
+          "prompt_ms": 74.287,
+          "predicted_n": 65,
+          "predicted_ms": 1676.05
+        }
+      ],
+      "passed": true,
+      "stop": "answer",
+      "seconds": 1.776
+    }
+  ],
+  "supplement": [
+    {
+      "mode": "full",
+      "case": "deny",
+      "history": 0,
+      "mcp_tokens": 3682,
+      "count": 5867,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "deny"
+      ],
+      "cached": 6110,
+      "first_delta": 3.598,
+      "first_text": 6.476,
+      "passed": false,
+      "prompt": 6168,
+      "completion": 269,
+      "seconds": 10.739,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "dispatches": [],
+      "repeat": 1
+    },
+    {
+      "mode": "full",
+      "case": "recall",
+      "history": 1,
+      "mcp_tokens": 3682,
+      "count": 5910,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6192,
+      "first_delta": 3.672,
+      "first_text": 8.105,
+      "passed": false,
+      "prompt": 6316,
+      "completion": 364,
+      "seconds": 13.451,
+      "verified": true,
+      "exact": false,
+      "final_exact": false,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "full",
+      "case": "slots",
+      "history": 2,
+      "mcp_tokens": 3682,
+      "count": 5952,
+      "calls": [
+        "tray_report"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 6041,
+      "first_delta": 3.687,
+      "first_text": 3.999,
+      "passed": false,
+      "prompt": 6278,
+      "completion": 107,
+      "seconds": 6.696,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "full",
+      "case": "lid",
+      "history": 3,
+      "mcp_tokens": 3682,
+      "count": 5994,
+      "calls": [
+        "inspect_cad"
+      ],
+      "confirmations": [],
+      "cached": 6125,
+      "first_delta": 3.676,
+      "first_text": 4.69,
+      "passed": false,
+      "prompt": 6357,
+      "completion": 199,
+      "seconds": 12.962,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "revised",
+      "case": "deny",
+      "history": 0,
+      "mcp_tokens": 3074,
+      "count": 5259,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "deny"
+      ],
+      "cached": 5463,
+      "first_delta": 3.281,
+      "first_text": 5.581,
+      "passed": false,
+      "prompt": 5521,
+      "completion": 230,
+      "seconds": 9.385,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "dispatches": [],
+      "repeat": 1
+    },
+    {
+      "mode": "revised",
+      "case": "recall",
+      "history": 1,
+      "mcp_tokens": 3074,
+      "count": 5302,
+      "calls": [
+        "project_memory"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5561,
+      "first_delta": 3.332,
+      "first_text": 6.758,
+      "passed": false,
+      "prompt": 5685,
+      "completion": 320,
+      "seconds": 11.842,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "revised",
+      "case": "slots",
+      "history": 2,
+      "mcp_tokens": 3074,
+      "count": 5342,
+      "calls": [
+        "tray_report"
+      ],
+      "confirmations": [
+        "allow"
+      ],
+      "cached": 5431,
+      "first_delta": 3.346,
+      "first_text": 3.657,
+      "passed": false,
+      "prompt": 5668,
+      "completion": 107,
+      "seconds": 6.367,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    },
+    {
+      "mode": "revised",
+      "case": "lid",
+      "history": 3,
+      "mcp_tokens": 3074,
+      "count": 5384,
+      "calls": [
+        "inspect_cad"
+      ],
+      "confirmations": [],
+      "cached": 5538,
+      "first_delta": 3.386,
+      "first_text": 4.993,
+      "passed": false,
+      "prompt": 5770,
+      "completion": 222,
+      "seconds": 13.276,
+      "verified": true,
+      "exact": false,
+      "final_exact": true,
+      "contains": true,
+      "repeat": 1
+    }
+  ],
+  "ranks": [
+    {
+      "expected": "list_files",
+      "query": "What's in my Inbox?",
+      "full": 2,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "list_files",
+      "query": "Show the newest output folders.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "read_file",
+      "query": "Read the second page of Inbox/Drawing.pdf.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "read_file",
+      "query": "Extract rows from my Excel workbook.",
+      "full": 1,
+      "short": 2,
+      "revised": 1
+    },
+    {
+      "expected": "summarize_csv",
+      "query": "Average the weight column in Inbox/Mass.csv.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "summarize_csv",
+      "query": "How many blanks are in the humidity CSV?",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "calculate",
+      "query": "Evaluate sqrt(12.25) + 4.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "calculate",
+      "query": "What is 17 times 27?",
+      "full": null,
+      "short": null,
+      "revised": 1
+    },
+    {
+      "expected": "check_fit",
+      "query": "Check fit for aligned 20x30x9 in 22x32x10 with 0.4 per side.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "check_fit",
+      "query": "Compare two bounding boxes with 1 mm clearance.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "inspect_cad",
+      "query": "Measure the original DryBox lid in Z.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "inspect_cad",
+      "query": "How tall is Inbox/Bracket.stl?",
+      "full": 1,
+      "short": 3,
+      "revised": 1
+    },
+    {
+      "expected": "tray_report",
+      "query": "Count the original tray ventilation slots.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "tray_report",
+      "query": "Show the saved DryBox assembly overlap.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "build_cad",
+      "query": "Generate a plate with four holes in STEP and STL.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "build_cad",
+      "query": "Create a new 60 mm wide tray.",
+      "full": 4,
+      "short": 2,
+      "revised": 3
+    },
+    {
+      "expected": "stage_code",
+      "query": "Create two new source files for a timer.",
+      "full": 3,
+      "short": 3,
+      "revised": 3
+    },
+    {
+      "expected": "stage_code",
+      "query": "Write a new Python script to Results.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "patch_copy",
+      "query": "Replace a single line in a copy of Inbox/Rate.py.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "patch_copy",
+      "query": "Patch just the title in one text file.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "save_handoff",
+      "query": "Save a handoff with our next steps.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "save_handoff",
+      "query": "Record the decisions and blockers for tomorrow.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "find_handoffs",
+      "query": "Find older project notes for Lamp.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "find_handoffs",
+      "query": "Show earlier handoffs for Gear.",
+      "full": 2,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "github_snapshot",
+      "query": "Look up the public GitHub repo unslothai/unsloth.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "github_snapshot",
+      "query": "Recent commits in github.com/python/cpython?",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "project_map",
+      "query": "Map Inbox/Clock and locate its main function.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "project_map",
+      "query": "What is the structure of my source folder?",
+      "full": 5,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "revise_project",
+      "query": "Stage an unchanged copy of Inbox/Clock.",
+      "full": 3,
+      "short": 3,
+      "revised": 3
+    },
+    {
+      "expected": "revise_project",
+      "query": "Make edits in two files of a project copy.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "test_page",
+      "query": "Check the staged page on mobile.",
+      "full": 1,
+      "short": 2,
+      "revised": 1
+    },
+    {
+      "expected": "test_page",
+      "query": "Test the button on Results/Code-Demo/index.html.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "resume_project",
+      "query": "Where did we leave off?",
+      "full": null,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "resume_project",
+      "query": "Continue the latest tested build of Clock.",
+      "full": 5,
+      "short": 3,
+      "revised": 3
+    },
+    {
+      "expected": "project_memory",
+      "query": "Remember the preferred lid gap for Quartz.",
+      "full": 3,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "project_memory",
+      "query": "Forget the print_speed key for Wheel.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "deep_research",
+      "query": "Fact check bearing specs with public sources.",
+      "full": 5,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "deep_research",
+      "query": "Research the manufacturer's material data.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "shop_compare",
+      "query": "Compare current prices for a digital caliper.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "shop_compare",
+      "query": "Which Amazon offers have free shipping?",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "browser_read",
+      "query": "Read the replies on this Reddit discussion.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "browser_read",
+      "query": "Follow a link in the browser and expand comments.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    }
+  ],
+  "fresh": [
+    {
+      "expected": "list_files",
+      "query": "Which folders did we generate recently?",
+      "full": null,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "read_file",
+      "query": "Pull the first paragraph from my Word document.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "summarize_csv",
+      "query": "Find missing readings in the CSV export.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "calculate",
+      "query": "Compute 32 divided by 8.",
+      "full": null,
+      "short": null,
+      "revised": null
+    },
+    {
+      "expected": "check_fit",
+      "query": "Will the part fit if I need clearance on both sides?",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "inspect_cad",
+      "query": "Get the Z extent of a STEP model.",
+      "full": null,
+      "short": 3,
+      "revised": 1
+    },
+    {
+      "expected": "tray_report",
+      "query": "How many vents in the factory DryBox design?",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "build_cad",
+      "query": "Make a plate with two mounting holes.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "stage_code",
+      "query": "Prepare a fresh Javascript file for a counter.",
+      "full": 3,
+      "short": 3,
+      "revised": 3
+    },
+    {
+      "expected": "patch_copy",
+      "query": "Change a unique sentence in a duplicate of the readme.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "save_handoff",
+      "query": "Write down today's decisions so we can pick this up tomorrow.",
+      "full": 1,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "find_handoffs",
+      "query": "What did we put in the last few handoffs?",
+      "full": 2,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "github_snapshot",
+      "query": "List issues for github.com/owner/repo.",
+      "full": 2,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "project_map",
+      "query": "Locate the entry point inside my source tree.",
+      "full": null,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "revise_project",
+      "query": "Duplicate the project and change both CSS files.",
+      "full": 3,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "test_page",
+      "query": "Verify the staged HTML layout at phone widths.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "resume_project",
+      "query": "Reopen the last working build of my timer.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "project_memory",
+      "query": "Remove the outdated nozzle preference for the printer.",
+      "full": null,
+      "short": 1,
+      "revised": 1
+    },
+    {
+      "expected": "deep_research",
+      "query": "Cross-check this claim against independent sources.",
+      "full": null,
+      "short": 2,
+      "revised": 2
+    },
+    {
+      "expected": "shop_compare",
+      "query": "Where can I buy a replacement motor for less?",
+      "full": null,
+      "short": null,
+      "revised": null
+    },
+    {
+      "expected": "browser_read",
+      "query": "Expand the nested replies in my saved thread.",
+      "full": 2,
+      "short": 2,
+      "revised": 2
+    }
+  ],
+  "sizes": [
+    {
+      "mode": "full",
+      "catalog": 21,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1274
+    },
+    {
+      "mode": "full",
+      "catalog": 21,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1274
+    },
+    {
+      "mode": "full",
+      "catalog": 21,
+      "context": 49152,
+      "search": false,
+      "initial": 21,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 2705
+    },
+    {
+      "mode": "early",
+      "catalog": 21,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1274
+    },
+    {
+      "mode": "early",
+      "catalog": 21,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1274
+    },
+    {
+      "mode": "early",
+      "catalog": 21,
+      "context": 49152,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1274
+    },
+    {
+      "mode": "fixed",
+      "catalog": 21,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1106
+    },
+    {
+      "mode": "fixed",
+      "catalog": 21,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1106
+    },
+    {
+      "mode": "fixed",
+      "catalog": 21,
+      "context": 49152,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2705,
+      "listed": 1106
+    },
+    {
+      "mode": "revised",
+      "catalog": 21,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 2097,
+      "listed": 1115
+    },
+    {
+      "mode": "revised",
+      "catalog": 21,
+      "context": 24576,
+      "search": false,
+      "initial": 21,
+      "stable": true,
+      "serialized": 2097,
+      "listed": 2097
+    },
+    {
+      "mode": "revised",
+      "catalog": 21,
+      "context": 49152,
+      "search": false,
+      "initial": 21,
+      "stable": true,
+      "serialized": 2097,
+      "listed": 2097
+    },
+    {
+      "mode": "full",
+      "catalog": 42,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1647
+    },
+    {
+      "mode": "full",
+      "catalog": 42,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1647
+    },
+    {
+      "mode": "full",
+      "catalog": 42,
+      "context": 49152,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1647
+    },
+    {
+      "mode": "early",
+      "catalog": 42,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1278
+    },
+    {
+      "mode": "early",
+      "catalog": 42,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1647
+    },
+    {
+      "mode": "early",
+      "catalog": 42,
+      "context": 49152,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1647
+    },
+    {
+      "mode": "fixed",
+      "catalog": 42,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1117
+    },
+    {
+      "mode": "fixed",
+      "catalog": 42,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1486
+    },
+    {
+      "mode": "fixed",
+      "catalog": 42,
+      "context": 49152,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 5304,
+      "listed": 1486
+    },
+    {
+      "mode": "revised",
+      "catalog": 42,
+      "context": 16384,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 4088,
+      "listed": 1599
+    },
+    {
+      "mode": "revised",
+      "catalog": 42,
+      "context": 24576,
+      "search": true,
+      "initial": 5,
+      "stable": true,
+      "serialized": 4088,
+      "listed": 1599
+    },
+    {
+      "mode": "revised",
+      "catalog": 42,
+      "context": 49152,
+      "search": false,
+      "initial": 42,
+      "stable": true,
+      "serialized": 4088,
+      "listed": 4088
+    }
+  ]
+}

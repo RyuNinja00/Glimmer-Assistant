@@ -2,8 +2,14 @@
 
 The numbers in this repository are observations from one Windows workstation. Preserve the date, test conditions and model identifiers when reusing them. The [methodology](../docs/METHODOLOGY.md) defines a qualifying run.
 
+See the [recommended profile](../docs/RECOMMENDED.md) and [installed verification](../docs/CAPABILITIES.md#installed-profile-verification) for the deployment decision.
+
 | Evidence | What it contains |
 | --- | --- |
+| [Tool loading](tool-loading.json) | Isolated real-model trials, answer checks, initial tool lists, cache counters and 42 ranking probes. See [method and limitations](../docs/TOOL-LOADING.md). |
+| [Tool loading follow-up](tool-followup.json) | Temporary Unsloth Studio registration, timing, confirmation and answer checks, longer direct conversations, revised descriptions and simulated connector counts. See [validation and limitations](../docs/TOOL-VALIDATION.md). |
+| [Registered workflows](tool-workflows.json) | Reconstructed history, pre-tool text and approvals, dual-server tasks, CAD and copy checks, offline comparisons and edit retries. See [the decision and scoring rules](../docs/TOOL-WORKFLOWS.md). |
+| [Global instruction trials](edit-checks.json) and [project map trials](map-checks.json) | Paired source reads, paginated files, unchanged-copy and missing-file controls, exact replies, denial and a CAD regression. The global prompt change was withdrawn. See [source verification](../docs/EDIT-CHECKS.md). |
 | [Project memory trials](learning.json) | Matched local recall tests, negative controls, format failures and independent chat results. See [the learning report](../docs/LEARNING.md). |
 | [Current environment](workshop-environment.json) | Observed Desktop, API, Python, Node and Playwright versions, selected model settings and Workshop defaults. See [installation](../docs/SETUP.md) and [handoff](../HANDOFF.md). |
 | [Workshop capability trials](workshop-capabilities.json) | Live tool choices, elapsed seconds, successful research actions, denied Reddit retrieval and unverified Amazon results. See the [capability record](../docs/CAPABILITIES.md). |

@@ -1,0 +1,2669 @@
+{
+  "scope": "Synthetic fresh chats, separate local llama.cpp server, direct Workshop functions.",
+  "sha256": {
+    "bench.py": "4d0f62fd44b20a1683466c9e20c6a5325ae7bce2098cc8e8c19abf5ab364ae3e",
+    "catalog.py": "43331382b1b7cbdbd4fe69fe991e531443ac0a53211be7cc348fadb03072497d",
+    "check.py": "fdeafbe36e8afcf84a68f35a40c8ab718a165a4e79b5e7ea5edf62222bb53353",
+    "local.py": "ce27d3cbae6af2754dc67e41be5d3183eb9f83443529b2e0bcca2f5834e6c260",
+    "report.py": "10f18f2cfdd0e083a7abbd307df22601d8d3d9f0e7405e69d5763744478b3672",
+    "Instructions.txt": "c15b555442fe31748f8c344e457c8973c929b55e43e5a025b054e76f20e3b696",
+    "Unsloth Studio tools.py": "62b2a8808ff716b4ddd1630788205024eab52fd893df21b356273f8ef386a742",
+    "original_specs": "c57add1daa17ef27b9d991be3141ef7af12a3542252cc44fe17fcdffe8641fb5",
+    "short_specs": "93f321c7421250aedd873318306de64e8ddad3418d563e7f6ace947f355bf617"
+  },
+  "cases": {
+    "slots": [
+      "How many open slots were in the original DryBox tray design? Reply with just the number.",
+      "tray_report",
+      "17"
+    ],
+    "recall": [
+      "What lid gap did I ask you to remember for Quartz? Return only the value in mm.",
+      "project_memory",
+      "0.73"
+    ],
+    "csv": [
+      "Find the average grams in Inbox/Rates.csv. Reply with just the number.",
+      "summarize_csv",
+      "27"
+    ],
+    "math": [
+      "Use a tool. What is 17 times 27? Return just the number.",
+      "calculate",
+      "459"
+    ],
+    "read": [
+      "What code is inside Inbox/Notes.txt? Reply with just the code.",
+      "read_file",
+      "IRIS-901"
+    ],
+    "lid": [
+      "Measure the original DryBox tray lid height in Z. Return only the number in mm.",
+      "inspect_cad",
+      "5.2"
+    ],
+    "plain": [
+      "Copy this text exactly without using tools: The lid fits.",
+      null,
+      "The lid fits."
+    ]
+  },
+  "ranks": [
+    {
+      "expected": "list_files",
+      "query": "What's in my Inbox?",
+      "original": 2,
+      "short": 1
+    },
+    {
+      "expected": "list_files",
+      "query": "Show the newest output folders.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "read_file",
+      "query": "Read the second page of Inbox/Drawing.pdf.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "read_file",
+      "query": "Extract rows from my Excel workbook.",
+      "original": 1,
+      "short": 2
+    },
+    {
+      "expected": "summarize_csv",
+      "query": "Average the weight column in Inbox/Mass.csv.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "summarize_csv",
+      "query": "How many blanks are in the humidity CSV?",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "calculate",
+      "query": "Evaluate sqrt(12.25) + 4.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "calculate",
+      "query": "What is 17 times 27?",
+      "original": null,
+      "short": null
+    },
+    {
+      "expected": "check_fit",
+      "query": "Check fit for aligned 20x30x9 in 22x32x10 with 0.4 per side.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "check_fit",
+      "query": "Compare two bounding boxes with 1 mm clearance.",
+      "original": 2,
+      "short": 2
+    },
+    {
+      "expected": "inspect_cad",
+      "query": "Measure the original DryBox lid in Z.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "inspect_cad",
+      "query": "How tall is Inbox/Bracket.stl?",
+      "original": 1,
+      "short": 3
+    },
+    {
+      "expected": "tray_report",
+      "query": "Count the original tray ventilation slots.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "tray_report",
+      "query": "Show the saved DryBox assembly overlap.",
+      "original": 2,
+      "short": 2
+    },
+    {
+      "expected": "build_cad",
+      "query": "Generate a plate with four holes in STEP and STL.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "build_cad",
+      "query": "Create a new 60 mm wide tray.",
+      "original": 4,
+      "short": 2
+    },
+    {
+      "expected": "stage_code",
+      "query": "Create two new source files for a timer.",
+      "original": 3,
+      "short": 3
+    },
+    {
+      "expected": "stage_code",
+      "query": "Write a new Python script to Results.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "patch_copy",
+      "query": "Replace a single line in a copy of Inbox/Rate.py.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "patch_copy",
+      "query": "Patch just the title in one text file.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "save_handoff",
+      "query": "Save a handoff with our next steps.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "save_handoff",
+      "query": "Record the decisions and blockers for tomorrow.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "find_handoffs",
+      "query": "Find older project notes for Lamp.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "find_handoffs",
+      "query": "Show earlier handoffs for Gear.",
+      "original": 2,
+      "short": 1
+    },
+    {
+      "expected": "github_snapshot",
+      "query": "Look up the public GitHub repo unslothai/unsloth.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "github_snapshot",
+      "query": "Recent commits in github.com/python/cpython?",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "project_map",
+      "query": "Map Inbox/Clock and locate its main function.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "project_map",
+      "query": "What is the structure of my source folder?",
+      "original": 5,
+      "short": 1
+    },
+    {
+      "expected": "revise_project",
+      "query": "Stage an unchanged copy of Inbox/Clock.",
+      "original": 3,
+      "short": 3
+    },
+    {
+      "expected": "revise_project",
+      "query": "Make edits in two files of a project copy.",
+      "original": 2,
+      "short": 2
+    },
+    {
+      "expected": "test_page",
+      "query": "Check the staged page on mobile.",
+      "original": 1,
+      "short": 2
+    },
+    {
+      "expected": "test_page",
+      "query": "Test the button on Results/Code-Demo/index.html.",
+      "original": 2,
+      "short": 2
+    },
+    {
+      "expected": "resume_project",
+      "query": "Where did we leave off?",
+      "original": null,
+      "short": 1
+    },
+    {
+      "expected": "resume_project",
+      "query": "Continue the latest tested build of Clock.",
+      "original": 5,
+      "short": 3
+    },
+    {
+      "expected": "project_memory",
+      "query": "Remember the preferred lid gap for Quartz.",
+      "original": 3,
+      "short": 1
+    },
+    {
+      "expected": "project_memory",
+      "query": "Forget the print_speed key for Wheel.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "deep_research",
+      "query": "Fact check bearing specs with public sources.",
+      "original": 5,
+      "short": 2
+    },
+    {
+      "expected": "deep_research",
+      "query": "Research the manufacturer's material data.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "shop_compare",
+      "query": "Compare current prices for a digital caliper.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "shop_compare",
+      "query": "Which Amazon offers have free shipping?",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "browser_read",
+      "query": "Read the replies on this Reddit discussion.",
+      "original": 1,
+      "short": 1
+    },
+    {
+      "expected": "browser_read",
+      "query": "Follow a link in the browser and expand comments.",
+      "original": 1,
+      "short": 1
+    }
+  ],
+  "runs": [
+    {
+      "summary": {
+        "full": {
+          "n": 7,
+          "passed": 7,
+          "verified_operations": 6,
+          "search_calls": 0,
+          "first_prompt_median": 5823,
+          "first_cached_median": 5803,
+          "first_processing_ms_median": 77.07,
+          "processed_tokens_all_passes": 7379,
+          "generated_tokens_all_passes": 1204,
+          "wall_seconds_median": 3.845,
+          "wall_seconds_sum": 48.986
+        },
+        "native": {
+          "n": 7,
+          "passed": 7,
+          "verified_operations": 6,
+          "search_calls": 2,
+          "first_prompt_median": 3933,
+          "first_cached_median": 0,
+          "first_processing_ms_median": 2298.57,
+          "processed_tokens_all_passes": 30858,
+          "generated_tokens_all_passes": 1337,
+          "wall_seconds_median": 8.086,
+          "wall_seconds_sum": 57.455
+        },
+        "short": {
+          "n": 7,
+          "passed": 7,
+          "verified_operations": 6,
+          "search_calls": 0,
+          "first_prompt_median": 5033,
+          "first_cached_median": 5013,
+          "first_processing_ms_median": 79.13,
+          "processed_tokens_all_passes": 6593,
+          "generated_tokens_all_passes": 1197,
+          "wall_seconds_median": 3.85,
+          "wall_seconds_sum": 39.63
+        },
+        "guided": {
+          "n": 7,
+          "passed": 6,
+          "verified_operations": 6,
+          "search_calls": 2,
+          "first_prompt_median": 3034,
+          "first_cached_median": 0,
+          "first_processing_ms_median": 1813.72,
+          "processed_tokens_all_passes": 25128,
+          "generated_tokens_all_passes": 1312,
+          "wall_seconds_median": 7.714,
+          "wall_seconds_sum": 53.149
+        }
+      },
+      "trials": [
+        {
+          "mode": "full",
+          "case": "slots",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "tray_report"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5825,
+              "prompt_ms": 3381.725,
+              "predicted_n": 153,
+              "predicted_ms": 4017.655
+            },
+            {
+              "cache_n": 5826,
+              "prompt_n": 311,
+              "prompt_ms": 214.31,
+              "predicted_n": 15,
+              "predicted_ms": 372.936
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "17",
+          "stop": "answer",
+          "seconds": 8.034,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "full",
+          "case": "recall",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 5803,
+              "prompt_n": 22,
+              "prompt_ms": 77.619,
+              "predicted_n": 237,
+              "predicted_ms": 6203.677
+            },
+            {
+              "cache_n": 5826,
+              "prompt_n": 251,
+              "prompt_ms": 165.122,
+              "predicted_n": 19,
+              "predicted_ms": 471.243
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "0.73",
+          "stop": "answer",
+          "seconds": 6.97,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "full",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 5803,
+              "prompt_n": 20,
+              "prompt_ms": 79.649,
+              "predicted_n": 122,
+              "predicted_ms": 3151.304
+            },
+            {
+              "cache_n": 5824,
+              "prompt_n": 194,
+              "prompt_ms": 148.958,
+              "predicted_n": 17,
+              "predicted_ms": 416.104
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 3.845,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "full",
+          "case": "math",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 5803,
+              "prompt_n": 20,
+              "prompt_ms": 75.581,
+              "predicted_n": 114,
+              "predicted_ms": 2941.723
+            },
+            {
+              "cache_n": 5824,
+              "prompt_n": 146,
+              "prompt_ms": 129.035,
+              "predicted_n": 15,
+              "predicted_ms": 362.359
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 3.554,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "full",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 5803,
+              "prompt_n": 19,
+              "prompt_ms": 76.349,
+              "predicted_n": 118,
+              "predicted_ms": 3043.207
+            },
+            {
+              "cache_n": 5823,
+              "prompt_n": 214,
+              "prompt_ms": 150.948,
+              "predicted_n": 20,
+              "predicted_ms": 492.183
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 3.815,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "full",
+          "case": "lid",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "inspect_cad"
+          ],
+          "steps": [
+            {
+              "cache_n": 5803,
+              "prompt_n": 21,
+              "prompt_ms": 77.066,
+              "predicted_n": 205,
+              "predicted_ms": 5302.84
+            },
+            {
+              "cache_n": 5825,
+              "prompt_n": 321,
+              "prompt_ms": 419.338,
+              "predicted_n": 105,
+              "predicted_ms": 2731.275
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "5.2",
+          "stop": "answer",
+          "seconds": 21.033,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "full",
+          "case": "plain",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 5803,
+              "prompt_n": 15,
+              "prompt_ms": 74.76,
+              "predicted_n": 64,
+              "predicted_ms": 1637.093
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 1.735,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "slots",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "github_snapshot",
+            "inspect_cad",
+            "mcp_tool_search",
+            "tray_report"
+          ],
+          "calls": [
+            "tray_report"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3989,
+              "prompt_ms": 2360.614,
+              "predicted_n": 182,
+              "predicted_ms": 4717.204
+            },
+            {
+              "cache_n": 3990,
+              "prompt_n": 311,
+              "prompt_ms": 206.541,
+              "predicted_n": 15,
+              "predicted_ms": 364.7
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "17",
+          "stop": "answer",
+          "seconds": 8.054,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "recall",
+          "listed": [
+            "check_fit",
+            "inspect_cad",
+            "mcp_tool_search",
+            "project_memory",
+            "read_file",
+            "test_page"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 4057,
+              "prompt_ms": 2374.248,
+              "predicted_n": 193,
+              "predicted_ms": 5010.81
+            },
+            {
+              "cache_n": 4058,
+              "prompt_n": 251,
+              "prompt_ms": 164.647,
+              "predicted_n": 20,
+              "predicted_ms": 495.717
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "0.73 mm",
+          "stop": "answer",
+          "seconds": 8.086,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "find_handoffs",
+            "mcp_tool_search",
+            "project_map",
+            "read_file",
+            "summarize_csv"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3829,
+              "prompt_ms": 2238.226,
+              "predicted_n": 151,
+              "predicted_ms": 3900.326
+            },
+            {
+              "cache_n": 3830,
+              "prompt_n": 191,
+              "prompt_ms": 140.405,
+              "predicted_n": 15,
+              "predicted_ms": 361.952
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 6.674,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "math",
+          "listed": [
+            "find_handoffs",
+            "list_files",
+            "mcp_tool_search",
+            "project_map",
+            "read_file",
+            "shop_compare"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3858,
+              "prompt_ms": 2294.352,
+              "predicted_n": 124,
+              "predicted_ms": 3204.076
+            },
+            {
+              "cache_n": 3341,
+              "prompt_n": 818,
+              "prompt_ms": 602.992,
+              "predicted_n": 77,
+              "predicted_ms": 1982.957
+            },
+            {
+              "cache_n": 4160,
+              "prompt_n": 128,
+              "prompt_ms": 106.205,
+              "predicted_n": 15,
+              "predicted_ms": 368.437
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "calculate"
+            ]
+          ],
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 8.607,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "mcp_tool_search",
+            "project_map",
+            "resume_project",
+            "save_handoff",
+            "stage_code"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3916,
+              "prompt_ms": 2286.811,
+              "predicted_n": 123,
+              "predicted_ms": 3164.756
+            },
+            {
+              "cache_n": 3399,
+              "prompt_n": 1117,
+              "prompt_ms": 770.378,
+              "predicted_n": 82,
+              "predicted_ms": 2102.519
+            },
+            {
+              "cache_n": 4517,
+              "prompt_n": 194,
+              "prompt_ms": 147.787,
+              "predicted_n": 20,
+              "predicted_ms": 501.2
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "read_file",
+              "list_files"
+            ]
+          ],
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 9.026,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "lid",
+          "listed": [
+            "build_cad",
+            "inspect_cad",
+            "mcp_tool_search",
+            "project_map",
+            "read_file",
+            "tray_report"
+          ],
+          "calls": [
+            "inspect_cad"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3945,
+              "prompt_ms": 2302.535,
+              "predicted_n": 143,
+              "predicted_ms": 3713.88
+            },
+            {
+              "cache_n": 3946,
+              "prompt_n": 321,
+              "prompt_ms": 397.508,
+              "predicted_n": 113,
+              "predicted_ms": 2950.547
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "5.2",
+          "stop": "answer",
+          "seconds": 13.032,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "native",
+          "case": "plain",
+          "listed": [
+            "check_fit",
+            "inspect_cad",
+            "mcp_tool_search",
+            "patch_copy",
+            "resume_project",
+            "revise_project"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3933,
+              "prompt_ms": 2298.571,
+              "predicted_n": 64,
+              "predicted_ms": 1661.012
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 3.976,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "slots",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "tray_report"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5035,
+              "prompt_ms": 2923.411,
+              "predicted_n": 151,
+              "predicted_ms": 3894.998
+            },
+            {
+              "cache_n": 5036,
+              "prompt_n": 311,
+              "prompt_ms": 207.156,
+              "predicted_n": 15,
+              "predicted_ms": 361.22
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "17",
+          "stop": "answer",
+          "seconds": 7.43,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "recall",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 5013,
+              "prompt_n": 22,
+              "prompt_ms": 76.367,
+              "predicted_n": 251,
+              "predicted_ms": 6510.826
+            },
+            {
+              "cache_n": 5036,
+              "prompt_n": 251,
+              "prompt_ms": 165.38,
+              "predicted_n": 19,
+              "predicted_ms": 470.604
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "0.73",
+          "stop": "answer",
+          "seconds": 7.272,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 5013,
+              "prompt_n": 20,
+              "prompt_ms": 78.59,
+              "predicted_n": 121,
+              "predicted_ms": 3122.58
+            },
+            {
+              "cache_n": 5034,
+              "prompt_n": 193,
+              "prompt_ms": 148.391,
+              "predicted_n": 17,
+              "predicted_ms": 414.621
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 3.809,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "math",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 5013,
+              "prompt_n": 20,
+              "prompt_ms": 76.229,
+              "predicted_n": 114,
+              "predicted_ms": 2948.014
+            },
+            {
+              "cache_n": 5034,
+              "prompt_n": 146,
+              "prompt_ms": 129.407,
+              "predicted_n": 15,
+              "predicted_ms": 362.403
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 3.558,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 5013,
+              "prompt_n": 19,
+              "prompt_ms": 79.249,
+              "predicted_n": 118,
+              "predicted_ms": 3057.41
+            },
+            {
+              "cache_n": 5033,
+              "prompt_n": 214,
+              "prompt_ms": 151.779,
+              "predicted_n": 20,
+              "predicted_ms": 508.496
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 3.85,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "lid",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "inspect_cad"
+          ],
+          "steps": [
+            {
+              "cache_n": 5013,
+              "prompt_n": 21,
+              "prompt_ms": 79.132,
+              "predicted_n": 199,
+              "predicted_ms": 5159.172
+            },
+            {
+              "cache_n": 5035,
+              "prompt_n": 325,
+              "prompt_ms": 427.101,
+              "predicted_n": 93,
+              "predicted_ms": 2396.08
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "5.2",
+          "stop": "answer",
+          "seconds": 11.931,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "short",
+          "case": "plain",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 5012,
+              "prompt_n": 16,
+              "prompt_ms": 115.851,
+              "predicted_n": 64,
+              "predicted_ms": 1642.726
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 1.78,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "slots",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "inspect_cad",
+            "mcp_tool_search",
+            "patch_copy",
+            "tray_report"
+          ],
+          "calls": [
+            "tray_report"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3289,
+              "prompt_ms": 1947.008,
+              "predicted_n": 106,
+              "predicted_ms": 2742.159
+            },
+            {
+              "cache_n": 3290,
+              "prompt_n": 311,
+              "prompt_ms": 206.774,
+              "predicted_n": 15,
+              "predicted_ms": 368.375
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "17",
+          "stop": "answer",
+          "seconds": 5.3,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "recall",
+          "listed": [
+            "build_cad",
+            "inspect_cad",
+            "mcp_tool_search",
+            "project_memory",
+            "summarize_csv",
+            "test_page"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3063,
+              "prompt_ms": 1822.151,
+              "predicted_n": 232,
+              "predicted_ms": 6003.036
+            },
+            {
+              "cache_n": 3064,
+              "prompt_n": 251,
+              "prompt_ms": 162.766,
+              "predicted_n": 81,
+              "predicted_ms": 2077.219
+            }
+          ],
+          "passed": false,
+          "verified": true,
+          "answer": "0.73 mm per side",
+          "stop": "answer",
+          "seconds": 10.1,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "find_handoffs",
+            "list_files",
+            "mcp_tool_search",
+            "summarize_csv"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 2719,
+              "prompt_ms": 1637.582,
+              "predicted_n": 121,
+              "predicted_ms": 3144.409
+            },
+            {
+              "cache_n": 2720,
+              "prompt_n": 191,
+              "prompt_ms": 143.448,
+              "predicted_n": 15,
+              "predicted_ms": 371.521
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 5.325,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "math",
+          "listed": [
+            "mcp_tool_search"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 2082,
+              "prompt_ms": 1307.621,
+              "predicted_n": 122,
+              "predicted_ms": 3165.589
+            },
+            {
+              "cache_n": 0,
+              "prompt_n": 2493,
+              "prompt_ms": 1462.914,
+              "predicted_n": 78,
+              "predicted_ms": 1994.552
+            },
+            {
+              "cache_n": 2494,
+              "prompt_n": 130,
+              "prompt_ms": 125.753,
+              "predicted_n": 15,
+              "predicted_ms": 360.121
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "calculate"
+            ]
+          ],
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 8.446,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "calculate",
+            "find_handoffs",
+            "list_files",
+            "mcp_tool_search",
+            "stage_code"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3192,
+              "prompt_ms": 1901.353,
+              "predicted_n": 94,
+              "predicted_ms": 2413.122
+            },
+            {
+              "cache_n": 2675,
+              "prompt_n": 833,
+              "prompt_ms": 598.665,
+              "predicted_n": 82,
+              "predicted_ms": 2118.151
+            },
+            {
+              "cache_n": 3509,
+              "prompt_n": 194,
+              "prompt_ms": 147.28,
+              "predicted_n": 20,
+              "predicted_ms": 489.408
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "read_file"
+            ]
+          ],
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 7.714,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "lid",
+          "listed": [
+            "build_cad",
+            "inspect_cad",
+            "mcp_tool_search",
+            "patch_copy",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "inspect_cad"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3021,
+              "prompt_ms": 1807.546,
+              "predicted_n": 146,
+              "predicted_ms": 3764.888
+            },
+            {
+              "cache_n": 3022,
+              "prompt_n": 325,
+              "prompt_ms": 430.66,
+              "predicted_n": 121,
+              "predicted_ms": 3107.582
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "5.2",
+          "stop": "answer",
+          "seconds": 12.806,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        },
+        {
+          "mode": "guided",
+          "case": "plain",
+          "listed": [
+            "check_fit",
+            "inspect_cad",
+            "mcp_tool_search",
+            "patch_copy",
+            "resume_project",
+            "revise_project"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3034,
+              "prompt_ms": 1813.721,
+              "predicted_n": 64,
+              "predicted_ms": 1629.083
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 3.458,
+          "context": 49152,
+          "layers": 53,
+          "warm": true
+        }
+      ]
+    },
+    {
+      "summary": {
+        "full": {
+          "n": 5,
+          "passed": 5,
+          "verified_operations": 4,
+          "search_calls": 0,
+          "first_prompt_median": 5823,
+          "first_cached_median": 0,
+          "first_processing_ms_median": 3388.06,
+          "processed_tokens_all_passes": 29900,
+          "generated_tokens_all_passes": 679,
+          "wall_seconds_median": 7.093,
+          "wall_seconds_sum": 35.225
+        },
+        "native": {
+          "n": 5,
+          "passed": 5,
+          "verified_operations": 4,
+          "search_calls": 2,
+          "first_prompt_median": 3916,
+          "first_cached_median": 0,
+          "first_processing_ms_median": 2287.69,
+          "processed_tokens_all_passes": 22292,
+          "generated_tokens_all_passes": 884,
+          "wall_seconds_median": 8.068,
+          "wall_seconds_sum": 36.322
+        },
+        "short": {
+          "n": 5,
+          "passed": 5,
+          "verified_operations": 4,
+          "search_calls": 0,
+          "first_prompt_median": 5033,
+          "first_cached_median": 0,
+          "first_processing_ms_median": 2937.73,
+          "processed_tokens_all_passes": 25950,
+          "generated_tokens_all_passes": 671,
+          "wall_seconds_median": 6.689,
+          "wall_seconds_sum": 32.851
+        },
+        "guided": {
+          "n": 5,
+          "passed": 4,
+          "verified_operations": 4,
+          "search_calls": 2,
+          "first_prompt_median": 3034,
+          "first_cached_median": 0,
+          "first_processing_ms_median": 1807.58,
+          "processed_tokens_all_passes": 18182,
+          "generated_tokens_all_passes": 924,
+          "wall_seconds_median": 7.725,
+          "wall_seconds_sum": 35.47
+        }
+      },
+      "trials": [
+        {
+          "mode": "guided",
+          "case": "plain",
+          "listed": [
+            "check_fit",
+            "inspect_cad",
+            "mcp_tool_search",
+            "patch_copy",
+            "resume_project",
+            "revise_project"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3034,
+              "prompt_ms": 1807.578,
+              "predicted_n": 64,
+              "predicted_ms": 1653.196
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 3.84,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "guided",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "calculate",
+            "find_handoffs",
+            "list_files",
+            "mcp_tool_search",
+            "stage_code"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3192,
+              "prompt_ms": 1903.097,
+              "predicted_n": 94,
+              "predicted_ms": 2420.506
+            },
+            {
+              "cache_n": 2675,
+              "prompt_n": 833,
+              "prompt_ms": 595.266,
+              "predicted_n": 82,
+              "predicted_ms": 2119.008
+            },
+            {
+              "cache_n": 3509,
+              "prompt_n": 194,
+              "prompt_ms": 146.213,
+              "predicted_n": 20,
+              "predicted_ms": 491.742
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "read_file"
+            ]
+          ],
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 7.725,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "guided",
+          "case": "math",
+          "listed": [
+            "mcp_tool_search"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 2082,
+              "prompt_ms": 1306.515,
+              "predicted_n": 122,
+              "predicted_ms": 3157.505
+            },
+            {
+              "cache_n": 0,
+              "prompt_n": 2493,
+              "prompt_ms": 1471.001,
+              "predicted_n": 78,
+              "predicted_ms": 2012.07
+            },
+            {
+              "cache_n": 2494,
+              "prompt_n": 130,
+              "prompt_ms": 127.182,
+              "predicted_n": 15,
+              "predicted_ms": 363.06
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "calculate"
+            ]
+          ],
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 8.467,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "guided",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "find_handoffs",
+            "list_files",
+            "mcp_tool_search",
+            "summarize_csv"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 2719,
+              "prompt_ms": 1636.032,
+              "predicted_n": 121,
+              "predicted_ms": 3127.339
+            },
+            {
+              "cache_n": 2720,
+              "prompt_n": 191,
+              "prompt_ms": 141.984,
+              "predicted_n": 15,
+              "predicted_ms": 367.954
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 5.301,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "guided",
+          "case": "recall",
+          "listed": [
+            "build_cad",
+            "inspect_cad",
+            "mcp_tool_search",
+            "project_memory",
+            "summarize_csv",
+            "test_page"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3063,
+              "prompt_ms": 1809.477,
+              "predicted_n": 232,
+              "predicted_ms": 6032.458
+            },
+            {
+              "cache_n": 3064,
+              "prompt_n": 251,
+              "prompt_ms": 166.28,
+              "predicted_n": 81,
+              "predicted_ms": 2092.529
+            }
+          ],
+          "passed": false,
+          "verified": true,
+          "answer": "0.73 mm per side",
+          "stop": "answer",
+          "seconds": 10.137,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "short",
+          "case": "plain",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5028,
+              "prompt_ms": 2937.27,
+              "predicted_n": 64,
+              "predicted_ms": 1649.104
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 4.608,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "short",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5032,
+              "prompt_ms": 2937.728,
+              "predicted_n": 118,
+              "predicted_ms": 3057.47
+            },
+            {
+              "cache_n": 5033,
+              "prompt_n": 214,
+              "prompt_ms": 152.571,
+              "predicted_n": 20,
+              "predicted_ms": 496.373
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 6.689,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "short",
+          "case": "math",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5033,
+              "prompt_ms": 2937.435,
+              "predicted_n": 114,
+              "predicted_ms": 2967.422
+            },
+            {
+              "cache_n": 5034,
+              "prompt_n": 146,
+              "prompt_ms": 131.429,
+              "predicted_n": 15,
+              "predicted_ms": 363.253
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 6.443,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "short",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5033,
+              "prompt_ms": 2949.168,
+              "predicted_n": 121,
+              "predicted_ms": 3145.866
+            },
+            {
+              "cache_n": 5034,
+              "prompt_n": 193,
+              "prompt_ms": 150.56,
+              "predicted_n": 17,
+              "predicted_ms": 415.489
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 6.707,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "short",
+          "case": "recall",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5035,
+              "prompt_ms": 2941.088,
+              "predicted_n": 183,
+              "predicted_ms": 4787.024
+            },
+            {
+              "cache_n": 5036,
+              "prompt_n": 236,
+              "prompt_ms": 160.797,
+              "predicted_n": 19,
+              "predicted_ms": 466.146
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "0.73",
+          "stop": "answer",
+          "seconds": 8.404,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "native",
+          "case": "plain",
+          "listed": [
+            "check_fit",
+            "inspect_cad",
+            "mcp_tool_search",
+            "patch_copy",
+            "resume_project",
+            "revise_project"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3933,
+              "prompt_ms": 2327.952,
+              "predicted_n": 64,
+              "predicted_ms": 1641.388
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 3.996,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "native",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "mcp_tool_search",
+            "project_map",
+            "resume_project",
+            "save_handoff",
+            "stage_code"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3916,
+              "prompt_ms": 2287.686,
+              "predicted_n": 123,
+              "predicted_ms": 3164.283
+            },
+            {
+              "cache_n": 3399,
+              "prompt_n": 1117,
+              "prompt_ms": 766.064,
+              "predicted_n": 82,
+              "predicted_ms": 2109.351
+            },
+            {
+              "cache_n": 4517,
+              "prompt_n": 194,
+              "prompt_ms": 147.772,
+              "predicted_n": 20,
+              "predicted_ms": 495.602
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "read_file",
+              "list_files"
+            ]
+          ],
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 9.024,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "native",
+          "case": "math",
+          "listed": [
+            "find_handoffs",
+            "list_files",
+            "mcp_tool_search",
+            "project_map",
+            "read_file",
+            "shop_compare"
+          ],
+          "calls": [
+            "mcp_tool_search",
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3858,
+              "prompt_ms": 2275.982,
+              "predicted_n": 124,
+              "predicted_ms": 3194.466
+            },
+            {
+              "cache_n": 3341,
+              "prompt_n": 818,
+              "prompt_ms": 592.17,
+              "predicted_n": 77,
+              "predicted_ms": 1980.169
+            },
+            {
+              "cache_n": 4160,
+              "prompt_n": 128,
+              "prompt_ms": 102.503,
+              "predicted_n": 15,
+              "predicted_ms": 362.307
+            }
+          ],
+          "passed": true,
+          "loaded": [
+            [
+              "calculate"
+            ]
+          ],
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 8.557,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "native",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "find_handoffs",
+            "mcp_tool_search",
+            "project_map",
+            "read_file",
+            "summarize_csv"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 3829,
+              "prompt_ms": 2248.9,
+              "predicted_n": 151,
+              "predicted_ms": 3893.724
+            },
+            {
+              "cache_n": 3830,
+              "prompt_n": 191,
+              "prompt_ms": 141.11,
+              "predicted_n": 15,
+              "predicted_ms": 361.629
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 6.677,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "native",
+          "case": "recall",
+          "listed": [
+            "check_fit",
+            "inspect_cad",
+            "mcp_tool_search",
+            "project_memory",
+            "read_file",
+            "test_page"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 4057,
+              "prompt_ms": 2381.399,
+              "predicted_n": 193,
+              "predicted_ms": 4992.189
+            },
+            {
+              "cache_n": 4058,
+              "prompt_n": 251,
+              "prompt_ms": 164.535,
+              "predicted_n": 20,
+              "predicted_ms": 491.803
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "0.73 mm",
+          "stop": "answer",
+          "seconds": 8.068,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "full",
+          "case": "plain",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5818,
+              "prompt_ms": 3388.058,
+              "predicted_n": 66,
+              "predicted_ms": 1697.866
+            }
+          ],
+          "passed": true,
+          "answer": "The lid fits.",
+          "stop": "answer",
+          "seconds": 5.109,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "full",
+          "case": "read",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "read_file"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5822,
+              "prompt_ms": 3376.304,
+              "predicted_n": 118,
+              "predicted_ms": 3047.799
+            },
+            {
+              "cache_n": 5823,
+              "prompt_n": 214,
+              "prompt_ms": 150.755,
+              "predicted_n": 20,
+              "predicted_ms": 492.668
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "IRIS-901",
+          "stop": "answer",
+          "seconds": 7.117,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "full",
+          "case": "math",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "calculate"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5823,
+              "prompt_ms": 3384.557,
+              "predicted_n": 114,
+              "predicted_ms": 2964.512
+            },
+            {
+              "cache_n": 5824,
+              "prompt_n": 146,
+              "prompt_ms": 129.764,
+              "predicted_n": 15,
+              "predicted_ms": 362.083
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "459",
+          "stop": "answer",
+          "seconds": 6.887,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "full",
+          "case": "csv",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "summarize_csv"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5823,
+              "prompt_ms": 3397.632,
+              "predicted_n": 121,
+              "predicted_ms": 3128.291
+            },
+            {
+              "cache_n": 5824,
+              "prompt_n": 193,
+              "prompt_ms": 149.612,
+              "predicted_n": 15,
+              "predicted_ms": 368.265
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "27",
+          "stop": "answer",
+          "seconds": 7.093,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        },
+        {
+          "mode": "full",
+          "case": "recall",
+          "listed": [
+            "browser_read",
+            "build_cad",
+            "calculate",
+            "check_fit",
+            "deep_research",
+            "find_handoffs",
+            "github_snapshot",
+            "inspect_cad",
+            "list_files",
+            "patch_copy",
+            "project_map",
+            "project_memory",
+            "read_file",
+            "resume_project",
+            "revise_project",
+            "save_handoff",
+            "shop_compare",
+            "stage_code",
+            "summarize_csv",
+            "test_page",
+            "tray_report"
+          ],
+          "calls": [
+            "project_memory"
+          ],
+          "steps": [
+            {
+              "cache_n": 0,
+              "prompt_n": 5825,
+              "prompt_ms": 3391.894,
+              "predicted_n": 191,
+              "predicted_ms": 4941.726
+            },
+            {
+              "cache_n": 5826,
+              "prompt_n": 236,
+              "prompt_ms": 162.61,
+              "predicted_n": 19,
+              "predicted_ms": 470.112
+            }
+          ],
+          "passed": true,
+          "verified": true,
+          "answer": "0.73",
+          "stop": "answer",
+          "seconds": 9.019,
+          "context": 49152,
+          "layers": 53,
+          "warm": false
+        }
+      ]
+    }
+  ]
+}

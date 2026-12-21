@@ -388,7 +388,12 @@ def project_map(folder:str,query:str='')->str:
         rows.append(dict(file=name,lines=len(lines),matches=len(hits),preview=(hits or ([] if query else [body[:115]]))[:(5 if len(files)<=12 else 1)]))
     project,_=identity(folder,'')
     hints=memory.context(sys.modules[__name__],project,query) if project else None
-    return js(dict(folder=folder,project_context=brief(folder),project_memory=hints,files=rows,images=list(assets),omitted=skipped[:12],omitted_count=len(skipped)))
+    return js(dict(folder=folder,project_context=brief(folder),project_memory=hints,files=rows,images=list(assets),
+                   omitted=skipped[:12],omitted_count=len(skipped),
+                   before_edit="Previews are incomplete. If editing, call read_file separately for each file "
+                               "you plan to change, even if the preview shows the target. Follow next for "
+                               "remaining lines. For two files, read both sources first, then call revise_project "
+                               "once with both exact replacements. Check the staged files. Skip this for an unchanged copy."))
 
 @tool(write=True)
 def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:

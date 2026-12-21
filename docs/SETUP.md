@@ -12,7 +12,7 @@ If you can already chat with your local model in Unsloth Studio, leave it open a
 2. Open **Select model** or **Model hub**. Choose a local GGUF model that fits your PC. For the Glimmer build used in this project, search for `Muse-Glimmer-1.5-30B-Uncensored-GGUF` and choose **IQ3_XXS**. [Example file listing](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/tree/main). The filename matches the reference. The exact weights have not been verified against the test machine.
 3. Download and load the model. Send “Hello” in Unsloth Studio. Once you get a reply, leave the app open and continue to step 2.
 
-The tested PC had a 12 GB RTX 4070 Ti. Other models and PCs may need different settings. The [tested profile](MANUAL.md#2-configure-the-model-in-unsloth-studio) is optional. Setup keeps your current model and settings.
+The tested PC had a 12 GB RTX 4070 Ti. Other models and PCs may need different settings. The [tested profile](MANUAL.md#2-configure-the-model-in-unsloth-studio) is optional. See [why these settings were chosen](RECOMMENDED.md). Setup keeps your current model and settings.
 
 ## 2. Run the installer
 

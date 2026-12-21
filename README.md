@@ -12,6 +12,8 @@ In Unsloth Studio, open **More > Assistants > Glimmer Workshop** and start a new
 
 **Already installed?** Double-click **Start Glimmer.cmd** in your original folder. Older copies have it in **outputs/Glimmer-Studio**. Keep using the same folder and favorite.
 
+See the [recommended settings and test results](docs/RECOMMENDED.md) for the 12 GB RTX 4070 Ti.
+
 [Step-by-step guide and troubleshooting](docs/SETUP.md) | [Daily use](outputs/Glimmer-Studio/Start%20here.md) | [Updates and recovery](docs/OPERATIONS.md)
 
 ## What to use
@@ -20,6 +22,8 @@ In Unsloth Studio, open **More > Assistants > Glimmer Workshop** and start a new
 | --- | --- |
 | Set up or recover Workshop | [Windows installation and model settings](docs/SETUP.md) · [daily controls, updates and rollback](docs/OPERATIONS.md) |
 | Continue development | [Handoff](HANDOFF.md) and [manual setup and tests](docs/MANUAL.md) |
+| Check how project edits work | [Source reads, file verification and limitations](docs/EDIT-CHECKS.md) |
+| Compare ways to load tools | [CAD and edit checks in Unsloth Studio](docs/TOOL-WORKFLOWS.md), [workflow evidence](evidence/tool-workflows.json), [timing comparison](docs/TOOL-VALIDATION.md) and [earlier direct tests](docs/TOOL-LOADING.md) |
 | Check the release | [Observed versions and profile](evidence/workshop-environment.json) · [checksums](SHA256SUMS) · [simulated registration](tests/registration.py) |
 | Teach a project preference | [Project memory and optional Pi advice](docs/LEARNING.md) · [recall experiment](evidence/learning.json) |
 | Work on the active assistant | [Workshop](outputs/Glimmer-Studio) · [instructions](outputs/Glimmer-Studio/Instructions.txt) · [defaults](outputs/Glimmer-Studio/defaults.json) |
