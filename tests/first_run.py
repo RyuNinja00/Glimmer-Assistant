@@ -76,6 +76,8 @@ def wait_setup(proc,win):
                 print("PASS accepted missing software, passed dependencies, declined optional model")
                 return
             if "using Windows Package Manager?" in msg or "Download Muse-Glimmer" in msg:
+                if os.environ["QUANT"]=="prerequisites":
+                    assert "Node.js LTS" in msg and "Python 3.12" in msg
                 consented |= "using Windows Package Manager?" in msg
                 button(modal,"Yes")
             else: raise RuntimeError("Unexpected installer dialog")
@@ -194,7 +196,16 @@ def install():
         node=Path("C:/Program Files/nodejs/node.exe")
         for package in ("OpenJS.NodeJS.LTS","OpenJS.NodeJS.22","OpenJS.NodeJS"):
             if not node.exists():break
-            subprocess.run(["winget","uninstall","--exact","--id",package,"--silent","--disable-interactivity"],timeout=90)
+            subprocess.run(["winget","uninstall","--source","winget","--exact","--id",package,"--silent","--disable-interactivity"],timeout=90)
+        # Some images carry a portable Node distribution with no uninstall record.
+        # Preserve it on this VM while testing the same installer against an empty default path.
+        if node.exists():
+            old=Path("C:/Program Files/nodejs")
+            saved=Path("C:/Program Files/GlimmerRunnerNodeBackup")
+            assert old.resolve()==old and not old.is_junction() and not old.is_symlink()
+            assert saved.resolve()==saved and not saved.exists()
+            old.rename(saved)
+        assert not node.exists()
         env["PATH"]=os.pathsep.join(p for p in env["PATH"].split(os.pathsep)
             if not any((Path(p)/name).is_file() for name in ("python.exe","py.exe")) or "windowsapps" in p.lower())
         print("Node still present",node.exists(),"WinGet",shutil.which("winget",path=env["PATH"]))
