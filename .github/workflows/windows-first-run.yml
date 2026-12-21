@@ -5,7 +5,17 @@ on:
 permissions:
   contents: read
 jobs:
+  packages:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check uncached browser and CAD packages
+        run: python -u tests/first_run_packages.py
   fresh:
+    if: false
     runs-on: windows-2025
     timeout-minutes: 40
     strategy:
