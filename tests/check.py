@@ -1,4 +1,4 @@
-"""Run with the Studio Python, -I -B. Add --browser for isolated Chromium checks."""
+"""Run with the Unsloth Studio Python, -I -B. Add --browser for isolated Chromium checks."""
 from pathlib import Path
 import ast,csv,hashlib,json,sys,tempfile,subprocess,gzip,statistics
 ROOT=Path(__file__).resolve().parents[1]

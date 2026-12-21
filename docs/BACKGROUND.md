@@ -4,7 +4,7 @@
 
 The original goal was a capable daily assistant running locally on a 12 GB GPU. The recurring needs were practical coding, mobile web development, engineering checks, parametric CAD and STL inspection, public GitHub research, document analysis, shopping comparisons and continuity between chats. The operator wanted one obvious place to start, sensible prompts supplied automatically and independent evidence when a task was complete.
 
-A previous guide was referenced as `Glimmer-1.5-4070-Ti.html`. The original HTML was unavailable in the accessible local folders. The [baseline](../outputs/glimmer-baseline.md), later controlled tests and this decision history carry forward the recovered information. Earlier thread-level numbers are historical observations. No private chat transcript or Studio database is included.
+A previous guide was referenced as `Glimmer-1.5-4070-Ti.html`. The original HTML was unavailable in the accessible local folders. The [baseline](../outputs/glimmer-baseline.md), later controlled tests and this decision history carry forward the recovered information. Earlier thread-level numbers are historical observations. No private chat transcript or Unsloth Studio database is included.
 
 ## How the design evolved
 
@@ -12,17 +12,17 @@ A previous guide was referenced as `Glimmer-1.5-4070-Ti.html`. The original HTML
 | --- | --- | --- |
 | Inference tuning | Establish the known 48K configuration, compare reasoning and speculative decoding, then test 64K and Qwen on the same tasks. | [Baseline](../outputs/glimmer-baseline.md) · [64K](../outputs/Glimmer-64K.md) · [Qwen](../outputs/Qwen-vs-Glimmer.md) |
 | Agent tooling | Try independent verifiers, failure diagnostics, a source outline and compact project notes. Keep tools that help on measured tasks. | [DryBox harness](../outputs/DryBox-harness.md) · [project note](../work/project_notes.md) · [source map](../work/navigation.py) |
-| Lab and Desk | Prototype isolated working copies, retrieval, handoffs, CAD, project selection and a local interface while Studio integration was uncertain. | [Lab](../outputs/Glimmer-Lab/README.md) · [Desk validation](../outputs/Glimmer%20Desk%20validation.md) |
-| Studio integration | Validate native tool discovery and measured CAD answers. Consolidate into one favorite assistant and one connector to avoid version selection. | [CAD pilot](../outputs/Unsloth-Native/Test%20results.md) · [merge verification](../outputs/Glimmer-Studio/Verification.md) |
+| Lab and Desk | Prototype isolated working copies, retrieval, handoffs, CAD, project selection and a local interface while Unsloth Studio integration was uncertain. | [Lab](../outputs/Glimmer-Lab/README.md) · [Desk validation](../outputs/Glimmer%20Desk%20validation.md) |
+| Unsloth Studio integration | Validate native tool discovery and measured CAD answers. Consolidate into one favorite assistant and one connector to avoid version selection. | [CAD pilot](../outputs/Unsloth-Native/Test%20results.md) · [merge verification](../outputs/Glimmer-Studio/Verification.md) |
 | Continuity | Store project identity and verification fingerprints with each staged build. Separate a newer draft from the previous passing copy. | [Continuity results](../outputs/Glimmer-Studio/Continuity%20checks.md) |
 | Research and browser | Distinguish indexed leads, fetched passages, structured product offers and user-supplied snapshots. Test citations and navigation through the model. | [Research checks](../outputs/Glimmer-Studio/Research%20checks.md) · [browser runs](../evidence/browser-runs.json) |
 | Project memory | Keep explicit corrections under stable project keys and use verified output history for CAD and test reminders. Compare with recent handoffs alone. | [Memory and Pi](LEARNING.md) · [recall evidence](../evidence/learning.json) |
 
 ## Execution path
 
-The Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions.txt) and a connector ID created on the local machine. [bridge.py](../outputs/Glimmer-Studio/bridge.py) runs a loopback MCP endpoint with a per-user Windows-protected key. The helper verifies the client address, host, origin and authorization. It has a challenge-response health check. Never expose it through a public tunnel.
+The Unsloth Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions.txt) and a connector ID created on the local machine. [bridge.py](../outputs/Glimmer-Studio/bridge.py) runs a loopback MCP endpoint with a per-user Windows-protected key. The helper verifies the client address, host, origin and authorization. It has a challenge-response health check. Never expose it through a public tunnel.
 
-[workshop.py](../outputs/Glimmer-Studio/workshop.py) defines 17 tools directly. [Research](../outputs/Glimmer-Studio/research_tools.py) adds two, [the browser](../outputs/Glimmer-Studio/browser_reader.py) adds one and [project memory](../outputs/Glimmer-Studio/project_memory.py) adds one. Studio discovers 21 tools on the same connector.
+[workshop.py](../outputs/Glimmer-Studio/workshop.py) defines 17 tools directly. [Research](../outputs/Glimmer-Studio/research_tools.py) adds two, [the browser](../outputs/Glimmer-Studio/browser_reader.py) adds one and [project memory](../outputs/Glimmer-Studio/project_memory.py) adds one. Unsloth Studio discovers 21 tools on the same connector.
 
 | Purpose | Tools |
 | --- | --- |
@@ -32,7 +32,7 @@ The Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions
 | Continuity and public code research | save_handoff, find_handoffs, resume_project, project_memory, github_snapshot |
 | Web and products | deep_research, shop_compare, browser_read |
 
-When a user names a project, resume_project and project_map can retrieve preferences and evidence from that project. The memory module stores explicit preferences in a private JSON file per project. It derives test hints and CAD inputs from checked records in Results. Progress handoffs stay separate. The [optional Pi advisor](../outputs/Glimmer-Studio/pi_advice.py) supplies selected context through a [Pi extension](../outputs/Glimmer-Studio/pi-memory.mjs) in a temporary process. Pi uses the local Studio endpoint and has no Workshop tool access in this mode.
+When a user names a project, resume_project and project_map can retrieve preferences and evidence from that project. The memory module stores explicit preferences in a private JSON file per project. It derives test hints and CAD inputs from checked records in Results. Progress handoffs stay separate. The [optional Pi advisor](../outputs/Glimmer-Studio/pi_advice.py) supplies selected context through a [Pi extension](../outputs/Glimmer-Studio/pi-memory.mjs) in a temporary process. Pi uses the local Unsloth Studio endpoint and has no Workshop tool access in this mode.
 
 The CAD worker uses an isolated CadQuery environment. Reference files are protected by [dependency hashes](../outputs/Glimmer-Studio/dependencies.json). STEP solid checks and STL mesh checks do not prove physical strength, fit or print quality. The optional Fusion import script is separate.
 

@@ -37,10 +37,10 @@ def main():
     opts=vars(a)
     mode=json.loads(settings.read_bytes())['safe_search']
     print('Workshop search filter request:',mode)
-    labels={'webFetch':'Studio public web fetch','deepResearch':'Studio full research workflow','codeTools':'Studio code tools','webSearch':'Studio native search'}
+    labels={'webFetch':'Unsloth Studio public web fetch','deepResearch':'Unsloth Studio full research workflow','codeTools':'Unsloth Studio code tools','webSearch':'Unsloth Studio native search'}
     for key,label in labels.items():print(label,'on' if before.get(key) else 'off')
     if a.interactive:
-        print('Press Enter to keep any setting. The search request only affects Workshop search providers. Local code runs use Studio permissions.')
+        print('Press Enter to keep any setting. The search request only affects Workshop search providers. Local code runs use Unsloth Studio permissions.')
         opts['filter']=input('Search filter request [on/moderate/off] ').strip().lower()
         for k,v in labels.items():opts[k]=input(v+' [on/off] ').strip().lower()
     for k in labels:
@@ -51,7 +51,7 @@ def main():
         if card()!=before:raise RuntimeError('Settings changed concurrently. Try again.')
         res=session.patch(url,json={'assistant':after},timeout=15,allow_redirects=False)
         res.raise_for_status()
-        if card()!=after:raise RuntimeError('Studio settings did not match. Check the saved assistant.')
-        print('Studio settings verified. Start a fresh chat.')
+        if card()!=after:raise RuntimeError('Unsloth Studio settings did not match. Check the saved assistant.')
+        print('Unsloth Studio settings verified. Start a fresh chat.')
     if a.filter:save_search(a.filter);print('Workshop search preference saved.')
 if __name__=='__main__':main()

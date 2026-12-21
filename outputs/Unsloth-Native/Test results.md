@@ -2,15 +2,15 @@
 
 # Glimmer CAD pilot in Unsloth Studio
 
-**Recommendation** Use Studio as the everyday interface and keep Glimmer Desk for work that needs execution or independent checks. The pilot supports four specific sample STLs and one saved assembly report. Native chat with a registered connector is the remaining acceptance test.
+**Recommendation** Use Unsloth Studio as the everyday interface and keep Glimmer Desk for work that needs execution or independent checks. The pilot supports four specific sample STLs and one saved assembly report. Native chat with a registered connector is the remaining acceptance test.
 
 ## What was tested
 
 The resident model was Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS at 49,152 tokens, Q8_0 cache, 53 GPU layers, one slot, vision disabled and speculative decoding on auto. These fields matched before and after both batches. No reload or 64K benchmark was needed for this integration check.
 
-- The installed Studio JSON parser accepted the connector and reconstructed the Windows command correctly. The MCP client launched that command over standard input/output, listed the two tools, measured the bracket, read the tray checks and rejected an out-of-scope path.
-- The running Studio server's MCP connection test returned HTTP 200 and success against an ephemeral localhost endpoint serving the same two functions. The temporary server was stopped. Studio's assistant parser accepted the card with all four starters and the intended settings, with no warnings.
-- The installed Studio MCP client listed and invoked the functions. A temporary Python harness sent Studio-formatted tool definitions to the live /v1/chat/completions endpoint and returned Glimmer’s requested tool results for the final answer. The model chose the tools automatically. The harness handled dispatch. No connector or assistant was saved, and the desktop UI, approval dialogs and automatic dispatch from a saved chat remain untested.
+- The installed Unsloth Studio JSON parser accepted the connector and reconstructed the Windows command correctly. The MCP client launched that command over standard input/output, listed the two tools, measured the bracket, read the tray checks and rejected an out-of-scope path.
+- The running Unsloth Studio server's MCP connection test returned HTTP 200 and success against an ephemeral localhost endpoint serving the same two functions. The temporary server was stopped. Unsloth Studio's assistant parser accepted the card with all four starters and the intended settings, with no warnings.
+- The installed Unsloth Studio MCP client listed and invoked the functions. A temporary Python harness sent Unsloth Studio-formatted tool definitions to the live /v1/chat/completions endpoint and returned Glimmer’s requested tool results for the final answer. The model chose the tools automatically. The harness handled dispatch. No connector or assistant was saved, and the desktop UI, approval dialogs and automatic dispatch from a saved chat remain untested.
 - Prompts were independent. Temperature was zero, reasoning effort medium and the output limit 1,200 tokens per call. The timings below include model calls and tool execution, excluding initial discovery. These measure pilot response time, not peak throughput or a comparison against Desk.
 
 ## First comparison
@@ -19,7 +19,7 @@ Six paired questions ran with and without a short system prompt, alternating the
 
 ## Revised assistant
 
-The new instructions explain the file restriction and the Desk fallback. The second batch also used a temporary 16-character server ID matching Studio’s registration format. It repeated the six questions and added two. The naming change and small sample limit conclusions about causality.
+The new instructions explain the file restriction and the Desk fallback. The second batch also used a temporary 16-character server ID matching Unsloth Studio’s registration format. It repeated the six questions and added two. The naming change and small sample limit conclusions about causality.
 
 | Request | Observed answer | Seconds |
 | --- | --- | ---: |

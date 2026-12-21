@@ -27,7 +27,7 @@ The fit test found Z had 0.25 mm per side against a 0.35 mm requirement. The lid
 
 ## Test scope
 
-The client used the saved assistant's instructions, connector selection and generation settings through Studio's streaming chat API. Studio dispatched the tools. The client answered individual approval requests for the test fixtures. The desktop click path was verified previously with Workshop 1. The Workshop 2 runs used the API and allowed up to nine calls per request. An existing desktop chat might need to be reopened or a long task continued.
+The client used the saved assistant's instructions, connector selection and generation settings through Unsloth Studio's streaming chat API. Unsloth Studio dispatched the tools. The client answered individual approval requests for the test fixtures. The desktop click path was verified previously with Workshop 1. The Workshop 2 runs used the API and allowed up to nine calls per request. An existing desktop chat might need to be reopened or a long task continued.
 
 The locally loaded Glimmer IQ3_XXS ran at 49,152 context, 53 GPU layers, Q8_0 KV, one slot, vision off and speculative decoding auto. No 64K or throughput benchmark was run. Online services were outside this comparison.
 

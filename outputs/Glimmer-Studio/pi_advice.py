@@ -14,7 +14,7 @@ def advise(prompt,context=None):
     key=studio._agent_api_key(base,None)
     info=studio._model_status(base,key)
     model=info.get('active_model') or ''
-    if 'glimmer' not in model.lower():raise RuntimeError('Select Glimmer in Studio first')
+    if 'glimmer' not in model.lower():raise RuntimeError('Select Glimmer in Unsloth Studio first')
     provider=dict(baseUrl=base+'/v1',api='openai-completions',apiKey='$GLIMMER_PI_TOKEN',
         models=[dict(id=model,name=model,contextWindow=info['context_length'],maxTokens=1200,reasoning=False)])
     with tempfile.TemporaryDirectory() as td:

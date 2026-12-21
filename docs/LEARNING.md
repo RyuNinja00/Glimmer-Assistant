@@ -1,6 +1,6 @@
 # Project memory and optional Pi advice
 
-Use **Glimmer Workshop** in Studio for everyday work. The project_memory tool is available through its existing connector. It remembers project preferences when asked and retrieves relevant history as work continues. Model weights and the 49,152-token inference profile are unchanged. There is no training service, unattended prompt rewrite or background chat import.
+Use **Glimmer Workshop** in Unsloth Studio for everyday work. The project_memory tool is available through its existing connector. It remembers project preferences when asked and retrieves relevant history as work continues. Model weights and the 49,152-token inference profile are unchanged. There is no training service, unattended prompt rewrite or background chat import.
 
 [Runtime release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) · [Development handoff](../HANDOFF.md) · [Evaluation method](METHODOLOGY.md) · [Recovery](OPERATIONS.md)
 
@@ -30,7 +30,7 @@ A verified correction replaces the value for that key. Name the project consiste
 - **Regression examples.** When a project has matching verified builds, recall can suggest up to two earlier numeric browser checks including actions, input values, expected output and report path. It considers up to five recent tracked code copies and the latest four eligible reports per copy. A later failing check in that search suppresses a matching older pass. It skips sensitive-looking fields and arbitrary text. These filters apply to suggestions only. Free-text browser tests continue to work. Ask to pause or resume test suggestions for a named project. Rerun a relevant check on the current copy before claiming success.
 - **CAD settings.** The latest matching CAD build can supply numeric settings, hole or operation counts and the report path. Recall checks the recorded manifest and geometry hashes. A modified build loses this hint. The parameters describe a historical design. Measure the current part and validate fit separately.
 
-No automatic background run writes preferences. Only request changes you want to keep. The model is instructed to require an explicit request for edits. Studio's approval behavior still applies. A prompt rule cannot guarantee that a model will always choose the correct tool. Review its response and the actual stored key on important corrections.
+No automatic background run writes preferences. Only request changes you want to keep. The model is instructed to require an explicit request for edits. Unsloth Studio's approval behavior still applies. A prompt rule cannot guarantee that a model will always choose the correct tool. Review its response and the actual stored key on important corrections.
 
 ### Where information lives
 
@@ -38,7 +38,7 @@ The installation stores a JSON file per project under **outputs/Glimmer-Studio/M
 
 ## Optional Pi path
 
-On the tested PC, **Pi project advice.cmd** is in the Workshop folder. It asks for an exact project name and question. It supplies selected project facts to the same locally loaded Glimmer through Studio. It does not get a full transcript or an arbitrary workspace. It runs once in a temporary directory with a temporary provider definition, no persistent Pi session, no built-in tools, no MCP, and offline catalog behavior. The local endpoint still runs inference. The credential is passed to the trusted Pi child through its environment. The memory hook checks the provider, local base URL and model before supplying context. Do not enable unreviewed extensions in a process with credentials.
+On the tested PC, **Pi project advice.cmd** is in the Workshop folder. It asks for an exact project name and question. It supplies selected project facts to the same locally loaded Glimmer through Unsloth Studio. It does not get a full transcript or an arbitrary workspace. It runs once in a temporary directory with a temporary provider definition, no persistent Pi session, no built-in tools, no MCP, and offline catalog behavior. The local endpoint still runs inference. The credential is passed to the trusted Pi child through its environment. The memory hook checks the provider, local base URL and model before supplying context. Do not enable unreviewed extensions in a process with credentials.
 
 For a separate Windows installation complete [Workshop setup](SETUP.md) first. The tested optional package was @earendil-works/pi-coding-agent 1.10.0. In the repository root, use the following command if you want the Pi advisor.
 
@@ -55,20 +55,20 @@ The [results](../evidence/learning.json) include two complete rounds and one int
 
 | Final condition | Right fact or correct abstention | Exact format | Median seconds |
 | --- | --- | --- | --- |
-| Studio with recent handoffs | 1/4 | 1/4 | 3.50 |
-| Studio plus memory | 4/4 | 3/4 | 4.52 |
+| Unsloth Studio with recent handoffs | 1/4 | 1/4 | 3.50 |
+| Unsloth Studio plus memory | 4/4 | 3/4 | 4.52 |
 | Pi with recent handoffs | 1/4 | 1/4 | 4.21 |
 | Pi plus memory | 4/4 | 4/4 | 7.19 |
 
-Studio added “mm” once when the requested format was a bare number. The initial round missed pack count on both memory paths, scoring 3/4 on factual content each. A compact record removed timestamps and clarified key/value meaning. A subsequent run stopped at a fixture assertion that scanned filenames for the expected number. The final run checked the actual handoff bodies and normalized filenames. The same four cases were reused. Changes, timing variation and small sample size prevent attributing the improvement to a specific fix. These timings include helper startup for Pi. It used thinking off while the direct Studio API used medium. The controlled test supplied context explicitly, independent of the production routing prompt.
+Unsloth Studio added “mm” once when the requested format was a bare number. The initial round missed pack count on both memory paths, scoring 3/4 on factual content each. A compact record removed timestamps and clarified key/value meaning. A subsequent run stopped at a fixture assertion that scanned filenames for the expected number. The final run checked the actual handoff bodies and normalized filenames. The same four cases were reused. Changes, timing variation and small sample size prevent attributing the improvement to a specific fix. These timings include helper startup for Pi. It used thinking off while the direct Unsloth Studio API used medium. The controlled test supplied context explicitly, independent of the production routing prompt.
 
-**Recommendation.** Keep Studio as the everyday path. Both memory variants recovered all three facts in the final round. Pi added startup time and a second way to ask the same model. There is no demonstrated improvement to the underlying model from Pi itself.
+**Recommendation.** Keep Unsloth Studio as the everyday path. Both memory variants recovered all three facts in the final round. Pi added startup time and a second way to ask the same model. There is no demonstrated improvement to the underlying model from Pi itself.
 
-Seven separate fresh Studio API requests with the installed system prompt and registered tool inventory passed save, correction, recall, resume, project isolation, forget and post-forget lookup. The original workstation needed the memory argument because of its older admin script. The published test command includes that argument. Its temporary practice record was removed from active memory. The real Pi launcher returned UNKNOWN on an empty practice project. No personal project data was used for these comparisons.
+Seven separate fresh Unsloth Studio API requests with the installed system prompt and registered tool inventory passed save, correction, recall, resume, project isolation, forget and post-forget lookup. The original workstation needed the memory argument because of its older admin script. The published test command includes that argument. Its temporary practice record was removed from active memory. The real Pi launcher returned UNKNOWN on an empty practice project. No personal project data was used for these comparisons.
 
 ## Reproduce and recover
 
-Run from the repository root with the Studio interpreter defined in [setup](SETUP.md). The first command uses synthetic temporary project files, real Chromium and CAD. The second checks for private recovery packs. The last two are optional live evaluations with model time and local writes. Use a new run suffix for each comparison. The Pi comparison requires the optional Pi installation.
+Run from the repository root with the Unsloth Studio interpreter defined in [manual setup](MANUAL.md). The first command uses synthetic temporary project files, real Chromium and CAD. The second checks for private recovery packs. The last two are optional live evaluations with model time and local writes. Use a new run suffix for each comparison. The Pi comparison requires the optional Pi installation.
 
 ~~~powershell
 & $studioPython -I -B work/learning/check.py full

@@ -5,7 +5,7 @@
 </style>
 <aside><div class="logo"><span>✦</span>Glimmer Desk</div><div id="nav"></div></aside>
 <main><div class="wrap">
-<div class="row between top"><div class="row"><button id="model" title="Refresh Studio connection">Checking Studio…</button><button id="launch" hidden>Open Unsloth</button></div><div class="row"><button id="settings">Preferences</button><button id="exit" class="muted">Quit</button></div></div>
+<div class="row between top"><div class="row"><button id="model" title="Refresh Unsloth Studio connection">Checking Unsloth Studio…</button><button id="launch" hidden>Open Unsloth Studio</button></div><div class="row"><button id="settings">Preferences</button><button id="exit" class="muted">Quit</button></div></div>
 <label for="project">Project folder</label><div id="projectbar" class="row"><input id="project" spellcheck="false"><button id="pick">Browse</button><select id="recent" aria-label="Recent folders"></select></div>
 <div class="row between"><h1 id="title"></h1><span class="tag" id="badge"></span></div><p class="sub" id="help"></p>
 <div class="panel" id="prefs" hidden>
@@ -103,10 +103,10 @@ async function start(resume=false){
  if(!resume)await api('start',fields());show('cancel',true);$('result').scrollIntoView({block:'nearest'});await poll()
  }catch(e){lock(false);err(e)}
 }
-async function status(){let s=await api('studio');txt('model',s.ready?'Glimmer 1.5  ·  '+s.context/1024+'K  ·  Studio connected':s.model);$('model').classList.toggle('good',s.ready);show('launch',!s.ready)}
+async function status(){let s=await api('studio');txt('model',s.ready?'Glimmer 1.5  ·  '+s.context/1024+'K  ·  Unsloth Studio connected':s.model);$('model').classList.toggle('good',s.ready);show('launch',!s.ready)}
 async function init(){
  $('diff').onclick=async()=>{const d=await api('diff',{folder:record.folder});txt('patchtext',d.diff)};
- $('launch').onclick=async()=>{await api('launch');txt('msg','Load Glimmer in Studio, then click the connection badge to refresh.');setTimeout(status,8000)};
+ $('launch').onclick=async()=>{await api('launch');txt('msg','Load Glimmer in Unsloth Studio, then click the connection badge to refresh.');setTimeout(status,8000)};
  config=await api('load');$('style').value=config.style;
  for(let [k,[i,n]] of Object.entries(modes)){
  if(['chat','app','github','design'].includes(k)){let s=document.createElement('small');s.textContent=({chat:'Workspace',app:'Development',github:'Research',design:'Workshop'})[k];$('nav').append(s)}

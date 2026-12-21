@@ -8,24 +8,30 @@ Read the [owner's development rules](AGENTS.md) before editing. Obtain approval 
 
 | Situation | First action |
 | --- | --- |
-| Original workstation | Run **Check Workshop.cmd** inside the installed Workshop with Studio open. Compare the saved profile and settings with the [observed environment](evidence/workshop-environment.json). Use the existing assistant. |
-| New PC | Follow [Windows setup](docs/SETUP.md), starting with a pristine checkout. Registration creates private local state. |
-| Upgrade, troubleshooting or rollback | Read [operations](docs/OPERATIONS.md) before touching registered files. A Git checkout alone cannot restore a Studio registration. |
+| Original workstation | Run **Check Workshop.cmd** inside the installed Workshop with Unsloth Studio open. Compare the saved profile and settings with the [observed environment](evidence/workshop-environment.json). Use the existing assistant. |
+| New PC | Follow [Windows setup](docs/SETUP.md), using **Install Glimmer.cmd** from an extracted ZIP or pristine checkout. Registration creates private local state. |
+| Upgrade, troubleshooting or rollback | Read [operations](docs/OPERATIONS.md) before touching registered files. A Git checkout alone cannot restore an Unsloth Studio registration. |
 | Reproduce the research | Read [the methodology](docs/METHODOLOGY.md), [evidence index](evidence/README.md) and [architecture](docs/BACKGROUND.md). Preserve failures, budgets, actual prompt lengths and separate retrieval and task-quality scores. |
+
+## Guided Windows installation
+
+New users can [download the main branch ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip), extract it and run **Install Glimmer.cmd** after starting a local chat in Unsloth Studio. The installer offers to install missing prerequisites, checks Chromium and CAD, registers the connector and favorite, and checks the 21 tool names. Confirm a real tool call in a fresh chat using the [5.2 mm lid check](docs/SETUP.md#3-try-it-once).
+
+Use **Start Glimmer.cmd** for daily launches. Keep existing installations in their original folders. Use [interrupted setup](docs/OPERATIONS.md#interrupted-setup) if a registration was only partly saved. The public assistant instructions now use the full name Unsloth Studio. The tool catalog, model profile and portable defaults are unchanged.
 
 ## Current installation
 
-The [project memory release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) is the current runtime. **Use Studio for daily work.** The existing favorite connects to one Workshop server with 21 tools and eight starters. The optional Pi advisor uses the same local model. It adds a second way to ask a question. It does not train the model, run project commands or replace the Studio connector.
+The [project memory release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) is the current runtime. **Use Unsloth Studio for daily work.** The existing favorite connects to one Workshop server with 21 tools and eight starters. The optional Pi advisor uses the same local model. It adds a second way to ask a question. It does not train the model, run project commands or replace the Unsloth Studio connector.
 
 | Check | Expected on the original workstation |
 | --- | --- |
 | Model | Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS on the RTX 4070 Ti, 49,152 context, 53 GPU layers in manual mode, q8_0 KV, one slot, Auto speculation and vision off |
-| Studio | Desktop 0.1.939-beta and API 2026.12.13 at the last version check. Medium effort, temperature 0.15, native search, URL fetch, code and MCP enabled |
+| Unsloth Studio | Unsloth Desktop 0.1.939-beta and API 2026.12.13 at the last version check. Medium effort, temperature 0.15, native search, URL fetch, code and MCP enabled |
 | Research | Native full-report research off. Workshop deep_research available. The Workshop filter defaults to moderate and can be changed independently |
 | Memory | project_memory registered. The private Memory folder sits beside Inbox and Results and is created on the first write. No personal project records belong in Git |
 | Recovery | The installed Recovery launchers call [work/learning/deploy.py](work/learning/deploy.py) using prior for 20 tools and new for 21. Keep the private packs on the original PC |
 
-The installed card and local prompt matched at the handoff check. Public registration uses an empty connector list and a de-identified prompt. Keep the live card, saved IDs and owner edits intact. Use [operations](docs/OPERATIONS.md) for changes.
+The installed card and local prompt matched at the earlier handoff check. Existing favorites retain their saved wording. A prompt difference notice after copying the new instructions can reflect this name change. Compare the full prompt before merging any edits. Public registration uses an empty connector list and a de-identified prompt. Keep the live card, saved IDs and owner edits intact. Use [operations](docs/OPERATIONS.md) for changes.
 
 ## Continue work across chats
 
@@ -35,7 +41,7 @@ The installed card and local prompt matched at the handoff check. Public registr
 
 ### What the tests established
 
-The [final comparison](evidence/learning.json) covered three stored facts and one unrelated project. Both Studio and Pi with memory answered all four correctly. Studio followed the exact format in three cases and Pi in four. Median elapsed time was 4.52 seconds for Studio and 7.19 for Pi. Each recent-handoff control correctly abstained on the unrelated project and lacked the three older facts. Both memory paths missed one fact in the initial round. An interrupted round is preserved. These repeated synthetic cases do not establish performance on unrelated projects. See [methodology](docs/METHODOLOGY.md).
+The [final comparison](evidence/learning.json) covered three stored facts and one unrelated project. Both Unsloth Studio and Pi with memory answered all four correctly. Unsloth Studio followed the exact format in three cases and Pi in four. Median elapsed time was 4.52 seconds for Unsloth Studio and 7.19 for Pi. Each recent-handoff control correctly abstained on the unrelated project and lacked the three older facts. Both memory paths missed one fact in the initial round. An interrupted round is preserved. These repeated synthetic cases do not establish performance on unrelated projects. See [methodology](docs/METHODOLOGY.md).
 
 The [learning migration](work/learning/deploy.py) went from 20 to 21 tools, back to 20 and then to 21 again. All 102 preceding Inbox and Results files retained their hashes. A rollback preserves private preferences but removes their tool from the active connector. The earlier work/restore adapter belongs to the prior browser update.
 
@@ -48,7 +54,8 @@ The [learning migration](work/learning/deploy.py) went from 20 to 21 tools, back
 
 | Concern | Files to update together |
 | --- | --- |
-| Registration and runtime | [Studio adapter](work/studio_admin.py), [local API](work/local_studio.py), [bridge](outputs/Glimmer-Studio/bridge.py), [controls](outputs/Glimmer-Studio/controls.py), [health](outputs/Glimmer-Studio/health.py), [inventory](work/workshop_inventory.py) |
+| Guided setup | [Installer launcher](Install%20Glimmer.cmd), [installer](work/install.py), [daily launcher](Start%20Glimmer.cmd), [registration tests](tests/registration.py), [Windows setup](docs/SETUP.md) and [manual steps](docs/MANUAL.md) |
+| Registration and runtime | [Unsloth Studio adapter](work/studio_admin.py), [local API](work/local_studio.py), [bridge](outputs/Glimmer-Studio/bridge.py), [controls](outputs/Glimmer-Studio/controls.py), [health](outputs/Glimmer-Studio/health.py), [inventory](work/workshop_inventory.py) |
 | Prompt and settings | [Instructions](outputs/Glimmer-Studio/Instructions.txt), [portable defaults](outputs/Glimmer-Studio/defaults.json), [owner preferences](outputs/Glimmer-Studio/preferences.py), [daily guide](outputs/Glimmer-Studio/Start%20here.md) |
 | Learning | [Memory store and retrieval](outputs/Glimmer-Studio/project_memory.py), [Pi advisor](outputs/Glimmer-Studio/pi_advice.py), [Pi extension](outputs/Glimmer-Studio/pi-memory.mjs), [tests](work/learning/check.py) |
 | Projects and documents | [Tool catalog](outputs/Glimmer-Studio/workshop.py), [picker](outputs/Glimmer-Studio/bring_files.py), [extraction](outputs/Glimmer-Studio/document_text.py), [staged site checks](outputs/Glimmer-Studio/browser-check.cjs) |
@@ -59,24 +66,26 @@ When changing tool names, update discovery, expected names in health, the count 
 
 ## Verification and release
 
-Run the commands in [setup](docs/SETUP.md) from the repository root. The documentation review checked the live installation and exercised the following paths in a separate copy with the workstation's existing dependencies.
+The [guided installer](work/install.py) replaces the manual first-run sequence from [the previous release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/517ad6a58db49230e220ad0feee61eb7e80912ed). The ZIP contains the tracked source and release hashes. It excludes downloaded packages, model weights and private data. See [setup verification and recovery](docs/CAPABILITIES.md#guided-windows-setup). The ZIP test ran **Install Glimmer.cmd --dependencies-only** on a configured PC with caches. Windows Package Manager prompts and registration were simulated. Unsloth Desktop auto-launch, first-time Unsloth Studio initialization, uncached downloads on a clean PC, live favorite creation, a new chat and live rollback remain untested for this installer. No changes were deployed to the original installation.
+
+Run the commands in [manual setup](docs/MANUAL.md) from the repository root. The documentation review checked the live installation and exercised the following paths in a separate copy with the workstation's existing dependencies.
 
 | Check | Result and scope |
 | --- | --- |
-| [Registration](tests/registration.py) | Passed a simulated Studio API and helper. Covered inventory, profile preservation, missing Inbox, simulated port failure, repeated connect, duplicate assistant checks, private ID insertion, export and preservation of edited cards. |
+| [Registration](tests/registration.py) | Passed a simulated Unsloth Studio API and helper. Covered inventory, profile preservation, missing Inbox, simulated port failure, repeated connect, duplicate assistant checks, private ID insertion, export and preservation of edited cards. |
 | [Offline suite](tests/check.py) with `--browser` | Passed reference checks, benchmark recomputation, staged viewports, integrity and resume, document-independent project tests, research fixtures, browser and [capability checks](tests/capabilities.py). |
 | [Document and continuity probe](work/continuity/probe.py) with `full` | Passed PDF, Word, Excel, staged changes, handoff, stale-result and CAD-link checks. |
 | [STEP and STL round trip](work/restore/roundtrip.py) | Passed with a valid single solid and watertight mesh at 60 × 40 × 4 mm. |
 | [Learning checks](work/learning/check.py) with `full` | Tested preference correction, isolation, deletion, stale geometry, browser suggestions and suppression after a later failure using temporary projects. |
 | [Learning snapshot check](work/learning/deploy.py) with `--check` | A fresh checkout should report no private packs. The check only tests whether the two manifests exist. |
-| [Seven fresh Studio requests](work/learning/trials.py) | Verified save, correction, recall, resume, isolation, forget and post-forget lookup. Review the [recorded results](evidence/learning.json) before repeating. |
+| [Seven fresh Unsloth Studio requests](work/learning/trials.py) | Verified save, correction, recall, resume, isolation, forget and post-forget lookup. Review the [recorded results](evidence/learning.json) before repeating. |
 | [Prior live model trials](evidence/workshop-capabilities.json) | Python, native URL fetch, exact browser citations and visible-link navigation worked. The Reddit and Amazon attempts did not retrieve the requested evidence. These were earlier functional trials. |
 
-For a future release, review the Git index for private paths and local IDs. Stage only intended files. Run `tests/verify_release.py --refresh-from-index` with the Studio interpreter, stage the resulting [SHA256SUMS](SHA256SUMS), and run `tests/verify_release.py` again. The list covers every tracked file except itself. Test from a clean copy, inspect the staged diff and verify the destination commit and files after publishing. For memory changes use the [learning trial commands](docs/LEARNING.md). For web and code routing use the [earlier live trial runner](work/restore/trials.py) with a new label. Confirm the actual result, tool selection and source evidence.
+For a future release, review the Git index for private paths and local IDs. Stage only intended files. Run `tests/verify_release.py --refresh-from-index` with the Unsloth Studio interpreter, stage the resulting [SHA256SUMS](SHA256SUMS), and run `tests/verify_release.py` again. The list covers every tracked file except itself. Test from a clean copy, inspect the staged diff and verify the destination commit and files after publishing. For memory changes use the [learning trial commands](docs/LEARNING.md). For web and code routing use the [earlier live trial runner](work/restore/trials.py) with a new label. Confirm the actual result, tool selection and source evidence.
 
 ## Open work, in order
 
-1. **Fresh installation.** Test dependency downloads and registration on a disposable Windows installation without cached packages or a saved Studio identity. Confirm one assistant and connector, all 21 tools, disable and re-enable, duplicate detection, a real busy port and preserved owner settings. The current setup check used installed dependencies and simulated registration. Private Studio APIs may change.
+1. **Fresh installation.** Test dependency downloads and registration on a disposable Windows installation without cached packages or a saved Unsloth Studio identity. Confirm one assistant and connector, all 21 tools, disable and re-enable, duplicate detection, a real busy port and preserved owner settings. The guided setup checks used this workstation and simulated registration. Private Unsloth Studio APIs may change.
 2. **Live research.** Reddit's tested thread returned robots_denied. Amazon presented a challenge and the caliper search yielded one unverified lead. No previous Amazon MCP source was found. A permitted source or authorized API is still needed for reliable live comments and marketplace data. Test missing parents, conflicting posts, pagination and citation accuracy. Cross-origin resources, signed-in browsing, POST actions, identity and age attestations, CAPTCHAs, purchases and unrestricted desktop control remain outside the reader. Providers can ignore filter requests.
 3. **Memory and real projects.** Test new project names, similar names, ambiguous corrections, retention after a restart and accidental cross-project recall. Keep an unknown-answer control. The Pi package was already installed on the test PC. Add counterbalanced CAD parameter extraction, multi-file repair and evidence-grounded research cases. The document reader has no OCR or formula recalculation. Project staging has type and size limits. Physical fit, arbitrary CAD designs, native terminal execution and native full-report mode remain unverified.
 4. **Long context.** Measure a repeated multi-turn 64K soak, cold and warm latency, VRAM headroom and correctness against retrieved context. Avoid inferring sustained full speed from short prompts.

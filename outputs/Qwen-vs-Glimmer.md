@@ -38,7 +38,7 @@ Qwen used 37% more tokens for the same numeric log. The 48K Qwen test rejected i
 
 ## Operating constraints and evidence
 
-Tested on the installed Qwen4-35B-A3B-abliterated UD-IQ4_XS and Muse Glimmer 1.5 30B IQ3_XXS builds. Qwen used Studio automatic placement with a GPU expert cache and substantial host memory. Glimmer used 53 GPU layers. Free physical memory dipped to 0.03 GiB and remaining system commit to 0.27 GiB during Qwen testing. These are system-wide measurements. The local model copies total 32.04 GB in work/qwen-model. The original first shard in LocalAI/Models was empty. The intact copy came from a separate local model directory. No download was needed. Both original locations are unchanged.
+Tested on the installed Qwen4-35B-A3B-abliterated UD-IQ4_XS and Muse Glimmer 1.5 30B IQ3_XXS builds. Qwen used Unsloth Studio automatic placement with a GPU expert cache and substantial host memory. Glimmer used 53 GPU layers. Free physical memory dipped to 0.03 GiB and remaining system commit to 0.27 GiB during Qwen testing. These are system-wide measurements. The local model copies total 32.04 GB in work/qwen-model. The original first shard in LocalAI/Models was empty. The intact copy came from a separate local model directory. No download was needed. Both original locations are unchanged.
 
 The three test batches restored and verified the saved Glimmer 49,152 Auto runtime. No benchmark is still running. The two Glimmer repeats per cell were taken earlier on this machine and were not interleaved with Qwen. This comparison applies to these builds and tasks. Different quantizations, chat templates, tool integrations and reasoning settings could change the result.
 

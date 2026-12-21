@@ -2,9 +2,9 @@
 
 # Glimmer Workshop verification
 
-**One saved assistant, one enabled connector and 16 distinct tools.** Studio had a single registration before this work. The old version switchers and separate Python tool registry caused the apparent split. The deployed helper now serves all 16 tools from workshop.py. The browser runner and CAD engine remain separate implementation dependencies. The previous installation is backed up under work/consolidate.
+**One saved assistant, one enabled connector and 16 distinct tools.** Unsloth Studio had a single registration before this work. The old version switchers and separate Python tool registry caused the apparent split. The deployed helper now serves all 16 tools from workshop.py. The browser runner and CAD engine remain separate implementation dependencies. The previous installation is backed up under work/consolidate.
 
-The normal launcher and the read-only health check passed with Studio already running. Switching to the previous installation and back succeeded with the same Studio IDs. All 44 pre-existing Inbox and Results files matched their original hashes. Model settings matched the original resident profile, including 49,152 context, 53 GPU layers and Q8_0 KV cache.
+The normal launcher and the read-only health check passed with Unsloth Studio already running. Switching to the previous installation and back succeeded with the same Unsloth Studio IDs. All 44 pre-existing Inbox and Results files matched their original hashes. Model settings matched the original resident profile, including 49,152 context, 53 GPU layers and Q8_0 KV cache.
 
 ## Ten targeted checks
 
@@ -23,9 +23,9 @@ The prior build failed all ten targeted checks. These were selected to reproduce
 | CSV validation | A whitespace-only header is rejected. |
 | Failed CAD builds | Invalid geometry leaves no partial CAD result in Results. |
 
-## Live Studio tests
+## Live Unsloth Studio tests
 
-The same saved assistant was tested via Studio's streaming chat API with the resident model. Studio chose and ran the tools. The test client answered confirmations for the practice files. Eight scenarios covered a site repair, bracket fit, tray measurement, CSV summary, project recall, a missing file, a cylinder calculation and a general STL question. The first definition overstated printability. The revised assistant instructions produced a qualified answer on retest. This remains model guidance, not a physical guarantee.
+The same saved assistant was tested via Unsloth Studio's streaming chat API with the resident model. Unsloth Studio chose and ran the tools. The test client answered confirmations for the practice files. Eight scenarios covered a site repair, bracket fit, tray measurement, CSV summary, project recall, a missing file, a cylinder calculation and a general STL question. The first definition overstated printability. The revised assistant instructions produced a qualified answer on retest. This remains model guidance, not a physical guarantee.
 
 **Practice app** · Repaired site · Diff · Before · After
 
@@ -35,6 +35,6 @@ The component suite also exercised CAD plate, tray and solid operations, generat
 
 ## Limits
 
-The browser is intended for trusted static sites. It cannot install packages, verify a backend, run general Python programs or establish visual quality. Unsupported files can be omitted, so check the reported omissions. Browser interactions run the staged JavaScript when enabled. The online research and GitHub tools remain registered. External services, cold boot and the full desktop click path were not retested in this pass. A Studio attachment may still need to be copied into Inbox.
+The browser is intended for trusted static sites. It cannot install packages, verify a backend, run general Python programs or establish visual quality. Unsupported files can be omitted, so check the reported omissions. Browser interactions run the staged JavaScript when enabled. The online research and GitHub tools remain registered. External services, cold boot and the full desktop click path were not retested in this pass. An Unsloth Studio attachment may still need to be copied into Inbox.
 
 [See the prompts, answers and browser checks](Verification.json) · [Daily use and recovery](Start%20here.md)

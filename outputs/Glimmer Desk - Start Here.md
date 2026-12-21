@@ -2,7 +2,7 @@
 
 # Glimmer Desk
 
-Double-click **Start Glimmer Desk.cmd** in this folder. It opens a local page in your usual browser. If the badge is offline, use **Open Unsloth**, load Glimmer, then click the badge again. Keep the default Inbox for a new idea. To work with an existing project, choose **Browse** and select its folder. Use small, trusted folders. The Desk runs on this workstation and does not require a ChatGPT subscription or an OpenAI API key.
+Double-click **Start Glimmer Desk.cmd** in this folder. It opens a local page in your usual browser. If the badge is offline, use **Open Unsloth Studio**, load Glimmer, then click the badge again. Keep the default Inbox for a new idea. To work with an existing project, choose **Browse** and select its folder. Use small, trusted folders. The Desk runs on this workstation and does not require a ChatGPT subscription or an OpenAI API key.
 
 Choose a task on the left. Type a request, choose a saved request, or click **Try example**. Press **Ctrl+Enter** to run. **Quit** ends the local server. Closing a tab alone keeps it available. **Stop run** asks the worker to stop at its next checkpoint. Model swaps, active web requests and validation can take time to finish.
 
@@ -20,8 +20,8 @@ Choose a task on the left. Type a request, choose a saved request, or click **Tr
 
 ## Verification and limits
 
-Local answers use the resident model in Studio. Code and design jobs request tested 64K Auto settings and Medium reasoning with 8,128 maximum output. They verify restoration afterward. Start with the saved single-slot Glimmer setup at 48K or 64K and avoid simultaneous model changes. The worker monitors repeated calls, consecutive errors, output truncation and time. A power interruption can prevent rollback.
+Local answers use the resident model in Unsloth Studio. Code and design jobs request tested 64K Auto settings and Medium reasoning with 8,128 maximum output. They verify restoration afterward. Start with the saved single-slot Glimmer setup at 48K or 64K and avoid simultaneous model changes. The worker monitors repeated calls, consecutive errors, output truncation and time. A power interruption can prevent rollback.
 
 Python and JSON get parse checks. JavaScript gets a Node syntax check. Ordinary HTML gets offline Chromium load, page-error and overflow checks at 360, 390 and 1280 px. DryBox Lab uses its dedicated 10 + 6 tests. These do not certify all functionality. Other formats receive no automatic test. On failure, the host passes feedback to up to two follow-up attempts. Repeated identical feedback stops the loop. CAD validity errors are reported for review.
 
-The local app uses the installed Studio environment, local CLI, OpenCode, Git, Node and isolated CAD and Playwright tools. Keep outputs and work in their current relative locations. Local data lives in work/desk-private, work/glimmer-state and work/Glimmer-Inbox. Source copies and indexes may contain private text. Indexing filters common secrets but is not a security boundary. Use trusted sources and code. The server listens only on a random loopback port. Do not forward it or share its launch URL. The archive is a code and example backup for this workstation. It excludes model weights, software installations, credentials, indexes and private history.
+The local app uses the installed Unsloth Studio environment, local CLI, OpenCode, Git, Node and isolated CAD and Playwright tools. Keep outputs and work in their current relative locations. Local data lives in work/desk-private, work/glimmer-state and work/Glimmer-Inbox. Source copies and indexes may contain private text. Indexing filters common secrets but is not a security boundary. Use trusted sources and code. The server listens only on a random loopback port. Do not forward it or share its launch URL. The archive is a code and example backup for this workstation. It excludes model weights, software installations, credentials, indexes and private history.

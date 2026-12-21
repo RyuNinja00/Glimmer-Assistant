@@ -2,7 +2,7 @@
 
 # Glimmer Workshop validation
 
-All 14 scenarios met the listed checks on this machine. The successful runs exercised all 13 connector functions and Studio web search. The median elapsed time was 11.75 seconds for this particular mix. The timings include local tool calls, generation and online requests where applicable. They are single observations, not throughput benchmarks.
+All 14 scenarios met the listed checks on this machine. The successful runs exercised all 13 connector functions and Unsloth Studio web search. The median elapsed time was 11.75 seconds for this particular mix. The timings include local tool calls, generation and online requests where applicable. They are single observations, not throughput benchmarks.
 
 | Scenario | Observed result | Seconds |
 | --- | --- | ---: |
@@ -23,17 +23,17 @@ All 14 scenarios met the listed checks on this machine. The successful runs exer
 
 ## How it was tested
 
-The client read the saved assistant instructions, temperature, effort and connector selection from Studio. It submitted separate streaming requests to Studio's local chat API using the resident Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS model. Studio chose and dispatched the tools. The test client handled individual confirmation requests for the expected operations in the test set. It did not enable full access. See Validation.json for prompts, completed tools and replies. Streamed status text can appear joined to the response in that file.
+The client read the saved assistant instructions, temperature, effort and connector selection from Unsloth Studio. It submitted separate streaming requests to Unsloth Studio's local chat API using the resident Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS model. Unsloth Studio chose and dispatched the tools. The test client handled individual confirmation requests for the expected operations in the test set. It did not enable full access. See Validation.json for prompts, completed tools and replies. Streamed status text can appear joined to the response in that file.
 
-The first API setup request lacked Studio's event header. The corrected client requested events and handled confirmations. The initial web test only obtained snippets because the test client declined a full-page request. The rerun allowed the specific public documentation URL and retrieved the page. The final table uses that rerun and the repeated lid comparison after a connector restart. The 14 rows do not represent a first-attempt reliability estimate.
+The first API setup request lacked Unsloth Studio's event header. The corrected client requested events and handled confirmations. The initial web test only obtained snippets because the test client declined a full-page request. The rerun allowed the specific public documentation URL and retrieved the page. The final table uses that rerun and the repeated lid comparison after a connector restart. The 14 rows do not represent a first-attempt reliability estimate.
 
 The profile before and after was 49,152 context, 53 GPU layers, Q8_0 KV cache, one slot, vision off, speculative decoding auto. No model switching or 64K performance measurement was part of this test. The assistant was saved, marked as a favorite, read back and exported.
 
 ## Desktop verification
 
-After the Windows prompt was cleared, the separate desktop test passed. In Studio, More → Assistants → Glimmer Workshop → Start new chat opened the saved assistant with MCP active and Glimmer at Medium effort. Selecting and sending the DryBox starter triggered the local tools. The saved tray report requested one approval, which was granted for that call. No standing permissions changed during this test.
+After the Windows prompt was cleared, the separate desktop test passed. In Unsloth Studio, More → Assistants → Glimmer Workshop → Start new chat opened the saved assistant with MCP active and Glimmer at Medium effort. Selecting and sending the DryBox starter triggered the local tools. The saved tray report requested one approval, which was granted for that call. No standing permissions changed during this test.
 
-Studio displayed the 5.2 mm lid, 23 mm body, 25 mm assembly and 0.35 mm nominal clearance per side. The reply correctly identified the 2 mm cover and 3.2 mm skirt and explained why only the cover adds height above the body. The desktop run included extra checks and an approval wait. It is excluded from the API timings above.
+Unsloth Studio displayed the 5.2 mm lid, 23 mm body, 25 mm assembly and 0.35 mm nominal clearance per side. The reply correctly identified the 2 mm cover and 3.2 mm skirt and explained why only the cover adds height above the body. The desktop run included extra checks and an approval wait. It is excluded from the API timings above.
 
 ## Independent checks
 

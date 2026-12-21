@@ -1,12 +1,12 @@
 # Glimmer Workshop
 
-For a new workstation follow [Windows setup](../../docs/SETUP.md). For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
+On a new PC, follow [Windows setup](../../docs/SETUP.md) and run **Install Glimmer.cmd** in the top folder once. For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
 
 Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 21 tools and eight conversation starters. No version selection or JSON import is needed.
 
 ## Daily use
 
-1. Run **Start Glimmer.cmd** after signing into Windows. It starts the local helper, opens Studio and checks the installation. Use the local Glimmer model and review any tool approval before granting it.
+1. Run **Start Glimmer.cmd** after signing into Windows. It starts the local helper, opens Unsloth Studio and checks the installation. Use the local Glimmer model and review any tool approval before granting it.
 2. For individual files, double-click **Add files.cmd**, select up to 25 files and use the names shown. Duplicate files receive new names. For whole projects put trusted copies in **Inbox**. Use a named subfolder such as Inbox/MySite for related files. Chat attachments are separate. Keep unrelated projects, passwords, tokens and private material out of this shared folder.
 3. Ask for the result you need. For a behavior test give an example input and expected result. Ask for a handoff by project name before ending a work session.
 4. Look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
@@ -23,7 +23,7 @@ For stable conventions, copy **Project notes template.md** to **Inbox/YourProjec
 
 Say “Find the tolerance in my drawing PDF and cite the page” or “Which bin has 17 washers? Give the Excel sheet and cell.” Use the actual file name when several could match. Workshop uses local text extraction. It can search PDF text, DOCX body paragraphs including table text, and stored XLSX values from visible sheets, with page, paragraph or cell references. Treat hidden material as sensitive even if omitted from normal reading.
 
-Documents must be trusted, unlocked and at most 16 MB. Extraction is capped at 250 PDF pages or 2 million text characters. No OCR, diagram interpretation, Word layout analysis, spreadsheet formula refresh or macro execution. Office files can contain information beyond visible text. The picker is a copy aid, not a secret scanner. Only select files suitable for the local model to see. A Studio chat attachment does not automatically become a Workshop file.
+Documents must be trusted, unlocked and at most 16 MB. Extraction is capped at 250 PDF pages or 2 million text characters. No OCR, diagram interpretation, Word layout analysis, spreadsheet formula refresh or macro execution. Office files can contain information beyond visible text. The picker is a copy aid, not a secret scanner. Only select files suitable for the local model to see. An Unsloth Studio chat attachment does not automatically become a Workshop file.
 
 ## Examples
 
@@ -34,14 +34,14 @@ Documents must be trusted, unlocked and at most 16 MB. Extraction is capped at 2
 | “Make the original DryBox tray with 12 slots. Deliver checked STEP and STL.” | STEP and STL for both pieces, the STEP assembly and checks.json. Plates and joined or cut boxes and cylinders are supported too. |
 | “Summarize WorkshopDemo.csv and flag missing data.” | Numeric statistics and missing counts. |
 | “Save a handoff for DryBox with decisions and next steps.” Later, “Resume DryBox.” | A Markdown note and recall of up to three recent matching handoffs. |
-| “Review recent commits in the public unslothai/unsloth repository.” | Read-only public metadata and links. Studio web search is available for public research. Public queries leave this PC. |
+| “Review recent commits in the public unslothai/unsloth repository.” | Read-only public metadata and links. Unsloth Studio web search is available for public research. Public queries leave this PC. |
 
 ## What the tools check
 
 - Small text projects support up to 120 text files, under 1,200,000 decoded characters and four relative path components. Code copies are normalized to UTF-8. Up to 32 local PNG, JPEG, WebP, GIF or ICO files totaling 8 MB can accompany the text. Workshop carries package.json, requirements.txt and setup.py as text without executing package scripts. It can omit unsupported assets, hidden or generated folders and interpreter startup files. Check the omission list. Use your normal environment for package builds, backends and larger applications.
 - Browser checks use temporary Chromium contexts with restricted networking at 360, 390 and 1280 pixels. Layout tests default to JavaScript off. Requested interactive tests run the staged site's JavaScript. Use only trusted sites. Tests cover loaded content, horizontal overflow, errors and up to ten requested steps using simple element IDs. They can fill, click, select, check, uncheck or compare exact visible text. A pass covers only the measured conditions.
 - The staging tools check Python, JSON, JS and HTML where supported. They do not run Python programs or shell commands. Individual text inputs are limited to 2 MB. CAD inputs are limited to 25 MB. STL coordinates are assumed to be mm. A fit check compares aligned bounding boxes and cannot establish strength, printability or mechanical tolerances.
-- Studio can offer an enabled connector to other chats with MCP selected. Use it with a trusted local model. The helper uses 127.0.0.1 port 18871, checks a local credential and runs until disabled or Windows signs out. No startup task is required.
+- Unsloth Studio can offer an enabled connector to other chats with MCP selected. Use it with a trusted local model. The helper uses 127.0.0.1 port 18871, checks a local credential and runs until disabled or Windows signs out. No startup task is required.
 
 ## Web research and shopping
 
@@ -87,9 +87,9 @@ For a saved thread, use **Add files.cmd** with a redacted UTF-8 HTML copy under 
 
 ## Preferences
 
-Run **Workshop settings.cmd** to review or change search filtering and the assistant's native Studio tools. Start a new chat after changing Studio defaults. Workshop search uses the existing moderate request unless changed to on or off. Example — “Use shop_compare with safe_search off for this search.” The request is recorded in sources.json. Providers decide what they return. Studio's own search is separate. Search preference changes do not require a browser restart.
+Run **Workshop settings.cmd** to review or change search filtering and the assistant's native Unsloth Studio tools. Start a new chat after changing Unsloth Studio defaults. Workshop search uses the existing moderate request unless changed to on or off. Example — “Use shop_compare with safe_search off for this search.” The request is recorded in sources.json. Providers decide what they return. Unsloth Studio's own search is separate. Search preference changes do not require a browser restart.
 
-Native web fetch and code tools are enabled for this Workshop. Use code tools for requested calculations and isolated code tests. Studio controls actual availability and permissions. The separate native full-report Deep Research workflow is optional. It can steer ordinary questions to a full report. The Workshop deep_research tool remains available independently.
+Native web fetch and code tools are enabled for this Workshop. Use code tools for requested calculations and isolated code tests. Unsloth Studio controls actual availability and permissions. The separate native full-report Deep Research workflow is optional. It can steer ordinary questions to a full report. The Workshop deep_research tool remains available independently.
 
 ## Learning across chats
 
@@ -105,8 +105,8 @@ Resume and project mapping surface saved notes and up to two recent checked nume
 
 ## Diagnostics and recovery
 
-Use **Check Workshop.cmd** with Studio open to check the saved assistant, selected connector, registered tool names, helper identity, local dependencies and sample hashes. This check does not run a model task. **Disable Workshop.cmd** stops the helper and disconnects the tools. **Enable Workshop.cmd** reconnects and refreshes them. Leave Studio open and wait for active requests to finish first.
+Use **Check Workshop.cmd** with Unsloth Studio open to check the saved assistant, selected connector, registered tool names, helper identity, local dependencies and sample hashes. This check does not run a model task. **Disable Workshop.cmd** stops the helper and disconnects the tools. **Enable Workshop.cmd** reconnects and refreshes them. Leave Unsloth Studio open and wait for active requests to finish first.
 
-On the original PC, **Restore previous build.cmd** returns to the 20-tool build. **Return to unified Workshop.cmd** restores the 21-tool build with project memory. Both require Studio to be idle and the helper enabled. The private Memory folder stays on disk. Private backups are outside this repository. For a fresh checkout see [setup and recovery](../../docs/SETUP.md).
+On the original PC, **Restore previous build.cmd** returns to the 20-tool build. **Return to unified Workshop.cmd** restores the 21-tool build with project memory. Both require Unsloth Studio to be idle and the helper enabled. The private Memory folder stays on disk. Private backups are outside this repository. For a fresh checkout see [setup and recovery](../../docs/SETUP.md).
 
 [Review continuity checks](Continuity%20checks.md) · [Review the earlier merge tests and known limitations](Verification.md).

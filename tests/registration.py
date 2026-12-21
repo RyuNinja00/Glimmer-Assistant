@@ -1,4 +1,4 @@
-"""Exercise the public registration CLI with temporary state and a fake Studio API."""
+"""Exercise the public registration CLI with temporary state and a fake Unsloth Studio API."""
 from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
@@ -10,7 +10,7 @@ if not __debug__:
     raise SystemExit("Run without -O")
 
 
-def exercise(root):
+def exercise(root, guided=False):
     work = root / "work"
     work.mkdir()
     command = work / "studio_admin.py"
@@ -23,6 +23,7 @@ def exercise(root):
     cfg = json.loads((d / "defaults.json").read_bytes())
     assert cfg["mcpServers"] == [] and len(cfg["starters"]) == 8
     servers, cards = [], []
+    tools = [dict(name="fixture")]
     profile = dict(active_model="fixture", context_length=49152)
     bridge = SimpleNamespace(URL="http://127.0.0.1:18871", key=lambda create: None,
                              launch=lambda: None, probe=lambda: True, headers=lambda: {})
@@ -33,7 +34,7 @@ def exercise(root):
         if method == "GET":
             if path == "/openapi.json": return reply({"paths": {}})
             if path == "/api/mcp/servers/": return reply(servers)
-            if path == "/api/mcp/servers/s1/tools": return reply([dict(name="fixture")])
+            if path == "/api/mcp/servers/s1/tools": return reply(tools)
             if path == "/api/characters": return reply({"characters": cards})
             if path == "/api/characters/c1": return reply(cards[0])
             if path == "/api/characters/c1/export?format=json":
@@ -65,9 +66,18 @@ def exercise(root):
         return SimpleNamespace(status_code=401)
 
     state = work / "studio-install"
+    if guided:
+        # Windows asyncio uses a local socketpair to wake the event loop.
+        import asyncio
+        sys.path.insert(0, str(ROOT / "outputs/Glimmer-Studio"))
+        import workshop
+        inventory = [dict(name=t.name) for t in asyncio.run(workshop.server.list_tools())]
     with patch.dict(sys.modules, {"native_inventory":fake, "bridge":bridge}), \
          patch("requests.Session.get", unauthorized), \
          patch("socket.socket.connect", side_effect=AssertionError("Unexpected network")):
+        if guided:
+            check_installer(work, d, state, profile, servers, cards, tools, bridge, inventory)
+            return
         invoke("inventory")
         first = (state / "baseline.json").read_bytes()
         profile["context_length"] = 65536
@@ -96,6 +106,92 @@ def exercise(root):
     print("PASS simulated inventory, missing folders, bind failure, connect, duplicate handling, setup, defaults, export and owner edits")
 
 
+def check_installer(work, d, state, profile, servers, cards, tools, bridge, inventory):
+    from unittest.mock import Mock
+    sys.path[:0] = [str(work), str(ROOT / "work"), str(ROOT / "outputs/Glimmer-Studio")]
+    import install, studio_admin as admin, health
+    assert admin.T == state and admin.D == d
+    with patch.object(install, "NODE") as node, patch.object(install, "python312") as find, \
+         patch.object(install.shutil, "which", return_value="winget.exe"), \
+         patch.object(install, "run") as package, patch("builtins.input", return_value="") as answer:
+        node.is_file.return_value = False
+        find.side_effect = [None, None, ["python312.exe"]]
+        try:
+            install.prerequisites()
+        except install.SetupError as exc:
+            assert "Python 3.12" in str(exc)
+        else:
+            raise AssertionError("Expected manual instructions")
+        package.assert_not_called()
+        node.is_file.side_effect = [False, True]
+        answer.return_value = "Y"
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert install.prerequisites() == ["python312.exe"]
+        assert [c.args[0][4] for c in package.call_args_list] == ["OpenJS.NodeJS.LTS", "Python.Python.3.12"]
+    bridge.key = lambda create: (state / "bridge.bin").touch()
+    assert len(inventory) == 21
+    health.check_tools(inventory)
+    original = dict(id="other", display_name="Workshop notes", url="http://example.invalid", is_enabled=False)
+    servers.append(dict(original))
+    snapshot = profile.copy()
+    run = Mock()
+    deps = Mock()
+
+    def attempt(error=None):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                install.main()
+        except (install.SetupError, RuntimeError) as exc:
+            if not error or error not in str(exc):
+                raise
+        else:
+            assert not error, error
+
+    with patch.object(install, "WORK", work), patch.object(install, "run", run), \
+         patch.object(install, "dependencies", deps), patch.object(install, "studio", return_value=admin), \
+         patch.object(health, "check") as check, patch("builtins.input", return_value=""), \
+         patch("socket.socket.bind") as bind:
+        bind.side_effect = OSError("busy")
+        attempt("18871")
+        bind.side_effect = None
+        servers.append(dict(original, url=bridge.URL + "/mcp"))
+        attempt("already exists")
+        servers.pop()
+        deps.assert_not_called()
+        deps.side_effect = install.SetupError("download failed")
+        attempt("download failed")
+        deps.side_effect = None
+        profile["active_model"] = None
+        attempt("Load a local model")
+        profile.update(snapshot)
+        assert not cards and servers == [original] and not (state / "bridge.bin").exists()
+        tools[:] = inventory[:-1] + inventory[:1]
+        attempt("tool list mismatch")
+        assert len(servers) == 2 and not cards
+        first = (state / "baseline.json").read_bytes()
+        tools[:] = inventory
+        attempt()
+        assert cards[0]["favorite"] and cards[0]["assistant"]["mcpServers"] == ["s1"]
+        assert (d / "Inbox").is_dir() and (d / "Results").is_dir()
+        cards[0]["description"] = "owner changes"
+        saved = (d / "Workshop assistant.json").read_bytes()
+        deps.reset_mock()
+        attempt()
+        assert check.call_count == 2 and len(cards) == 1 and cards[0]["description"] == "owner changes"
+        servers[-1]["is_enabled"] = False
+        attempt("disabled")
+        servers[-1]["is_enabled"] = True
+        servers[-1]["id"] = "other-id"
+        attempt("records differ")
+        deps.assert_not_called()
+        assert (state / "baseline.json").read_bytes() == first and profile == snapshot
+        assert servers[0] == original and len(servers) == 2
+        assert (d / "Workshop assistant.json").read_bytes() == saved
+    print("PASS guided setup, conflicts, missing model, failed download, tool mismatch, resume and repeat")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         exercise(Path(folder))
+    with tempfile.TemporaryDirectory() as folder:
+        exercise(Path(folder).resolve(), guided=True)

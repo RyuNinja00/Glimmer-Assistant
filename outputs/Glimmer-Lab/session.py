@@ -1,4 +1,4 @@
-"""Studio integration. Keep Unsloth imports out of offline commands."""
+"""Unsloth Studio integration. Keep Unsloth imports out of offline commands."""
 import sys,json,subprocess
 from pathlib import Path
 import lab
@@ -21,7 +21,7 @@ def main():
     key=studio._agent_api_key(base,None)
     def status():return studio._model_status(base,key)
     def runtime(s):return studio._resident_runtime_payload(s,{})
-    def post(p):studio._http_json('POST',base+'/api/inference/load',key,p,timeout=300,error='Studio load failed')
+    def post(p):studio._http_json('POST',base+'/api/inference/load',key,p,timeout=300,error='Unsloth Studio load failed')
     old=status()
     if 'Glimmer' not in str(old.get('active_model')) or old.get('parallel_slots')!=1 or old.get('context_length') not in (49152,65536):
         raise SystemExit('Load the tested single-slot Glimmer profile at 48K or 64K first.')
@@ -37,8 +37,8 @@ def main():
         if s.get('active_model') and s.get('active_model')!=old['active_model']:raise RuntimeError('Another model was selected. Left that session untouched.')
         if runtime(s)!=runtime(old) or not s.get('active_model'):post(original)
         s=status()
-        if s.get('active_model')!=old['active_model'] or runtime(s)!=runtime(old):raise RuntimeError('Verify the Studio profile manually.')
-        print('Verified Studio rollback',s['context_length'])
+        if s.get('active_model')!=old['active_model'] or runtime(s)!=runtime(old):raise RuntimeError('Verify the Unsloth Studio profile manually.')
+        print('Verified Unsloth Studio rollback',s['context_length'])
     if mode:
         python=lab.HOME.parent.parent/'work/cad-env/Scripts/python.exe'
         subprocess.run([str(python),'-I',str(lab.HOME/'cad.py'),mode,str(folder/'copy/model.json'),str(folder/'geometry')],check=True)

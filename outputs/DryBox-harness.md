@@ -16,7 +16,7 @@ The initial eight runs tested each condition twice in reverse order. After inspe
 ## Use on this computer
 
 1. Drag a trusted DryBox Lab folder or index.html onto Prepare-DryBox.cmd. It creates a new isolated working folder, prints its path and keeps the original untouched. It copies only the app and supplies the benchmark verifier, instructions, source map, notes and restricted OpenCode permissions. It does not carry over other files or project rules. Check the notes against newer versions.
-2. With Studio running and no other active generation, drag the printed folder onto Start-DryBox-64K.cmd. Send your repair request. The launcher changes the shared Studio context. Start-Glimmer.cmd requests the previous 48K profile.
+2. With Unsloth Studio running and no other active generation, drag the printed folder onto Start-DryBox-64K.cmd. Send your repair request. The launcher changes the shared Unsloth Studio context. Start-Glimmer.cmd requests the previous 48K profile.
 3. After editing, drag the working folder onto Check-DryBox.cmd. It checks a new copy offline and prints the path to a JSON report. Exit 0 means both suites passed, 1 means a failed check and 2 means a setup or execution problem. Inspect the changes before adopting them. Nothing merges automatically.
 
 Leave these files in outputs with the adjacent work folder. They depend on this machine's Python, Node, Playwright, local OpenCode and Unsloth installation. The helper scripts were smoke-tested with isolated copies. The benchmark used noninteractive OpenCode. An interactive session may behave differently. The preparation helper also accepts --profile base, map, memo or mapmemo from Python.

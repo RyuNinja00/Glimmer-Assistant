@@ -15,7 +15,7 @@ The numbers in this repository are observations from one Windows workstation. Pr
 | [Telemetry](gpu) | 11,928 agent GPU samples combined by run, plus baseline captures and Qwen GPU, free RAM and remaining commit samples. Compressed files use ordinary gzip. |
 | [Selected applications](examples) | Three agent-generated HTML artifacts with original hashes. Treat generated code as untrusted. Inspect in an isolated environment. |
 | [Continuity](continuity-runs.json) · [research](research-runs.json) · [browser](browser-runs.json) | Selected prompt, routing and timing records. Network-dependent results can change. |
-| [Studio history](../outputs/Glimmer-Studio) | Validation, Workshop 2, merge verification, continuity and research reports. The counts describe different releases. |
+| [Unsloth Studio history](../outputs/Glimmer-Studio) | Validation, Workshop 2, merge verification, continuity and research reports. The counts describe different releases. |
 
 ## Reading the project memory results
 
@@ -26,7 +26,7 @@ The [runtime snapshot](workshop-environment.json) describes the [21-tool release
 | rounds.initial | First complete comparison. Both memory paths missed the pack count. |
 | rounds.partial | Eight observations before a filename assertion stopped the run. Excluded from the final medians. |
 | rounds.final | Four observations per condition. Compare passed for formatting, fact_match for factual accuracy and seconds for elapsed time. |
-| fresh_chats | Actual Studio tool selections, timings and outcomes for saving, correcting, recalling, resuming, isolation, deletion and checking after deletion. |
+| fresh_chats | Actual Unsloth Studio tool selections, timings and outcomes for saving, correcting, recalling, resuming, isolation, deletion and checking after deletion. |
 
 The 99-file preservation check belongs to the previous browser release. The project memory upgrade verified 102 pre-existing Inbox and Results files and the 20 → 21 → 20 → 21 recovery sequence. The [handoff](../HANDOFF.md) documents the remaining integration tests.
 

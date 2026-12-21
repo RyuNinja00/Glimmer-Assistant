@@ -8,14 +8,14 @@ A local, opt-in OpenCode runner for trusted text projects and two parametric CAD
 
 Open CAD-preview.html from the outputs folder in a WebGL browser. It embeds all three STL meshes. Drag to rotate, use the wheel to zoom and slide the lid down to 0 mm to close the assembly. The STEP and STL files are also directly usable without the viewer.
 
-With Unsloth Studio open and Glimmer loaded, run either command below. Allow a model reload if starting from 48K. Avoid other active Studio jobs during the run.
+With Unsloth Studio open and Glimmer loaded, run either command below. Allow a model reload if starting from 48K. Avoid other active Unsloth Studio jobs during the run.
 
 ```powershell
 .\Lab.cmd TraySpec design tray "Use the housing envelope, wall dimensions, ventilation and saved fit decision."
 .\Lab.cmd PlateSpec design plate "Use drawing.md and coordinates.md with the saved hole diameter."
 ```
 
-Each run prints its own new folder under work/glimmer-state. Find the proposed parameters in copy/model.json and the exports and checks.json in geometry. Review dimensions before printing. The runner requests 64K Auto, Medium effort and 8,128 maximum output tokens with one slot. It restores the previous Studio runtime settings in a finally block. A power loss or forced exit can interrupt recovery. If another model is selected it leaves that session alone. The tested starting profile is Glimmer 1.5 IQ3_XXS, 49,152 context, 53 GPU layers, Q8_0 KV and vision off.
+Each run prints its own new folder under work/glimmer-state. Find the proposed parameters in copy/model.json and the exports and checks.json in geometry. Review dimensions before printing. The runner requests 64K Auto, Medium effort and 8,128 maximum output tokens with one slot. It restores the previous Unsloth Studio runtime settings in a finally block. A power loss or forced exit can interrupt recovery. If another model is selected it leaves that session alone. The tested starting profile is Glimmer 1.5 IQ3_XXS, 49,152 context, 53 GPU layers, Q8_0 KV and vision off.
 
 For fully deterministic generation with no model call, edit a copy of either JSON example. Choose a fresh output folder for each build.
 
@@ -50,7 +50,7 @@ The noninteractive launcher monitors JSON events and terminates its own worker t
 
 ## Local installation
 
-The scripts use the existing Unsloth Studio Python, loopback Studio on port 8888, and the installed OpenCode under the configured tools folder. Session control uses the installed Unsloth CLI internals and may need updating after Studio changes. The CAD interpreter is isolated at work/cad-env. The archive excludes interpreters, model weights, catalog and credentials. If extracting elsewhere, preserve the outputs/Glimmer-Lab structure. With Python 3.12, the CAD environment can be recreated from Glimmer-Lab with these commands.
+The scripts use the existing Unsloth Studio Python, loopback Unsloth Studio on port 8888, and the installed OpenCode under the configured tools folder. Session control uses the installed Unsloth CLI internals and may need updating after Unsloth Studio changes. The CAD interpreter is isolated at work/cad-env. The archive excludes interpreters, model weights, catalog and credentials. If extracting elsewhere, preserve the outputs/Glimmer-Lab structure. With Python 3.12, the CAD environment can be recreated from Glimmer-Lab with these commands.
 
 ```powershell
 python -m venv ..\..\work\cad-env

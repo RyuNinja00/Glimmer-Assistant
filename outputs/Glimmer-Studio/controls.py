@@ -46,12 +46,12 @@ def toggle(on):
     if on:bridge.launch()
     if existing['is_enabled']!=on:
         call(root+saved['id'],'PUT',json={'is_enabled':on})
-    if current()['is_enabled']!=on:raise RuntimeError('Studio did not confirm the switch')
+    if current()['is_enabled']!=on:raise RuntimeError('Unsloth Studio did not confirm the switch')
     if on:
         res=call(root+saved['id']+'/refresh','POST')
-        if not res.get('ok') or res.get('tool_count')!=21:raise RuntimeError('Please check connector status in Studio')
+        if not res.get('ok') or res.get('tool_count')!=21:raise RuntimeError('Please check connector status in Unsloth Studio')
     else:stop_local()
-    print('Workshop connected and verified.' if on else 'Workshop connector disabled. Other Studio settings and all files retained.')
+    print('Workshop connected and verified.' if on else 'Workshop connector disabled. Other Unsloth Studio settings and all files retained.')
 if __name__=='__main__':
     if sys.argv[1:] not in (['enable'],['disable']):raise SystemExit('Choose enable or disable')
     toggle(sys.argv[1]=='enable')

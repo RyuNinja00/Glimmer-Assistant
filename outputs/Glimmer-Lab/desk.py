@@ -44,19 +44,19 @@ def checkstudio():
         with requests.get(BASE+'/api/health',timeout=2) as r:pass
         _,s=studio()
         return dict(model=s['active_model'],context=s['context_length'],ready=True)
-    except (Exception,SystemExit):return dict(model='Start Studio and load Glimmer',ready=False)
+    except (Exception,SystemExit):return dict(model='Start Unsloth Studio and load Glimmer',ready=False)
 def ask(messages):
     cancelled()
     key,s=studio()
     body=dict(model=s['active_model'],messages=messages,stream=True,stream_options={'include_usage':True},reasoning_effort='medium',max_tokens=8128)
     text='';started=time.time();stop=None
     with requests.post(BASE+'/v1/chat/completions',headers={'Authorization':'Bearer '+key},json=body,stream=True,timeout=(6,180)) as r:
-        if not r.ok:raise ValueError('Studio rejected the request. Check the context window and retry with less text.')
+        if not r.ok:raise ValueError('Unsloth Studio rejected the request. Check the context window and retry with less text.')
         for line in r.iter_lines(chunk_size=128):
             cancelled()
             if not line.startswith(b'data:') or b'[DONE]' in line:continue
             e=json.loads(line[5:])
-            if 'error' in e:raise ValueError('Studio generation error. Check model and available context.')
+            if 'error' in e:raise ValueError('Unsloth Studio generation error. Check model and available context.')
             for c in e.get('choices',[]):
                 t=c.get('delta',{}).get('content') or ''
                 if t:text+=t;JOB.update(partial=text)
@@ -158,7 +158,7 @@ def worker(args):
     folder=next((line[11:] for line in text.splitlines() if line.startswith('RESULT_DIR ')),None)
     if p.returncode or not folder:
         reason=re.findall(r"'reason': '([^']+)'",text)
-        hint=next((l[:220] for l in reversed(text.splitlines()) if l.startswith(('ValueError:','RuntimeError:','Load the tested'))),'Check Studio and the current model, target paths and project size.')
+        hint=next((l[:220] for l in reversed(text.splitlines()) if l.startswith(('ValueError:','RuntimeError:','Load the tested'))),'Check Unsloth Studio and the current model, target paths and project size.')
         raise ValueError('Agent stopped. '+(reason[-1] if reason else hint))
     return Path(folder)
 def agent(root,d,guide):
@@ -172,7 +172,7 @@ def agent(root,d,guide):
         lines=['Geometry checks passed. Compare these dimensions with your request before printing.']
         for k,v in m.items():
             if type(v)==dict and 'stl' in v:lines.append(k+'   '+' × '.join(map(str,v['stl']['extents']))+' mm • watertight • '+str(v['stl']['triangles'])+' triangles')
-        lines.append('Open geometry/Preview.html to inspect the exported mesh. Studio settings restored. Physical fit has not been tested.')
+        lines.append('Open geometry/Preview.html to inspect the exported mesh. Unsloth Studio settings restored. Physical fit has not been tested.')
         return '\n'.join(lines),folder
     targets=[t.strip().replace('\\','/') for t in d.get('targets','').split(',') if t.strip()] or ['index.html']
     if len(targets)>8:raise ValueError('Up to eight files at once')
@@ -286,7 +286,7 @@ def api(d):
     action=d['action']
     if action=='launch':
         shortcut=Path(os.environ['APPDATA'])/'Microsoft/Windows/Start Menu/Programs/Unsloth.lnk'
-        if not shortcut.is_file():raise ValueError('Open Unsloth from the Windows Start menu.')
+        if not shortcut.is_file():raise ValueError('Open Unsloth Desktop from the Windows Start menu to start Unsloth Studio.')
         os.startfile(str(shortcut))
         return {}
     if action=='status':return dict(JOB)

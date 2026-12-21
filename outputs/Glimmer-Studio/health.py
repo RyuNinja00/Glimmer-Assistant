@@ -1,4 +1,4 @@
-"""Verify the active Workshop and its local dependencies. No changes to Studio preferences."""
+"""Verify the active Workshop and its local dependencies. No changes to Unsloth Studio preferences."""
 from pathlib import Path
 import os,sys,time,hashlib,json,requests
 D=Path(__file__).resolve().parent
@@ -9,6 +9,11 @@ ROOT=D.parent.parent
 BASE=controls.base
 def require(ok,reason):
     if not ok:raise RuntimeError(reason)
+
+def check_tools(tools):
+    expected=set('list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory'.split())
+    actual={r['name'] for r in tools}
+    require(len(tools)==len(expected) and actual==expected,'Unsloth Studio tool list mismatch. Use Enable Workshop.cmd to refresh it.')
 
 def check():
     require(bridge.probe(),'Workshop is offline. Use Start Glimmer.cmd.')
@@ -22,16 +27,13 @@ def check():
     cid=controls.read('character.json')['id']
     servers=get('/api/mcp/servers/')
     matches=[r for r in servers if r['display_name']=='Glimmer Workshop' or r['url']==bridge.URL+'/mcp']
-    require(len(matches)==1 and matches[0]['id']==sid and matches[0]['url']==bridge.URL+'/mcp','Review Workshop connectors in Studio. Expected one saved connector.')
+    require(len(matches)==1 and matches[0]['id']==sid and matches[0]['url']==bridge.URL+'/mcp','Review Workshop connectors in Unsloth Studio. Expected one saved connector.')
     require(matches[0]['is_enabled'],'Connector disabled. Use Enable Workshop.cmd if desired.')
     assistant=get('/api/characters/'+cid)
     require(assistant['name']=='Glimmer Workshop' and assistant['assistant']['mcpTools'] and assistant['assistant']['mcpServers']==[sid],'Check the selected MCP server for Glimmer Workshop.')
     if assistant['description']!=(D/'Instructions.txt').read_text('utf8').strip():print('Note: instructions differ from saved defaults.')
-    expected=set('list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory'.split())
-    tools=get('/api/mcp/servers/'+sid+'/tools')
-    actual={r['name'] for r in tools}
-    require(len(tools)==len(expected) and actual==expected,'Studio tool list mismatch. Use Enable Workshop.cmd to refresh it.')
-    require(not matches[0].get('disabled_tools'),'Some tools are individually disabled in Studio.')
+    check_tools(get('/api/mcp/servers/'+sid+'/tools'))
+    require(not matches[0].get('disabled_tools'),'Some tools are individually disabled in Unsloth Studio.')
     for item in (D/'workshop.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'project_memory.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
         require(item.is_file(),'Missing dependency '+str(item))
     require(any((Path.home()/'AppData/Local/ms-playwright').glob('chromium_headless_shell-*/**/chrome-headless-shell.exe')),'Local Chromium installation not found')
@@ -42,23 +44,23 @@ def check():
         require(p.is_dir() and not p.is_junction() and p.resolve()==p,'Missing or redirected folder '+str(p))
     mode=json.loads((D/'Research settings.json').read_bytes()).get('safe_search')
     require(mode in ('on','moderate','off'),'Invalid search preference')
-    print('Workshop search request',mode,'Studio web fetch, code, full research',*[assistant['assistant'].get(k) for k in ('webFetch','codeTools','deepResearch')])
+    print('Workshop search request',mode,'Unsloth Studio web fetch, code, full research',*[assistant['assistant'].get(k) for k in ('webFetch','codeTools','deepResearch')])
     print('Glimmer Workshop verified. All 21 tools listed. CAD and browser dependencies found.')
     return True
 
 def start():
     bridge.launch()
     app=Path.home()/'AppData/Local/Unsloth Studio (Desktop)/unsloth-studio.exe'
-    require(app.is_file(),'Studio desktop app missing. Open your installed Studio manually.')
+    require(app.is_file(),'Unsloth Desktop was not found at the usual location. Open Unsloth Studio manually.')
     os.startfile(str(app))
     session=requests.Session();session.trust_env=False
-    print('Waiting for local Studio...',flush=True)
+    print('Waiting for local Unsloth Studio...',flush=True)
     for _ in range(60):
         try:
             if session.get(BASE+'/',timeout=2,allow_redirects=False).status_code==200:break
         except requests.RequestException:pass
         time.sleep(1)
-    else:raise RuntimeError('Studio is still starting. When ready, run Check Workshop.cmd.')
+    else:raise RuntimeError('Unsloth Studio is still starting. When ready, run Check Workshop.cmd.')
     check()
 if __name__=='__main__':
     try:
