@@ -1,0 +1,474 @@
+{
+  "protocol": "tests/harness_live.py",
+  "baseline": "f3f0a58919ff70368ed83da150e85fe4e57070ef",
+  "profile": {
+    "active_model": "Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS",
+    "gpu_layers": 53,
+    "context_length": 49152,
+    "cache_type_kv": "q8_0",
+    "parallel_slots": 1,
+    "disable_vision": true
+  },
+  "runs": [
+    {
+      "version": "stable",
+      "task": "lid",
+      "seconds": 15.69,
+      "calls": [
+        "inspect_cad"
+      ],
+      "chars": [
+        494
+      ],
+      "prompt": 11137,
+      "completion": 220,
+      "reasoning": 132,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "stable",
+      "task": "typo",
+      "seconds": 14.52,
+      "calls": [
+        "list_files",
+        "read_file"
+      ],
+      "chars": [
+        155,
+        195
+      ],
+      "prompt": 16746,
+      "completion": 182,
+      "reasoning": 45,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "stable",
+      "task": "shop",
+      "seconds": 18.87,
+      "calls": [
+        "shop_compare"
+      ],
+      "chars": [
+        1212
+      ],
+      "prompt": 11375,
+      "completion": 471,
+      "reasoning": 213,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "stable",
+      "task": "map",
+      "seconds": 29.77,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file"
+      ],
+      "chars": [
+        1172,
+        281,
+        269
+      ],
+      "prompt": 17557,
+      "completion": 765,
+      "reasoning": 355,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "stable",
+      "task": "edit",
+      "seconds": 25.2,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "revise_project"
+      ],
+      "chars": [
+        1172,
+        269,
+        281,
+        1425
+      ],
+      "prompt": 24457,
+      "completion": 494,
+      "reasoning": 75,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    },
+    {
+      "version": "stable",
+      "task": "large",
+      "seconds": 68.11,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "read_file",
+        "read_file"
+      ],
+      "chars": [
+        24917,
+        3718,
+        207,
+        231,
+        30388,
+        251,
+        228
+      ],
+      "prompt": 77422,
+      "completion": 885,
+      "reasoning": 136,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    },
+    {
+      "version": "stable",
+      "task": "resume",
+      "seconds": 29.57,
+      "calls": [
+        "resume_project",
+        "read_file",
+        "find_handoffs",
+        "read_file"
+      ],
+      "chars": [
+        4123,
+        2655,
+        3678,
+        1873
+      ],
+      "prompt": 27958,
+      "completion": 542,
+      "reasoning": 158,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "stable",
+      "task": "recover",
+      "seconds": 25.38,
+      "calls": [
+        "read_file",
+        "patch_copy!",
+        "patch_copy"
+      ],
+      "chars": [
+        198,
+        31,
+        500
+      ],
+      "prompt": 22844,
+      "completion": 487,
+      "reasoning": 126,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    },
+    {
+      "version": "candidate",
+      "task": "lid",
+      "seconds": 15.94,
+      "calls": [
+        "inspect_cad"
+      ],
+      "chars": [
+        494
+      ],
+      "prompt": 11382,
+      "completion": 218,
+      "reasoning": 125,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate",
+      "task": "typo",
+      "seconds": 14.53,
+      "calls": [
+        "list_files",
+        "read_file"
+      ],
+      "chars": [
+        155,
+        195
+      ],
+      "prompt": 17104,
+      "completion": 179,
+      "reasoning": 42,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate",
+      "task": "shop",
+      "seconds": 18.67,
+      "calls": [
+        "shop_compare"
+      ],
+      "chars": [
+        2062
+      ],
+      "prompt": 11892,
+      "completion": 446,
+      "reasoning": 174,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate",
+      "task": "map",
+      "seconds": 25.12,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file"
+      ],
+      "chars": [
+        1172,
+        281,
+        269
+      ],
+      "prompt": 17918,
+      "completion": 779,
+      "reasoning": 389,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate",
+      "task": "edit",
+      "seconds": 19.51,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "revise_project"
+      ],
+      "chars": [
+        1172,
+        269,
+        281,
+        2175
+      ],
+      "prompt": 25184,
+      "completion": 495,
+      "reasoning": 79,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    },
+    {
+      "version": "candidate",
+      "task": "large",
+      "seconds": 60.62,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "read_file",
+        "read_file"
+      ],
+      "chars": [
+        24917,
+        3718,
+        207,
+        231,
+        31025,
+        251,
+        228
+      ],
+      "prompt": 78112,
+      "completion": 902,
+      "reasoning": 155,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    },
+    {
+      "version": "candidate",
+      "task": "resume",
+      "seconds": 12.93,
+      "calls": [
+        "resume_project"
+      ],
+      "chars": [
+        4227
+      ],
+      "prompt": 12055,
+      "completion": 291,
+      "reasoning": 164,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate",
+      "task": "recover",
+      "seconds": 22.47,
+      "calls": [
+        "read_file",
+        "patch_copy!",
+        "patch_copy"
+      ],
+      "chars": [
+        198,
+        31,
+        1022
+      ],
+      "prompt": 23503,
+      "completion": 501,
+      "reasoning": 140,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    },
+    {
+      "version": "stable-more",
+      "task": "map_clear",
+      "seconds": 31.6,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "calculate"
+      ],
+      "chars": [
+        1172,
+        281,
+        269,
+        39
+      ],
+      "prompt": 23898,
+      "completion": 704,
+      "reasoning": 305,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "stable-more",
+      "task": "typo_retry",
+      "seconds": 22.12,
+      "calls": [
+        "read_file!",
+        "list_files",
+        "read_file"
+      ],
+      "chars": [
+        30,
+        155,
+        195
+      ],
+      "prompt": 22548,
+      "completion": 354,
+      "reasoning": 72,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate-more",
+      "task": "map_clear",
+      "seconds": 16.12,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file"
+      ],
+      "chars": [
+        1172,
+        281,
+        269
+      ],
+      "prompt": 17915,
+      "completion": 525,
+      "reasoning": 208,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate-more",
+      "task": "typo_retry",
+      "seconds": 13.42,
+      "calls": [
+        "read_file!",
+        "read_file"
+      ],
+      "chars": [
+        90,
+        195
+      ],
+      "prompt": 17100,
+      "completion": 255,
+      "reasoning": 54,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop"
+    },
+    {
+      "version": "candidate-more",
+      "task": "recover",
+      "seconds": 26.35,
+      "calls": [
+        "read_file",
+        "patch_copy!",
+        "patch_copy"
+      ],
+      "chars": [
+        198,
+        185,
+        1022
+      ],
+      "prompt": 23588,
+      "completion": 513,
+      "reasoning": 152,
+      "cached": 0,
+      "originals": true,
+      "stop": "stop",
+      "verified": true,
+      "copies": 1,
+      "path_reported": true
+    }
+  ]
+}

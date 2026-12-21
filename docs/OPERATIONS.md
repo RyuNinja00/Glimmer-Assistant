@@ -15,7 +15,7 @@ $workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
 
 | File | What it does |
 | --- | --- |
-| Start Glimmer.cmd | Starts or verifies the background helper, opens Unsloth Desktop and checks the installation. It does not load or tune the model. |
+| Start Glimmer.cmd | Starts or verifies the background helper, opens Unsloth Studio and checks the installation. It does not load or tune the model. |
 | Check Workshop.cmd | Checks the registered helper, tool names, card linkage, settings and dependencies. Read any prompt-difference notice. It does not run inference. |
 | Workshop settings.cmd | Shows the current filter and Unsloth Studio switches. Enter keeps the current choice. Unsloth Studio must be open for interactive changes. |
 | Add files.cmd | Copies up to 25 selected files into Inbox. For a whole project, put a trusted copy in a named Inbox subfolder. |
@@ -44,12 +44,13 @@ These commands display status on a registered instance. To change settings use t
 - Copies go in `outputs/Glimmer-Studio/Inbox`. Results, revisions, checks and handoffs go into separate folders under `outputs/Glimmer-Studio/Results`. Keep hidden receipts and manifests with each result. Resume uses these records to distinguish a newer revision from a previously tested copy.
 - Keep stable project conventions in `Inbox/ProjectName/WORKSHOP.md` using the [template](../outputs/Glimmer-Studio/Project%20notes%20template.md). Ask Glimmer to save decisions, blockers and next steps under the project name. Use “Resume ProjectName” in the next chat.
 - File copies are limited to 2 MB for ordinary text, 16 MB for supported documents and 25 MB for supported CAD. Project bundles allow 120 text files under 1,200,000 combined characters, 32 image assets totaling up to 8 MB and four relative path components. Read the omission list. See [daily examples](../outputs/Glimmer-Studio/Start%20here.md). See [large project guidance](LARGE-PROJECTS.md) if the chat cuts off the listing.
+- The candidate stores optional Reddit app credentials under the current Windows account in <code>work/studio-install/reddit.bin</code>. Use the [optional settings dialog](HARNESS-V2.md#optional-reddit-access) to remove them. Keep local backups private.
 - Local inference can still invoke online tools. Public research queries, web requests, repository lookups and shopping terms can leave the PC. Keep private project contents out of searches. A connector may be visible to other MCP-enabled chats. Review Unsloth Studio approvals and use trusted local models. The testing allowlists live in test harnesses.
 - The loopback helper uses a Windows-protected key. Keep `work/studio-install`, Unsloth Studio data, the exported card, local projects, raw trials and recovery packs private. Do not expose the helper port or share its credentials.
 
 ## Safe upgrades and rollback
 
-The Windows app installs into an unused folder and reopens the same build. It does not upgrade or adopt another copy. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
+Stable 1.6.3 installs into an unused folder and reopens the same build. The [2.0.0-rc.1 update and restore controls](HARNESS-V2.md#update-and-restore) support the signed 1.6.3 installation only. Source installations remain separate. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
 
 1. Record the current revision and profile. Save a private export of the actual Unsloth Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Unsloth Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate an Unsloth Studio database.
 2. Validate the candidate in another directory with [the offline tests](MANUAL.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.
@@ -67,7 +68,7 @@ If Unsloth Studio shows an entry without its matching local record, keep the ori
 
 | Symptom | Check |
 | --- | --- |
-| Missing Python or desktop executable | Confirm the installed user and paths in [manual setup](MANUAL.md). If Unsloth Desktop is installed elsewhere, open it manually. Verify both Unsloth Studio Python executables and the CLI imports. |
+| Missing Python or desktop executable | Confirm the installed user and paths in [manual setup](MANUAL.md). If Unsloth Studio is installed elsewhere, open it manually. Verify both Unsloth Studio Python executables and the CLI imports. |
 | Port 8888 unavailable | Confirm the desktop backend is ready under the expected account. A different port requires consistent changes in the local Unsloth Studio adapter and controls. |
 | Port 18871 busy or identity mismatch | Check for a second checkout or user session. Inspect the registered URL and saved connector ID. Avoid killing unknown processes or replacing bridge.bin. |
 | Missing or disabled tools | Check the saved assistant's MCP selection and disabled tools. Use Enable Workshop.cmd on the correct installation, then Check Workshop.cmd. |

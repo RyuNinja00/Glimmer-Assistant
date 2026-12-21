@@ -19,7 +19,7 @@ def stop_local():
             parent=p.parent()
             if (len(command)==5 and (Path(command[0]).resolve()==expected
                 or (parent and Path(parent.exe()).resolve()==expected and parent.cmdline()[1:]==command[1:]))
-                and command[1:]==['-I','-B',str(bridge.D/'bridge.py'),'serve']
+                and command[1:3]==['-I','-B'] and command[4]=='serve' and Path(command[3]).resolve()==(bridge.D/'bridge.py').resolve()
                 and any(c.status=='LISTEN' and c.laddr==('127.0.0.1',18871) for c in p.net_connections('tcp'))):
                 p.terminate()
                 p.wait(timeout=8)

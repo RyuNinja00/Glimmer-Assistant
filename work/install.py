@@ -113,7 +113,7 @@ def dependencies():
         progress="Downloading browser tools. Keep this window open.")
     run([NODE, tools / "node_modules/playwright/cli.js", "install", "chromium"],
         "Chromium installation failed. Check your connection and free disk space.",
-        env=dict(os.environ, PLAYWRIGHT_SKIP_BROWSER_GC="1"))
+        env=dict(os.environ, PLAYWRIGHT_SKIP_BROWSER_GC="1", PLAYWRIGHT_BROWSERS_PATH=str(Path.home() / "AppData/Local/ms-playwright")))
     print("[3/4] Installing CAD tools in a separate folder. This may take several minutes.")
     if not CAD.exists():
         run([*python, "-I", "-m", "venv", WORK / "cad-env"],
@@ -142,19 +142,19 @@ def studio():
             return False
 
     if not ready() and STUDIO.is_file():
-        print("Opening Unsloth Desktop. Wait for Unsloth Studio to finish starting.")
+        print("Opening Unsloth Studio. Wait for Unsloth Studio to finish starting.")
         os.startfile(str(STUDIO))
         for _ in range(60):
             if ready():
                 break
             time.sleep(1)
     if not ready():
-        raise SetupError("Open Unsloth Desktop and wait for the local server on port 8888, then retry.")
+        raise SetupError("Open Unsloth Studio and wait for the local server on port 8888, then retry.")
     sys.path.insert(0, str(WORK))
     if DESKTOP:
         from unsloth_cli.commands import start
         if not start.verify_studio_identity("http://127.0.0.1:8888"):
-            raise SetupError("Could not verify Unsloth Studio. Open Unsloth Desktop and retry when ready.")
+            raise SetupError("Could not verify Unsloth Studio. Open Unsloth Studio and retry when ready.")
     import studio_admin as admin
     return admin
 
@@ -201,6 +201,17 @@ def register(a, health):
     if state == "installed":
         print("Already installed here. Checking the saved Workshop without changing settings.")
         a.bridge.launch()
+        if (ROOT / "Backup-1.6.3.zip").is_file():
+            sid = a.read(a.T / "server.json")["id"]
+            tools = a.get(a.MCP + sid + "/tools")
+            if not any(t["name"] == "project_map" and "any_of" in t.get("description", "") for t in tools):
+                print("Refreshing the updated Workshop tool descriptions...")
+                if not a.req("POST", a.MCP + sid + "/refresh").get("ok"):
+                    raise SetupError("Unsloth Studio could not refresh Workshop. Retry from the installed app.")
+                tools = a.get(a.MCP + sid + "/tools")
+                health.check_tools(tools)
+                if not any(t["name"] == "project_map" and "any_of" in t.get("description", "") for t in tools):
+                    raise SetupError("Unsloth Studio still lists the older tools. Restart Windows and retry.")
         if not (a.D / "Workshop assistant.json").exists():
             print("The private export is missing. Back up your assistant in Unsloth Studio.")
     else:
@@ -240,7 +251,7 @@ def main(dependencies_only=False, selection=None):
     run([*PYTHON, "-c", "from mcp.server.mcpserver import MCPServer; "
          "import tkinter,win32crypt,requests,psutil,lxml,pymupdf,ddgs,urllib3,certifi,uvicorn,starlette,docx; "
          "from unsloth_cli.commands import start as s; assert callable(s._agent_api_key) and callable(s._model_status)"],
-        "Unsloth Studio components are missing or incompatible. Let Unsloth Desktop finish setup. See docs/SETUP.md.")
+        "Unsloth Studio components are missing or incompatible. Let Unsloth Studio finish setup. See docs/SETUP.md.")
     installed = (WORK / "studio-install/character.json").exists()
     if dependencies_only or not installed:
         print("Checking the original release files...")

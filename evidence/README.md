@@ -1,5 +1,7 @@
 # Evidence map
 
+[Harness V2 trial metrics](harness-v2.json) include the eight matched tasks and separate follow-ups. Each call ending in ! returned an error. Character counts precede client clipping. Read the [protocol and limitations](../docs/HARNESS-V2.md#model-comparison) before interpreting totals. The file excludes prompts, answers, local paths and private logs.
+
 The numbers in this repository are observations from one Windows workstation. Preserve the date, test conditions and model identifiers when reusing them. The [methodology](../docs/METHODOLOGY.md) defines a qualifying run.
 
 See the [recommended profile](../docs/RECOMMENDED.md) and [installed verification](../docs/CAPABILITIES.md#installed-profile-verification) for the deployment decision.

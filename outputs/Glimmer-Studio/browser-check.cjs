@@ -47,6 +47,7 @@ const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src
      textLength=count;overflow=Math.max(overflow,extra);
      if(!count)fail('No visible text');
    };
+   let overflowElements=[], availableIds=[];
    try {
     await page.goto(base,{waitUntil:'load',timeout:4000});
     await page.waitForTimeout(160);await measure();
@@ -73,10 +74,34 @@ const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src
     await page.waitForTimeout(100);await measure();
     const broken=await page.evaluate(()=>Array.from(document.images).filter(i=>i.hasAttribute('src')&&i.loading!=='lazy'&&(!i.complete||i.naturalWidth===0)).length);
     if(broken)fail('Unavailable images: '+broken);
-    if(overflow>1)fail('Horizontal overflow');
-   }catch(e){fail(e.message.split('\n')[0])}
+    if(overflow>1){
+      fail('Horizontal overflow');
+      overflowElements=await page.evaluate(()=>{
+        const w=window.innerWidth;
+        return Array.from(document.querySelectorAll('*')).map(e=>{
+          const r=e.getBoundingClientRect();
+          const over=Math.round(r.right-w);
+          if(over<=1||!r.width)return null;
+          const id=e.id?'#'+e.id:'';
+          const cls=typeof e.className==='string'&&e.className.trim()?'.'+e.className.trim().split(/\s+/).slice(0,2).join('.'):'';
+          return {element:e.tagName.toLowerCase()+id+cls,over_px:over};
+        }).filter(Boolean).sort((a,b)=>b.over_px-a.over_px).slice(0,3);
+      }).catch(()=>[]);
+    }
+    if(errors.size&&input.steps.length){
+      availableIds=await page.evaluate(()=>Array.from(document.querySelectorAll('[id]')).map(e=>e.id).filter(Boolean).slice(0,20)).catch(()=>[]);
+    }
+   }catch(e){
+    fail(e.message.split('\n')[0]);
+    if(input.steps.length&&!availableIds.length){
+      availableIds=await page.evaluate(()=>Array.from(document.querySelectorAll('[id]')).map(el=>el.id).filter(Boolean).slice(0,20)).catch(()=>[]);
+    }
+   }
+   let extraRow={};
+   if(overflowElements.length)extraRow.overflow_elements=overflowElements;
+   if(availableIds.length)extraRow.available_ids=availableIds;
    await context.close();
-   rows.push({width,passed:!errors.size,overflow_px:overflow,visible_chars:textLength,stepsDone,observed,errors:[...errors]});
+   rows.push({width,passed:!errors.size,overflow_px:overflow,visible_chars:textLength,stepsDone,observed,errors:[...errors],...extraRow});
   }
  }finally{await browser.close()}
  process.stdout.write(JSON.stringify(rows));

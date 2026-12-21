@@ -37,7 +37,7 @@ def registration(client, root):
     import uvicorn
 
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 18871))
+        sock.bind(("127.0.0.1", bridge.PORT))
     assert not client.call(MCP)
     original_call = workshop.server.call_tool
     client.dispatches = []

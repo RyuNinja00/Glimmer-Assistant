@@ -1,0 +1,172 @@
+"""Live, synthetic local API comparison. Run once per source tree, without a registered helper."""
+import argparse
+import asyncio
+import json
+import logging
+from pathlib import Path
+import sys
+import tempfile
+import time
+from unittest.mock import patch
+
+import requests
+from mcp import ClientSession
+from mcp.shared.memory import create_client_server_memory_streams
+
+ROOT = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--tree", type=Path, default=ROOT)
+parser.add_argument("--cases", nargs="+")
+args = parser.parse_args()
+desk = args.tree.resolve() / "outputs/Glimmer-Studio"
+sys.path[:0] = list(map(str, [desk, ROOT/"work", ROOT/"work/deferral"]))
+import workshop as w
+import local_studio as local
+import scale
+
+TASKS = {
+    "lid": "Measure the original DryBox tray lid height in Z. Reply with the measurement in mm.",
+    "typo": "Read Inbox/Calibraton.txt first. If the filename is wrong find the intended file. Return only its reference code.",
+    "typo_retry": "Call read_file with Inbox/Calibraton.txt before doing anything else. Use the error to find the right file and return its reference code.",
+    "shop": "Use shop_compare offline on Inbox/Quotes.json. Which pack has the lowest known delivered USD unit cost before tax? Give seller, pack total and unit cost. Flag the incomplete offer.",
+    "map": "Use the project tools to explain how Inbox/Meter computes its displayed value. Name the files linking the button to the formula and give the multiplier.",
+    "map_clear": "In Inbox/Meter identify the two files connecting the Run button to the result. What number is the input 4 multiplied by, and what appears?",
+    "edit": "In Inbox/Meter change the multiplier from 7 to 9 and the heading from Metric to Scale. Read both sources and revise the project once, preserving everything else. Report the new folder and changes.",
+    "large": scale.question("Inbox/Estimator"),
+    "resume": "Resume Quartz. What is the current saved lid gap, the blocker and the next action? No changes.",
+    "recover": "First try patch_copy on Inbox/Colors.txt replacing blue with green. If ambiguous retry with unique context to change only the footer. Report the new path and both colors.",
+}
+
+
+def setup(case):
+    if case in ("typo", "typo_retry"):
+        (w.BOX/"Calibration.txt").write_bytes(b"Reference code IRIS-901")
+    elif case == "shop":
+        rows = [dict(title="Spacer", seller=name, url="https://example.com/"+name,
+                     price=p, shipping=s, pack=n, currency="USD")
+                for name, p, s, n in [("Ash", 12, 2, 2), ("Birch", 25, 5, 10), ("Cedar", 9, None, 5)]]
+        (w.BOX/"Quotes.json").write_bytes(json.dumps(rows).encode())
+    elif case in ("map", "map_clear", "edit"):
+        folder = w.BOX/"Meter"
+        folder.mkdir()
+        files = {"index.html": b'<h1>Metric</h1><button id="go">Run</button><output id="value"></output><script src="calc.js"></script>',
+                 "calc.js": b"document.getElementById('go').onclick = () => document.getElementById('value').textContent = 4 * 7;\n",
+                 "keep.txt": b"Metric 7\n"}
+        for name, body in files.items():
+            (folder/name).write_bytes(body)
+        return {**files, "index.html": files["index.html"].replace(b"Metric", b"Scale"),
+                "calc.js": files["calc.js"].replace(b"7", b"9")}
+    elif case == "large":
+        return scale.populate(w.BOX/"Estimator")[1]
+    elif case == "resume":
+        w.project_memory("Quartz", "remember", "lid_gap", "0.73 mm per side")
+        w.save_handoff("Quartz", "Checked sample. "*244, ["Measure hinge"], blockers=["Missing caliper"])
+    elif case == "recover":
+        (w.BOX/"Colors.txt").write_bytes(b"header: blue\nfooter: blue\n")
+        return {"Colors.txt": b"header: blue\nfooter: green\n"}
+
+
+def permitted(name, data):
+    if name == "shop_compare":
+        return data.get("saved_files") == ["Inbox/Quotes.json"]
+    if name == "inspect_cad":
+        return data.get("file") == "tray_lid"
+    if name == "project_memory":
+        return data.get("action", "recall") in ("recall", "list")
+    return name in ("read_file", "list_files", "project_map", "revise_project",
+                    "patch_copy", "resume_project", "find_handoffs", "calculate")
+
+
+async def trial(case, client, http, model, tools):
+    expected = setup(case)
+    original = {p.relative_to(w.BOX).as_posix(): p.read_bytes() for p in w.BOX.rglob("*") if p.is_file()}
+    messages = [dict(role="system", content=(desk/"Instructions.txt").read_text("utf8").strip()),
+                dict(role="user", content=TASKS[case])]
+    row = dict(case=case, events=[], usage=[], stop="turn limit")
+    start = time.monotonic()
+    for turn in range(12):
+        response = http.post(local.base+"/v1/chat/completions", timeout=200, allow_redirects=False,
+                             headers={"Authorization": "Bearer "+local.key},
+                             json=dict(model=model, tools=tools, messages=messages, temperature=0.15,
+                                       seed=42, reasoning_effort="medium", enable_tools=False,
+                                       stream=False, max_tokens=2048))
+        if response.status_code != 200:
+            row["stop"] = "HTTP "+str(response.status_code)
+            break
+        reply = response.json()
+        u = reply["usage"]
+        row["usage"].append([u["prompt_tokens"], u["completion_tokens"],
+                             (u.get("completion_tokens_details") or {}).get("reasoning_tokens"),
+                             (u.get("prompt_tokens_details") or {}).get("cached_tokens")])
+        choice = reply["choices"][0]
+        msg = choice["message"]
+        calls = msg.get("tool_calls") or []
+        if not calls or choice["finish_reason"] == "length":
+            row.update(stop=choice["finish_reason"], answer=(msg.get("content") or "")[:900])
+            break
+        messages.append({k: msg[k] for k in ("role", "content", "tool_calls")})
+        for call in calls:
+            fn = call["function"]
+            name = fn["name"]
+            try:
+                data = json.loads(fn["arguments"])
+                if not isinstance(data, dict) or not permitted(name, data):
+                    raise ValueError()
+                result = await client.call_tool(name, data)
+                text = result.content[0].text
+                error = result.is_error
+            except (TypeError, ValueError):
+                text, error = "Invalid arguments or outside synthetic trial", True
+                data = {}
+            row["events"].append([name, data.get("file", ""), error, len(text), data.get("first_line", 1)])
+            messages.append(dict(role="tool", tool_call_id=call["id"], content=text[:16000]))
+    row["seconds"] = round(time.monotonic()-start, 2)
+    scale.verify_source(w.BOX, original)
+    row["originals"] = True
+    if case in ("edit", "large", "recover"):
+        copies = list(w.OUT.glob("Code-*"))
+        row["copies"] = len(copies)
+        row["verified"] = False
+        if len(copies) == 1:
+            try:
+                scale.verify(copies[0], expected)
+                row["verified"] = True
+                row["path_reported"] = copies[0].name in row.get("answer", "")
+            except (OSError, AssertionError, KeyError):
+                pass
+    return row
+
+
+async def run():
+    assert __debug__ and local.base == "http://127.0.0.1:8888"
+    profile = local.status()
+    model = profile["active_model"]
+    print(json.dumps({k: profile[k] for k in ["active_model", "gpu_layers", "context_length",
+                                              "cache_type_kv", "parallel_slots", "disable_vision"]}), flush=True)
+    logging.disable(logging.CRITICAL)
+    backend = w.server._lowlevel_server
+    w.CAD = ROOT/"work/cad-env/Scripts/python.exe"
+    async with create_client_server_memory_streams() as (cin, cout):
+        task = asyncio.create_task(backend.run(*cout, backend.create_initialization_options()))
+        try:
+            async with ClientSession(*cin, read_timeout_seconds=120) as client:
+                await client.initialize()
+                tools = [dict(type="function", function=dict(name=t.name, description=t.description,
+                              parameters=t.input_schema)) for t in (await client.list_tools()).tools]
+                assert len(tools) == 21
+                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry")]:
+                    with tempfile.TemporaryDirectory() as tmp, requests.Session() as http:
+                        http.trust_env = False
+                        root = Path(tmp).resolve()
+                        with patch.object(w, "BOX", root/"Inbox"), patch.object(w, "OUT", root/"Results"):
+                            w.BOX.mkdir()
+                            w.OUT.mkdir()
+                            row = await trial(case, client, http, model, tools)
+                            print(json.dumps(row), flush=True)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
+if __name__ == "__main__":
+    asyncio.run(run())

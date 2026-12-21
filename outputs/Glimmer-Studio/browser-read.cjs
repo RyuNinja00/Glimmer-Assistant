@@ -66,7 +66,8 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    if(input.local)return '';
    const pattern=/^(please\s+)?(?:age verification[.!?:\s]*$|verify your age\b|enter your date of birth|are you (?:at least |over )?(?:16|18|21)\b|confirm (?:your age|you are (?:over )?(?:18|21))|you must be (?:over )?(?:18|21))/i;
    if(dialog&&/age|birth|\b18\b|\b21\b/i.test(dialog)||pattern.test(s.dialogs)||pattern.test(s.lead)||pattern.test(s.title))return 'age_check';
-   if(dialog||/^(verify (that )?you are human|captcha challenge|robot check|access denied|sign in to continue)/i.test(s.dialogs||s.lead))return 'manual_review';
+   const challenge=/^(verify (that )?you are human|captcha challenge|robot check|access denied|sign in to continue)/i;
+   if(dialog||challenge.test(s.dialogs)||challenge.test(s.lead)||challenge.test(s.title))return 'manual_review';
    return '';
   }
   await page.goto(input.entry,{waitUntil:'domcontentloaded',timeout:26000});
@@ -167,7 +168,8 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     const path=e.getAttribute('permalink')||own('a[rel=bookmark],a.bylink,a.permalink,a[href*="/comments/"]')?.getAttribute('href')||'';
     comments.push({id,parent:clean(parent,75),text,path:clean(path,1300)});
    }
-   const root=document.querySelector('main,[role=main]')||document.body;
+   const root=document.querySelector('main,[role=main]')||document.body||document.documentElement;
+   if(!root)return {lines:[],links:[],comments};
    const lines=Array.from(root.querySelectorAll('h1,h2,h3,p,dt,li,pre,tr,blockquote,[itemprop=description],.quote,.text,[role=paragraph]')).slice(0,2500).filter(e=>visible(e)&&!e.closest(sel+',nav,header,footer,aside,form,dialog')).map(e=>clean(e.innerText,620)).filter(t=>t.length>5).slice(0,650);
    const links=Array.from(document.querySelectorAll('a[href]')).filter(a=>visible(a)&&!a.hasAttribute('download')&&!a.closest('form')&&!/nofollow|sponsored/i.test(a.rel)).slice(0,420).map(a=>({text:clean(a.innerText||a.title||a.getAttribute('aria-label'),130),url:clean(a.href,1300)})).filter(a=>a.text);
    if(!lines.length&&!comments.length)lines.push(...root.innerText.split(/\n+/).map(t=>clean(t,620)).filter(t=>t.length>18).slice(0,100));

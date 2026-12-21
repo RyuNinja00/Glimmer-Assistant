@@ -2,13 +2,15 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
+**2.0.0-rc.1 is a test build.** The download below is stable 1.6.3. [Candidate installation, changes and measured results](docs/HARNESS-V2.md)
+
 ## Start here
 
 **[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Help](docs/SETUP.md#if-setup-stops)
 
-For Windows x64. You’ll need internet for setup. Aim for 30 GB of free space on the Windows drive for Glimmer, Unsloth Desktop and one model. The download is **self-signed**. Windows may still show an unknown publisher. You only need the executable. Leave the certificate file uninstalled. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
+For Windows x64. You’ll need internet for setup. Aim for 30 GB of free space on the Windows drive for Glimmer, Unsloth Studio and one model. The download is **self-signed**. Windows may still show an unknown publisher. You only need the executable. Leave the certificate file uninstalled. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
 
-1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)**. Click **Download for Windows**, open the installer and launch the app. Choose **Chat only** for a smaller install, keep the default folder and click **Get Started**. If **Welcome to Unsloth** appears, click **Skip setup**. Leave Unsloth Studio open. Glimmer can download the model for you.
+1. **[Install Unsloth Studio](https://unsloth.ai/download/windows)**. Click **Download for Windows**, open the installer and launch the app. Choose **Chat only** for a smaller install, keep the default folder and click **Get Started**. If **Welcome to Unsloth** appears, click **Skip setup**. Leave Unsloth Studio open. Glimmer can download the model for you.
 2. **Open Glimmer.exe** and select **IQ3_XXS** for a first try. Desktop RTX 5070 Ti users can also try **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
 3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop → Start new chat**. Paste the question and send it. Look for the measurement tool and **5.2 mm**.
 
@@ -28,6 +30,7 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 - **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools. Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
 - **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
+- **Optional in the candidate** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
 - **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
 
 [First-time help](docs/SETUP.md) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [How to stop or remove it](docs/SETUP.md#stop-or-remove-glimmer)

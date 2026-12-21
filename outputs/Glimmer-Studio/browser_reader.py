@@ -62,6 +62,7 @@ class Session:
 
 def render(w,config,session):
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
+    env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'AppData/Local/ms-playwright')
     with subprocess.Popen([str(w.NODE),str(Path(__file__).with_name('browser-read.cjs'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=w.ROOT,env=env,creationflags=subprocess.CREATE_NO_WINDOW) as proc:
         def send(obj):
             proc.stdin.write(json.dumps(obj,ensure_ascii=True).encode()+b'\n')
@@ -101,7 +102,15 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
     url=session.docs[-1] if session.docs else url
     diagnostics=dict(network='offline' if local else 'checked public HTTPS',navigation=session.events,
         resources_read=len(session.cache),resource_errors=session.asset_errors)
-    if raw.get('error'):return {**handoff(source or url,raw['error'],raw.get('reason')),**diagnostics}
+    if raw.get('error'):
+        public={**handoff(source or url,raw['error'],raw.get('reason')),**diagnostics}
+        if raw['error']=='robots_denied' and not local and not follow_text and not search_text and not session.docs:
+            import reddit_api
+            api=reddit_api.fallback(url,offset,deadline)
+            if api and api['status']=='authorized_api':
+                return dict(**api,source=url,public_access=public)
+            if api:public['reddit_api']=api
+        return public
     if not local:
         for state in (raw['first'],raw['last']):
             flag=r.gate(state['title'],state['lead'],state['dialogs']+' '+raw.get('dialog',''))

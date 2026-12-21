@@ -197,6 +197,12 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
         deps.reset_mock()
         attempt()
         assert check.call_count == 2 and len(cards) == 1 and cards[0]["description"] == "owner changes"
+        with patch.object(install, "ROOT", work.parent):
+            (work.parent/"Backup-1.6.3.zip").touch()
+            attempt("older tools")
+            next(t for t in tools if t["name"] == "project_map")["description"] = "literal or any_of"
+            attempt()
+            assert check.call_count == 3 and cards[0]["description"] == "owner changes"
         servers[-1]["is_enabled"] = False
         attempt("disabled")
         servers[-1]["is_enabled"] = True

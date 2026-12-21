@@ -1,5 +1,15 @@
 # Glimmer Workshop development handoff
 
+## Harness V2 candidate · December 21, 2026
+
+Continue on **codex/harness-v2** from development base <code>d0f4eab</code>. The signed public 1.6.3 baseline is <code>workshop-v1.6.3</code> at <code>f3f0a58</code>. Do not replay the original proposal. The [candidate record](docs/HARNESS-V2.md) covers integration, opt-in access, test results and rollback. See [measured trial data](evidence/harness-v2.json) for individual runs. The static instructions, portable configuration, hardware profiles and manual-only Windows workflow remain unchanged from the development base.
+
+The real assistant is separate. The installed card has 21 enabled tools, earlier schemas and a saved prompt different from the public template. Leave that text and its registration intact. The temporary registration test uses a separate backend and loopback port. The model trials use local API requests with externally dispatched, isolated MCP calls. Neither exercises desktop chat.
+
+Before stable promotion, verify a clean first run and an actual update and restore in disposable Windows accounts, including restart, tool refresh and a new chat. Repeat the matched tasks in the desktop app, check the 16 GB GPU profile on hardware and verify Reddit only with authorized app access. Keep 1.6.3 available. Never include the private working directory, logs, credentials, attachments, signing material or rollback copies in a public export.
+
+## Earlier development context
+
 **Continue the existing Glimmer Workshop favorite inside Unsloth Studio.** The owner wants one local assistant for coding, CAD, documents, research, comparison shopping and project continuity. Preserve the working 4070 Ti profile and make common workflows automatic. The active implementation is in [outputs/Glimmer-Studio](outputs/Glimmer-Studio). Desk, Lab and the native CAD pilot are separate research history. The Workshop still uses the Lab CAD engine.
 
 Read the [owner's development rules](AGENTS.md) before editing. Obtain approval before introducing a new limitation outside the request. Record capability changes, test them and keep rollback available. Protect existing projects, credentials, the model profile, drivers, BIOS and clocks. The rules also live in the Workshop folder and the saved prompt includes the disclosure requirement.
@@ -19,9 +29,9 @@ Read the [owner's development rules](AGENTS.md) before editing. Obtain approval 
 
 The Windows workflow is manual only. Automatic runs on pushes to the test branch produced failure emails. The push trigger has been removed. Main pins the tested drivers from that branch. The signed app embeds the tag’s files. Subsequent guide, evidence, workflow and checksum edits on main do not change the executable.
 
-The 1.6.1 release runs npm from the directory containing the browser package manifest. The [clean Windows test](docs/WINDOWS-TEST.md) reproduced the earlier failure with both Unsloth Desktop installation choices. The 1.6.1 installer and public certificate are [test assets](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.1) from `ac61b08`. Later documentation and evidence are separate. Keep the tested live registration in its original folder.
+The 1.6.1 release runs npm from the directory containing the browser package manifest. The [clean Windows test](docs/WINDOWS-TEST.md) reproduced the earlier failure with both Unsloth Studio installation choices. The 1.6.1 installer and public certificate are [test assets](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.1) from `ac61b08`. Later documentation and evidence are separate. Keep the tested live registration in its original folder.
 
-The public 1.6.1 executable completed setup, installed the selected model and reopened from the desktop shortcut on separate Windows Server 2025 runners with Chat only and full Unsloth Desktop. A separate test exercised the missing Node.js and Python prompt. Read the [results and limitations](docs/WINDOWS-TEST.md) before reporting chat or GPU support. CI scripts on the linked test branch target disposable GitHub machines and stay outside the Windows release.
+The public 1.6.1 executable completed setup, installed the selected model and reopened from the desktop shortcut on separate Windows Server 2025 runners with Chat only and full Unsloth Studio. A separate test exercised the missing Node.js and Python prompt. Read the [results and limitations](docs/WINDOWS-TEST.md) before reporting chat or GPU support. CI scripts on the linked test branch target disposable GitHub machines and stay outside the Windows release.
 
 Use the [1.6.3 installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe) for new installs. It adds a welcome-screen hint and retries unsuccessful discovery before registration. See the [test record](docs/WINDOWS-TEST.md) for the confirmation failure and remaining limits. The Windows app embeds the verified public files and calls the existing setup code without a console. It offers IQ4_XS on desktop RTX 5070 Ti and IQ3_XXS on desktop RTX 4070 Ti. A loaded model takes priority. New downloads request automatic placement and 16,384 tokens. Keep the original tuned installation unchanged. The [release record](docs/CAPABILITIES.md#windows-app-and-nvidia-profiles) separates simulated, packaged and live checks. Confirm real dispatch with the [5.2 mm lid check](docs/SETUP.md#3-try-it-once).
 
@@ -56,7 +66,7 @@ The [project memory release](https://github.com/RyuNinja00/Glimmer-Assistant/com
 | Check | Expected on the original workstation |
 | --- | --- |
 | Model | Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS on the RTX 4070 Ti, 49,152 context, 53 GPU layers in manual mode, q8_0 KV, one slot, Auto speculation and vision off |
-| Unsloth Studio | Unsloth Desktop 0.1.939-beta and API 2026.12.13 at the last version check. Medium effort, temperature 0.15, native search, URL fetch, code and MCP enabled |
+| Unsloth Studio | Unsloth Studio 0.1.939-beta and API 2026.12.13 at the last version check. Medium effort, temperature 0.15, native search, URL fetch, code and MCP enabled |
 | Research | Native full-report research off. Workshop deep_research available. The Workshop filter defaults to moderate and can be changed independently |
 | Memory | project_memory registered. The private Memory folder sits beside Inbox and Results and is created on the first write. No personal project records belong in Git |
 | Recovery | The installed Recovery launchers call [work/learning/deploy.py](work/learning/deploy.py) using prior for 20 tools and new for 21. Keep the private packs on the original PC |
@@ -96,7 +106,7 @@ When changing tool names, update discovery, expected names in health, the count 
 
 ## Verification and release
 
-The earlier [guided installer](work/install.py) replaces the manual first-run sequence from [the previous release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/517ad6a58db49230e220ad0feee61eb7e80912ed). The ZIP contains the tracked source and release hashes. It excludes downloaded packages, model weights and private data. See [setup verification and recovery](docs/CAPABILITIES.md#guided-windows-setup). The ZIP test ran **Install Glimmer.cmd --dependencies-only** on a configured PC with caches. Windows Package Manager prompts and registration were simulated. Unsloth Desktop auto-launch, first-time Unsloth Studio initialization, uncached downloads on a clean PC, live favorite creation, a new chat and live rollback were outside that ZIP test. The current executable has [separate coverage](docs/WINDOWS-TEST.md). That installer trial left the original installation alone. The later in-place helper update is recorded separately.
+The earlier [guided installer](work/install.py) replaces the manual first-run sequence from [the previous release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/517ad6a58db49230e220ad0feee61eb7e80912ed). The ZIP contains the tracked source and release hashes. It excludes downloaded packages, model weights and private data. See [setup verification and recovery](docs/CAPABILITIES.md#guided-windows-setup). The ZIP test ran **Install Glimmer.cmd --dependencies-only** on a configured PC with caches. Windows Package Manager prompts and registration were simulated. Unsloth Studio auto-launch, first-time Unsloth Studio initialization, uncached downloads on a clean PC, live favorite creation, a new chat and live rollback were outside that ZIP test. The current executable has [separate coverage](docs/WINDOWS-TEST.md). That installer trial left the original installation alone. The later in-place helper update is recorded separately.
 
 Run the commands in [manual setup](docs/MANUAL.md) from the repository root. The documentation review checked the live installation and exercised the following paths in a separate copy with the workstation's existing dependencies.
 

@@ -1,4 +1,4 @@
-"""Bounded public research and price discovery. No authenticated sessions, JS, forms, or downloads."""
+"""Bounded public research and price discovery. No account sessions. Optional Reddit app access is separate."""
 import csv, concurrent.futures as cf, datetime as dt, html, ipaddress, json, re, socket, sys, subprocess, threading, time
 from decimal import Decimal,InvalidOperation
 from pathlib import Path
@@ -105,6 +105,20 @@ def pace(h,delay,deadline,minimum=1.2):
         ensure(start+1<deadline,'Host rate limit')
         SCHEDULE[h]=start+max(minimum,delay)
     if start>now:time.sleep(start-now)
+def matches_rule(path,rule):
+    """Match literal segments and wildcards without regex backtracking."""
+    anchored=rule.endswith('$')
+    parts=[unquote(s) for s in (rule[:-1] if anchored else rule).split('*')]
+    if not path.startswith(parts[0]):return False
+    if len(parts)==1:return not anchored or path==parts[0]
+    cursor=len(parts[0])
+    for segment in parts[1:-1]:
+        found=path.find(segment,cursor)
+        if found<0:return False
+        cursor=found+len(segment)
+    tail=parts[-1]
+    return path.endswith(tail,cursor) if anchored else path.find(tail,cursor)>=0
+
 def allowed(url,deadline):
     base='https://'+urlsplit(url).hostname
     with LOCK:cached=ROBOTS.get(base)
@@ -139,12 +153,8 @@ def allowed(url,deadline):
     if not parser.can_fetch(UA,url):raise AccessError('robots_denied','Disallowed by robots.txt')
     part=unquote(url.split(base,1)[1])
     for rule in patterns:
-        # Conservative prefix for complex globs. Do not execute server-provided patterns.
-        prefix=unquote(rule.split('*',1)[0].rstrip('$'))
-        if part.startswith(prefix):
-            from fnmatch import fnmatchcase
-            if rule.count('*')>8 or fnmatchcase(part,unquote(rule.rstrip('$'))+('' if rule.endswith('$') else '*')):
-                raise AccessError('robots_denied','Disallowed by robots.txt')
+        if matches_rule(part,rule):
+            raise AccessError('robots_denied','Disallowed by robots.txt')
     rate=parser.request_rate(UA)
     return max(parser.crawl_delay(UA) or 0,rate.seconds/max(1,rate.requests) if rate else 0)
 def get(url,deadline):
@@ -485,11 +495,32 @@ def publish(w,data,shopping):
             for row in p.get('offers',[]):
                 fields=['title','sku','price','currency','seller','availability']
                 text=' · '.join(row.get(k,'') for k in fields if row.get(k))
+                text+=' · pack '+row.get('pack','unknown')+' · shipping '+row.get('shipping','unknown')
+                if 'before_tax' in row:text+=' · delivered before tax '+row['before_tax']
+                if 'unit_with_shipping' in row:text+=' · per unit delivered '+row['unit_with_shipping']
                 body.append('<p><a target="_blank" rel="noreferrer noopener" href="'+esc(row['url'])+'">'+esc(text)+'</a></p>')
             for line in p.get('evidence',[]):body.append('<p>'+esc(line)+'</p>')
             body.append('</article>')
         (temp/'Review.html').write_text('\n'.join(body),encoding='utf8')
     result={**data,'pages':[],'leads':[],'offers_count':len(rows),'report':data['folder']+'/Review.html'}
+    if shopping and rows:
+        # Never mix a known total and an item-only quote into a single ranking.
+        def sort_key(o):
+            price=o.get('before_tax') or o.get('price')
+            return (o.get('currency','ZZZ'),'before_tax' not in o,Decimal(price) if price else Decimal('Infinity'))
+        summary=[]
+        for offer_row in sorted(rows,key=sort_key)[:10]:
+            missing=[k for k in ('price','currency','shipping','pack') if k not in offer_row]
+            keys=('title','seller','availability','price','shipping','pack','before_tax',
+                  'unit_with_shipping','unit_item_only','currency','sku','asin','url')
+            entry={k:offer_row[k] for k in keys if k in offer_row}
+            entry['basis']='delivered_before_tax' if 'before_tax' in offer_row else 'incomplete'
+            if missing:entry['missing_costs']=missing
+            if summary and len(w.js(summary+[entry]))>6500:break
+            summary.append(entry)
+        result.update(comparison_summary=summary,other_offers=len(rows)-len(summary),
+                      order='Currency, then known pack totals before tax. Compare unit costs separately.',
+                      all_offers=data['folder']+'/offers.csv')
     for p in data['pages']:
         obj={**p}
         if 'offers' in obj:obj['offers']=obj['offers'][:min(8,max(2,12//len(data['pages'])))]
@@ -498,6 +529,7 @@ def publish(w,data,shopping):
     for hit in data['leads']:
         if len(w.js(result))+len(w.js(hit))<13000:result['leads'].append(hit)
     return w.js(result)
+
 def register(w):
     @w.tool(write=True,online=True)
     def deep_research(topic:str='',questions:list[str]=[],urls:list[str]=[],max_pages:int=6,safe_search:str='')->str:

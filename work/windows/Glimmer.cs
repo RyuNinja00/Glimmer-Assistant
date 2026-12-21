@@ -14,11 +14,13 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("1.6.3.0")]
+[assembly: AssemblyVersion("2.0.0.1")]
+[assembly: AssemblyFileVersion("2.0.0.1")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.1")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
-    const string Guide = Github + "/blob/main/docs/SETUP.md";
+    const string Guide = Github + "/blob/codex/harness-v2/docs/SETUP.md";
     const string DesktopUrl = "https://unsloth.ai/download/windows";
     const string ModelUrl = "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF";
     const string Sample = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.";
@@ -33,7 +35,9 @@ internal sealed class Glimmer : Form {
     readonly ProgressBar bar;
     readonly CheckBox shortcut;
     readonly LinkLabel desktopLink;
-    readonly Button addFiles, results;
+    readonly Button addFiles, results, reddit;
+    readonly Button restore;
+    readonly bool external, upgrade;
     bool busy, done;
     string Installed {get {return Path.Combine(root,"Glimmer.exe");}}
     string Saved {get {return Path.Combine(root,@"work\studio-install\desktop-choice.txt");}}
@@ -68,7 +72,10 @@ internal sealed class Glimmer : Form {
     }
     internal Glimmer(string installFolder) {
         root = installFolder;
-        Text = "Glimmer Workshop";
+        external = Registered && File.Exists(Installed) &&
+            !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
+        upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
+        Text = "Glimmer Workshop 2.0.0-rc.1";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -80,12 +87,21 @@ internal sealed class Glimmer : Form {
         heading.Font = new Font("Segoe UI",20F,FontStyle.Bold);
         detail = Add(new Label(), Registered ?
             "Start the local helper and open Unsloth Studio. Your saved favorite and existing projects stay in place." :
-            "Open Unsloth Desktop. Keep the default folder and click Get Started. If Welcome to Unsloth appears, click Skip setup. Leave Unsloth Studio open.",30,75,543,65);
-        desktopLink = Add(new LinkLabel(),"Get Unsloth Desktop for Windows",30,141,530,27);
+            "Open Unsloth Studio. Keep the default folder and click Get Started. If Welcome to Unsloth appears, click Skip setup. Leave Unsloth Studio open.",30,75,543,65);
+        desktopLink = Add(new LinkLabel(),"Get Unsloth Studio for Windows",30,141,530,27);
         desktopLink.Click += delegate { Open(DesktopUrl); };
         desktopLink.Visible = !Registered || !File.Exists(Python);
         addFiles = Add(new Button(),"Add files",30,141,151,36);
         results = Add(new Button(),"View results",195,141,151,36);
+        reddit = Add(new Button(),"Reddit settings",356,141,175,36);
+        reddit.Visible = false;
+        reddit.Click += delegate {
+            try {
+                var settings = Path.Combine(root,@"outputs\Glimmer-Studio\reddit_auth.py");
+                Process.Start(new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(Python),"pythonw.exe"),
+                    "-I -B \""+settings+"\""){UseShellExecute=false,WorkingDirectory=root});
+            } catch { MessageBox.Show(this,"Could not open Reddit settings. Check the installation folder."); }
+        };
         addFiles.Visible = results.Visible = false;
         results.Click += delegate { Open(Path.Combine(root,@"outputs\Glimmer-Studio\Results")); };
         addFiles.Click += delegate {
@@ -123,6 +139,15 @@ internal sealed class Glimmer : Form {
         go.BackColor = Color.FromArgb(13,88,110);
         go.ForeColor = Color.White;
         go.Click += async delegate { await Start(); };
+        restore = Add(new Button(),"Restore 1.6.3",387,441,188,43);
+        restore.Visible = external && File.Exists(Path.Combine(root,"Backup-1.6.3.zip"));
+        restore.Click += async delegate { await SwitchBuild(true); };
+        if (upgrade) {
+            go.Text = "Update Glimmer";
+            detail.Text = "Update a signed 1.6.3 installation to the test build. The app checks and backs up changed files. Your projects and settings stay in place.";
+            model.Enabled = shortcut.Enabled = false;
+            status.Text = "Close Workshop before updating. Other versions and locally edited release files cannot be replaced here.";
+        }
         folder = Add(new Button(),"Open folder",219,441,155,43);
         folder.Visible = Directory.Exists(root);
         folder.Click += delegate { Open(done ? Path.Combine(root,@"outputs\Glimmer-Studio") : root); };
@@ -210,15 +235,58 @@ internal sealed class Glimmer : Form {
             StandardErrorEncoding=Encoding.UTF8
         };
     }
+    async Task SwitchBuild(bool undo) {
+        if (busy) return;
+        string message = undo ? "Restore the previous 1.6.3 files from the local backup?" :
+            "Install 2.0.0-rc.1 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
+        if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
+                            MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
+        busy = true;
+        go.Enabled = restore.Enabled = false;
+        status.Text = "Checking release files and backup...";
+        string stage = Path.Combine(Path.GetTempPath(),"Glimmer-"+Guid.NewGuid().ToString("N"));
+        bool finished = false;
+        try {
+            await Task.Run(delegate { Extract(stage); });
+            var job = Worker(stage,"");
+            job.Arguments = "-I -B -X utf8 \""+Path.Combine(stage,@"work\windows\update.py")+"\" "+
+                (undo?"restore":"update")+" \""+root+"\"";
+            using (var proc = Process.Start(job)) {
+                proc.StandardInput.Close();
+                Task<string> errors = proc.StandardError.ReadToEndAsync();
+                await proc.StandardOutput.ReadToEndAsync();
+                string error = (await errors).Trim();
+                proc.WaitForExit();
+                if (proc.ExitCode != 0) {
+                    status.Text = "Switch paused. Keep the previous files and backup.";
+                    MessageBox.Show(this,error.Length>0 && error.Length<400 ? error : "See Setup help and retry.");
+                } else finished = true;
+            }
+        } catch {
+            status.Text = "Could not switch builds. Check Unsloth Studio and folder permissions.";
+        } finally {
+            try { if (Directory.Exists(stage)) Directory.Delete(stage,true); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            busy = false;
+            go.Enabled = restore.Enabled = true;
+        }
+        if (finished) {
+            MessageBox.Show(this, (undo ? "Restored 1.6.3. " : "Update verified. ")+
+                "Open your installed Glimmer Workshop shortcut and start a new chat in Unsloth Studio.");
+            Close();
+        }
+    }
     async Task Start() {
         if (done) { Close(); return; }
+        if (upgrade) { await SwitchBuild(false); return; }
         if (!File.Exists(Python)) {
-            status.Text = "In Unsloth Desktop, click Get Started. Wait for chat, then click Set up Glimmer again.";
-            if (MessageBox.Show(this,"Open the official Unsloth Desktop download page?",Text,MessageBoxButtons.YesNo)==DialogResult.Yes) Open(DesktopUrl);
+            status.Text = "In Unsloth Studio, click Get Started. Wait for chat, then click Set up Glimmer again.";
+            if (MessageBox.Show(this,"Open the official Unsloth Studio download page?",Text,MessageBoxButtons.YesNo)==DialogResult.Yes) Open(DesktopUrl);
             return;
         }
         busy = true;
-        go.Enabled = model.Enabled = shortcut.Enabled = false;
+        go.Enabled = model.Enabled = shortcut.Enabled = restore.Enabled = false;
         status.Text = "Preparing your private Glimmer folder...";
         bar.Style = ProgressBarStyle.Marquee;
         try {
@@ -260,9 +328,10 @@ internal sealed class Glimmer : Form {
             }
             heading.Text = "Workshop is ready";
             desktopLink.Visible = false;
-            addFiles.Visible = results.Visible = true;
+            addFiles.Visible = results.Visible = reddit.Visible = true;
             detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question.";
             status.Text = (kept ? "Kept your loaded model. " : "") + "All 21 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
+            restore.Visible = false;
             copy.Visible = true;
             folder.Text = "Open my files";
         } catch (InvalidOperationException ex) {
@@ -275,6 +344,7 @@ internal sealed class Glimmer : Form {
             go.Enabled = true;
             go.Text = done ? "Close" : "Try again";
             model.Enabled = shortcut.Enabled = !done;
+            restore.Enabled = !done;
             bar.Style = ProgressBarStyle.Blocks;
             bar.Value = done ? 100 : 0;
         }

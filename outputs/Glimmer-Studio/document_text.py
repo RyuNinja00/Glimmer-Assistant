@@ -41,8 +41,10 @@ def rows(data,suffix):
         shared=[]
         if 'xl/sharedStrings.xml' in z.namelist():
             shared=[strings(i) for i in xml(z,'xl/sharedStrings.xml').findall('{*}si')]
-        for sh in book.findall('./{*}sheets/{*}sheet'):
-            if sh.get('state','visible')!='visible':continue
+        visible_sheets=[sh for sh in book.findall('./{*}sheets/{*}sheet') if sh.get('state','visible')=='visible']
+        if len(visible_sheets)>1:
+            yield 'Workbook','Sheets: '+', '.join(sh.get('name','?') for sh in visible_sheets)
+        for sh in visible_sheets:
             key=next((v for k,v in sh.attrib.items() if k.endswith('}id')),None)
             dest=posixpath.normpath(posixpath.join('xl',targets.get(key,''))).lstrip('/')
             need(dest.startswith('xl/worksheets/'),'Unsupported worksheet')

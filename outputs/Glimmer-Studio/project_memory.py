@@ -26,9 +26,11 @@ def store(w,project,data):
     w.owned(p.parent)
     raw=w.js(data).encode('utf8')
     w.check(len(raw)<256000,'Project memory full. Review existing keys before saving.')
-    with tempfile.NamedTemporaryFile(dir=p.parent,delete=False) as f:
-        f.write(raw);f.flush();os.fsync(f.fileno())
-    try:os.replace(f.name,p)
+    f=tempfile.NamedTemporaryFile(dir=p.parent,delete=False)
+    try:
+        with f:
+            f.write(raw);f.flush();os.fsync(f.fileno())
+        os.replace(f.name,p)
     finally:Path(f.name).unlink(missing_ok=True)
     w.check(load(w,project)==data,'Memory did not verify')
 
@@ -37,8 +39,16 @@ def tokens(s):
 
 def select(data,query,limit):
     words=tokens(query)
+    def matches(target):
+        exact=len(words & target)
+        prefixes={word[:4] for word in target if len(word)>=4}
+        approx=sum(len(word)>=4 and word[:4] in prefixes for word in words-target)
+        return exact,approx
     def score(x):
-        return (4*len(words&tokens(x['key']))+len(words&tokens(x['value'])),x['updated_ns'])
+        key,partial_key=matches(tokens(x['key']))
+        value,partial_value=matches(tokens(x['value']))
+        return (x['key'].casefold()==query.strip().casefold(),4*key+value,
+                4*partial_key+partial_value,x['updated_ns'],x['key'])
     return sorted(data['notes'].values(),key=score,reverse=True)[:limit]
 
 def rechecks(w,project):
@@ -145,7 +155,17 @@ def register(w):
             return w.js(dict(project=project,keys=keys[offset:offset+12],total=len(keys),suggest_tests=data.get('suggest_tests',True)))
         result=context(w,project,query)
         if key:
-            item=data['notes'].get(key.strip().casefold())
+            k=key.strip().casefold()
+            item=data['notes'].get(k)
+            if not item:
+                norm=re.sub(r'[ _.-]+',' ',k)
+                aliases=sorted(nk for nk in data['notes'] if re.sub(r'[ _.-]+',' ',nk)==norm)
+                if len(aliases)==1:
+                    item=data['notes'][aliases[0]]
+                elif aliases:
+                    result.update(ambiguous_keys=aliases[:12],match_count=len(aliases),
+                                  action='Choose an exact key before using this preference.')
             result['notes']=[dict(key=item['key'],value=item['value'])] if item else []
+            if not item and data['notes'] and 'ambiguous_keys' not in result:result['available_keys']=sorted(data['notes'])[:12]
         return w.js(result)
     return project_memory

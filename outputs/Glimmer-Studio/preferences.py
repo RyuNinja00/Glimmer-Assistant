@@ -13,9 +13,16 @@ def apply_choices(cfg,choices):
     return opts
 def save_search(value):
     if value not in ('on','moderate','off'):raise ValueError('Choose on, moderate or off')
-    with tempfile.NamedTemporaryFile(mode='w',delete=False,dir=D,encoding='utf8') as handle:
-        json.dump({'safe_search':value},handle,indent=2)
-    os.replace(handle.name,settings)
+    tmp=None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w',delete=False,dir=D,encoding='utf8') as handle:
+            tmp=Path(handle.name)
+            json.dump({'safe_search':value},handle,indent=2)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp,settings)
+    finally:
+        if tmp is not None:tmp.unlink(missing_ok=True)
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--filter',choices=['on','moderate','off'])

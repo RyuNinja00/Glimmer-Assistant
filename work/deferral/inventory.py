@@ -35,6 +35,20 @@ async def exercise(session, mode):
         for missing in ("Inbox/Absent.txt", "../Notes.txt"):
             assert (await session.call_tool("read_file", dict(file=missing))).is_error
     assert "IRIS-901" in str(await call("read_file", file="Inbox/Notes.txt"))
+    if mode == "full":
+        (w.BOX/"Colors.txt").write_bytes(b"top blue\nbottom blue")
+        (w.BOX/"token.json").write_bytes(b"private")
+        for name, arguments, marker in [
+            ("read_file", dict(file="Inbox/Colrs.txt"), "Colors.txt"),
+            ("read_file", dict(file="Inbox/toke.json"), "File unavailable"),
+            ("patch_copy", dict(file="Inbox/Colors.txt", old_text="blue", new_text="green"), "lines [1, 2]"),
+            ("calculate", dict(expression="2**5000"), "Exponent out of safe range"),
+            ("build_cad", dict(kind="plate", parameters=dict(width=47,depth=33,height=4,radius=3,
+                          holes=[[0,0,4],[2,0,4]])), "minimum is 5.000 mm"),
+        ]:
+            result = await session.call_tool(name, arguments)
+            assert result.is_error and marker in result.content[0].text, (name, result.content[0].text)
+            assert "token.json" not in result.content[0].text
     assert (await call("summarize_csv", file="Inbox/Rates.csv"))["columns"]["grams"]["mean"] == 27
     assert (await call("calculate", expression="17*27"))["result"] == 459
     assert (await call("check_fit", part_mm=[20,30,9], space_mm=[22,32,10],

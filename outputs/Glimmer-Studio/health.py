@@ -51,7 +51,7 @@ def check():
 def start():
     bridge.launch()
     app=Path.home()/'AppData/Local/Unsloth Studio (Desktop)/unsloth-studio.exe'
-    require(app.is_file(),'Unsloth Desktop was not found at the usual location. Open Unsloth Studio manually.')
+    require(app.is_file(),'Unsloth Studio was not found at the usual location. Open Unsloth Studio manually.')
     os.startfile(str(app))
     session=requests.Session();session.trust_env=False
     print('Waiting for local Unsloth Studio...',flush=True)

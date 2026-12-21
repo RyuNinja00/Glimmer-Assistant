@@ -2,6 +2,10 @@
 
 **For installation, use the [quick start](../README.md#start-here).** This report records which steps ran on clean Windows machines, where the previous build stopped and what still needs testing.
 
+## Candidate testing
+
+See the [2.0.0-rc.1 checks](HARNESS-V2.md). These are separate from the hosted 1.6.3 runs. The manual workflow still targets the stable release.
+
 ## Current download
 
 **[Both 1.6.3 installation tests passed](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50893592999)** on separate disposable Windows Server 2025 x64 machines with no Glimmer or Unsloth Studio installation. Each used the signed download linked from the tag README. The anonymous download matched the local signed build. The certificate, signature, timestamp countersignature, original image digest and tamper control passed. The 279 embedded files matched the release tree.

@@ -1,0 +1,276 @@
+"""Isolated Windows regressions with real Workshop, DPAPI and optional Chromium."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import Mock, patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT/"outputs/Glimmer-Studio"), str(ROOT/"work/deferral")]
+import workshop as w
+import browser_reader
+import preferences
+import reddit_auth
+import reddit_api
+import research_tools as research
+import scale
+
+URL = "https://www.reddit.com/r/demo/comments/abc/post/"
+BROWSER = "--browser" in sys.argv
+if BROWSER:
+    sys.argv.remove("--browser")
+
+
+def listing(*children):
+    return dict(kind="Listing", data=dict(children=list(children)))
+
+
+def thread():
+    post = dict(kind="t3", data=dict(id="abc", title="Sample", selftext="Original"))
+    replies = listing(*(dict(kind="t1", data=dict(id=f"x{i}", body=f"Reply {i}")) for i in range(9)))
+    return [listing(post), listing(dict(kind="t1", data=dict(id="p", body="[deleted]", replies=replies)),
+                                   dict(kind="more"))]
+
+
+def response(data, status=200):
+    return Mock(status=status, headers={}, read=Mock(return_value=json.dumps(data).encode()))
+
+
+class Regression(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.root = root
+        for name, value in (("BOX", root/"Inbox"), ("OUT", root/"Results")):
+            value.mkdir()
+            self.enterContext(patch.object(w, name, value))
+        self.enterContext(patch.object(reddit_auth, "STORE", root/"private/reddit.bin"))
+        self.project = w.BOX/"Demo"
+        self.project.mkdir()
+
+    def test_search(self):
+        (self.project/"code.txt").write_bytes(b"left||right\nleft\nright\nleft|right\n")
+        def count(**args):
+            return json.loads(w.project_map("Inbox/Demo", **args))["files"][0]["matches"]
+        self.assertEqual(count(query="left||right"), 1)
+        self.assertEqual(count(query="|"), 2)
+        self.assertEqual(count(any_of=["right", "LEFT"]), 4)
+        self.assertEqual(count(any_of=["one"]*5+["left"]), 3)
+        for terms in ([""], [" "], ["z"*91], ["ok"]*7, "bad"):
+            with self.assertRaises(ValueError):
+                count(any_of=terms)
+        with self.assertRaises(ValueError):
+            count(query="left", any_of=["right"])
+
+    def test_read(self):
+        for lines in (["match", "A"*2400+"B"*300, "more", "skip"],
+                      ["match"]*180+["x"*2700+"match", "tail", "end", "skip"]):
+            (self.project/"test.txt").write_bytes("\n".join(lines).encode())
+            result = {}
+            cursor = {}
+            for _ in range(6):
+                page = json.loads(w.read_file("Demo/test.txt", contains="match", context_lines=2, **cursor))
+                for line in page["lines"]:
+                    idx, value = line.split(": ", 1)
+                    result[int(idx)] = result.get(int(idx), "")+value
+                cursor = page["next"]
+                if not cursor:
+                    break
+            self.assertIsNone(cursor)
+            self.assertEqual(result, dict(enumerate(lines[:-1], 1)))
+
+    def test_private(self):
+        names = ("token.json", "tokens.txt", ".env", "app.env", "access_token.txt")
+        for name in names:
+            (self.project/name).write_bytes(b"private-fixture")
+            with self.assertRaises(ValueError):
+                w.read_file("Demo/"+name)
+        (self.project/"app.env.md").write_bytes(b"Useful notes")
+        with self.assertRaises(ValueError) as error:
+            w.read_file("Demo/toke.json")
+        visible = w.list_files("Inbox/Demo")+w.project_map("Inbox/Demo")+w.revise_project("Inbox/Demo", [])+str(error.exception)
+        self.assertIn("app.env.md", visible)
+        self.assertIn("Useful notes", visible)
+        for text in ("token.json", "tokens.txt", "access_token.txt", "private-fixture"):
+            self.assertNotIn(text, visible)
+        self.assertEqual(json.loads(w.project_map("Inbox/Demo"))["omitted_count"], len(names))
+        (self.project/"alias.txt").hardlink_to(self.project/"tokens.txt")
+        self.assertNotIn("alias.txt", w.list_files("Inbox/Demo"))
+        with self.assertRaises(ValueError):
+            w.revise_project("Inbox/Demo", [])
+
+    def test_memory(self):
+        def recall(project, key):
+            return json.loads(w.project_memory(project, key=key))
+        self.assertEqual(recall("A-B", "lid")["notes"], [])
+        for key, value in (("lid_gap", "0.3"), ("lid-gap", "0.5")):
+            w.project_memory("A-B", "remember", key, value)
+        w.project_memory("A_B", "remember", "lid_gap", "9")
+        ambiguous = recall("A-B", "lid gap")
+        self.assertEqual(ambiguous["ambiguous_keys"], ["lid-gap", "lid_gap"])
+        self.assertEqual(ambiguous["notes"], [])
+        with self.assertRaises(ValueError):
+            w.project_memory("A-B", "forget", "lid gap")
+        w.project_memory("A-B", "remember", "lid_gap", "0.8")
+        self.assertEqual(recall("a-b", "lid_gap")["notes"][0]["value"], "0.8")
+        w.project_memory("A-B", "forget", "lid_gap")
+        self.assertEqual(recall("A-B", "lid gap")["notes"][0]["value"], "0.5")
+        self.assertEqual(recall("A_B", "lid_gap")["notes"][0]["value"], "9")
+        self.assertEqual(recall("A B", "lid_gap")["notes"], [])
+        with self.assertRaises(ValueError):
+            w.project_memory("A-B", "remember", "blank", " ")
+
+    def test_notes(self):
+        note = json.loads(w.save_handoff("Demo", "A"*3900, ["Measure", "B"*390], blockers=["Need stock"]))
+        result = json.loads(w.resume_project("Demo"))
+        self.assertEqual(result["last_blockers"], ["Need stock"])
+        self.assertEqual(result["last_next_steps"][0], "Measure")
+        self.assertTrue(result["actions_truncated"])
+        self.assertIn("continued in file", result["handoffs"][0][1])
+        self.assertIn("B"*390, Path(note["path"]).read_text())
+
+    def test_math(self):
+        self.assertAlmostEqual(json.loads(w.calculate("1.001**1500"))["result"], 1.001**1500)
+        for expr in ("2**5000", "1/0", "(-2)**0.5", "exp(1000)", "1e999", "open('test')"):
+            with self.assertRaises(ValueError):
+                w.calculate(expr)
+        self.assertEqual(json.loads(w.calculate("sqrt(25)"))["result"], 5)
+
+    def test_paths(self):
+        files = {"site/index.html": '<link href="../css/app.css?v=2"><script type="module" src="../js/main.mjs"></script>'
+                 '<img src="https://example.com/banner.png"><img src="//cdn.example.com/icon.png">',
+                 "js/main.mjs": 'import "./part.js";', "js/part.js": "document.getElementById('ghost');",
+                 "css/app.css": '@import "./base.css";', "css/base.css": "body {color: gray}",
+                 "pkg/a/main.py": "from ..shared import x\n", "pkg/shared.py": "x=1"}
+        def warnings():
+            return json.loads(w.stage_code(files))["warnings"]
+        self.assertEqual(len(warnings()), 1)
+        self.assertIn("#ghost", warnings()[0])
+        files["site/index.html"] += '<p id="ghost">ok</p>'
+        self.assertEqual(warnings(), [])
+        files["site/index.html"] += '<link href="../../css/app.css">'
+        files["js/main.mjs"] += 'import "../no.js";'
+        files["pkg/a/main.py"] += "from ....pkg.shared import x\n"
+        files["css/app.css"] += "a {background:url('../no.png')}"
+        self.assertEqual(len(warnings()), 4)
+
+    def test_scale(self):
+        src = w.BOX/"Estimator"
+        original, expected = scale.populate(src)
+        text = w.revise_project("Inbox/Estimator", scale.EDITS)
+        self.assertIn('"changed"', text[:2000])
+        result = json.loads(text)
+        self.assertEqual([result[k] for k in ("changed_count","file_count","image_count","unchanged_count")],
+                         [2,120,32,118])
+        self.assertEqual(json.loads(w.locate(result["manifest"]).read_bytes()), result["files"])
+        self.assertIn("new/"+scale.RATE, w.read(result["diff_file"]))
+        scale.verify_source(src, original)
+        scale.verify(Path(result["folder"]), expected)
+
+    def test_preferences(self):
+        folder = self.root/"prefs"
+        folder.mkdir()
+        file = folder/"settings.json"
+        with patch.object(preferences, "settings", file), patch.object(preferences, "D", folder):
+            preferences.save_search("off")
+            for target in ("json.dump", "os.fsync", "os.replace"):
+                with patch(target, side_effect=OSError), self.assertRaises(OSError):
+                    preferences.save_search("on")
+                self.assertEqual(list(folder.iterdir()), [file])
+                self.assertEqual(json.loads(file.read_bytes()), {"safe_search":"off"})
+            preferences.save_search("moderate")
+            self.assertEqual(json.loads(file.read_bytes())["safe_search"], "moderate")
+
+    def test_shopping(self):
+        rows = [dict(title=f"Pack {i}", price=p, currency=c, shipping=s, pack=n, url=f"https://example.com/{i}")
+                for i, (p,c,s,n) in enumerate([(19,"USD",None,2),(25,"USD",5,10),(20,"EUR",0,1)])]
+        file = w.BOX/"quotes.json"
+        def compare():
+            file.write_bytes(json.dumps(rows).encode())
+            return json.loads(research.publish(w, research.reviewed(w, ["Inbox/quotes.json"]), True))
+        eur, usd, partial = compare()["comparison_summary"]
+        self.assertEqual((eur["currency"],eur["before_tax"]), ("EUR","20"))
+        self.assertEqual((usd["before_tax"],usd["unit_with_shipping"],usd["pack"]), ("30","3.0000","10"))
+        self.assertNotIn("before_tax", partial)
+        self.assertEqual(partial["missing_costs"], ["shipping"])
+        rows *= 6
+        result = compare()
+        self.assertEqual(result["other_offers"], 8)
+        self.assertEqual(len(w.read(result["all_offers"]).splitlines()), 19)
+        self.assertFalse(research.matches_rule("/"+"a"*1000, "/"+"*a"*900+"*b$"))
+        self.assertFalse(research.matches_rule("/aba", "/ab*ba$"))
+        self.assertTrue(research.matches_rule("/abba", "/ab*ba$"))
+
+    def test_auth(self):
+        reddit_auth.save("fixture", "synthetic", "test_user")
+        self.assertNotIn(b"synthetic", reddit_auth.STORE.read_bytes())
+        self.assertEqual(reddit_auth.load()["client_secret"], "synthetic")
+        token = response(dict(access_token="fake", token_type="bearer"))
+        with patch("urllib3.PoolManager.request", side_effect=[token, response(thread())]) as send:
+            result = reddit_api.worker("abc", 0)
+            self.assertEqual(result["comments_read"], 9)
+            self.assertEqual(result["comments"][0]["parent"], "t1_p")
+            self.assertTrue(result["more_unloaded"])
+            self.assertEqual(result["next_comment"], 8)
+            self.assertEqual(reddit_api.parse(thread(), "abc", 8)["comments"][0]["text"], "Reply 8")
+            first, last = send.call_args_list
+            self.assertEqual(first.args, ("POST", reddit_api.TOKEN))
+            self.assertEqual(last.args, ("GET", reddit_api.API+"abc?limit=120&raw_json=1"))
+            self.assertTrue(all(not c.kwargs["redirect"] and not c.kwargs["retries"] for c in (first,last)))
+            self.assertNotIn("synthetic", json.dumps(result))
+        huge = response({})
+        huge.read.return_value = b"x"*32769
+        for replies, status in (([huge],"response_too_large"), ([response({},401)],"unauthorized"),
+                                ([token,response({},429)],"rate_limited"), ([response({},302)],"redirect_refused"),
+                                ([token,response({},307)],"redirect_refused"), ([token,response([])],"malformed_response"),
+                                ([TimeoutError("private")],"timeout"), ([response({})],"malformed_response")):
+            with patch("urllib3.PoolManager.request", side_effect=replies) as send:
+                self.assertEqual(reddit_api.worker("abc",0), {"status":status})
+                self.assertEqual(send.call_count,len(replies))
+        reddit_auth.STORE.write_bytes(b"broken")
+        self.assertEqual(reddit_api.fallback(URL, 0, time.monotonic()+8)["status"], "credentials_unavailable")
+        reddit_auth.clear()
+        self.assertFalse(reddit_auth.STORE.exists())
+
+    def test_browser_fallback(self):
+        with patch.object(browser_reader, "render", return_value=dict(error="robots_denied",reason="public rule")), \
+             patch("subprocess.run") as run:
+            def browse(url):
+                return json.loads(browser_reader.browse(w, url))
+            self.assertNotIn("reddit_api", browse(URL))
+            reddit_auth.save("fixture", "synthetic", "test_user")
+            self.assertNotIn("reddit_api", browse(URL.replace("reddit.com", "reddit.com.example.com")))
+            self.assertEqual(browse("https://reddit.com/r/demo/s/share")["reddit_api"]["status"], "full_thread_url_needed")
+            run.assert_not_called()
+            run.return_value.stdout = json.dumps(reddit_api.parse(thread(), "abc", 0)).encode()
+            result = browse(URL)
+            self.assertEqual(result["public_access"]["status"], "robots_denied")
+            self.assertEqual(result["status"], "authorized_api")
+            run.side_effect = subprocess.TimeoutExpired("worker", 1)
+            result = browse(URL)
+            self.assertEqual((result["status"],result["reddit_api"]["status"]), ("robots_denied","timeout"))
+
+    @unittest.skipUnless(BROWSER, "Supply --browser for real Chromium")
+    def test_browser(self):
+        for page, status in (("<title>Robot check</title><dialog open>Welcome</dialog>", "manual_review"),
+                             ("<title>FAQ</title><p>Read about age verification systems.</p>", "rendered"),
+                             ("<script>alert('Verify you are human')</script>", "manual_review"),
+                             ("<script>alert('Hello')</script><p>This is an ordinary page.</p>", "rendered")):
+            with patch.object(research, "get", return_value=(URL, "text/html", page.encode())), \
+                 patch.object(research, "raw", side_effect=AssertionError):
+                self.assertEqual(json.loads(browser_reader.browse(w,URL))["status"], status)
+        with patch.object(research, "get", side_effect=research.AccessError("robots_denied","public rule")):
+            self.assertEqual(json.loads(browser_reader.browse(w,URL))["status"], "robots_denied")
+        code = json.loads(w.stage_code({"index.html": '<p id="real" style="width:720px">Hello</p>'}))
+        entry = code["relative_folder"]+"/index.html"
+        screens = json.loads(w.test_page(entry))["screens"]
+        self.assertIn("p#real", str(screens[0]["overflow_elements"]))
+        self.assertTrue(screens[2]["passed"])
+        bad = json.loads(w.test_page(entry, True, [["expect","wrong","Hello"]]))
+        self.assertTrue(all(not r["passed"] and "real" in r["available_ids"] for r in bad["screens"]))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

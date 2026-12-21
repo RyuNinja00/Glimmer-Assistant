@@ -1,0 +1,74 @@
+"""Exercise updates against isolated, extracted copies of both Windows releases."""
+import argparse
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+from unittest.mock import patch
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"work/windows"))
+import update
+
+
+def files(folder):
+    return {p.relative_to(folder).as_posix():update.digest(p.read_bytes())
+            for p in folder.rglob("*") if p.is_file() and p.name != update.BACKUP}
+
+
+def exercise(previous, package):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()/"Glimmer Workshop"
+        shutil.copytree(previous, root)
+        sample = ["work/studio-install/character.json", "work/studio-install/reddit.bin",
+                  "outputs/Glimmer-Studio/Inbox/original.txt", "outputs/Glimmer-Studio/Memory/test.json",
+                  "outputs/Glimmer-Studio/Results/sample.txt","outputs/Glimmer-Studio/Research settings.json"]
+        for name in sample:
+            p = root/name
+            p.parent.mkdir(exist_ok=True, parents=True)
+            p.write_bytes(b'{"safe_search":"off"}')
+        before = files(root)
+        target = root/"outputs/Glimmer-Studio/workshop.py"
+        content = target.read_bytes()
+        target.write_bytes(content+b"# custom")
+        try:
+            update.switch(root, package, False)
+        except ValueError:
+            assert target.read_bytes() == content+b"# custom" and not (root/update.BACKUP).exists()
+        else:
+            raise AssertionError("Would overwrite owner changes")
+        target.write_bytes(content)
+        real = update.replace
+        attempted = []
+        def fail_once(path, data):
+            attempted.append(path)
+            if len(attempted) == 4:
+                raise OSError("simulated interruption")
+            real(path, data)
+        with patch.object(update, "replace", fail_once):
+            try:
+                update.switch(root, package, False)
+            except OSError:
+                assert len(attempted) == 7 and files(root) == before
+            else:
+                raise AssertionError("Failed write did not stop update")
+        with zipfile.ZipFile(root/update.BACKUP) as z:
+            assert not set(sample).intersection(z.namelist())
+        update.switch(root, package, False)
+        update.switch(root, package, False)
+        after = files(root)
+        assert all(after[k] == before[k] for k in sample)
+        assert all(after[k] == sha for k,sha in files(package).items() if k not in sample)
+        update.switch(root, package, True)
+        assert files(root) == before
+        print("PASS owner edits, failed write recovery, upgrade, repeat, private settings and byte-for-byte rollback")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without -O")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("previous", type=Path)
+    parser.add_argument("package", type=Path)
+    args = parser.parse_args()
+    exercise(args.previous.resolve(), args.package.resolve())

@@ -41,7 +41,8 @@ def tray(d,folder):
     require(type(n)==int and 1<=n<=80 and min(t,f,c)>=1 and g<=2 and h-c>l+f and r>2*t+g and b>a,'Invalid tray dimensions')
     u=t+g
     space=x-2*(u+t+r)
-    require(b+2*(u+t+r)<=y and space>=n*a+max(n-1,0)*1.2,'Too little material around vents')
+    require(b+2*(u+t+r)<=y,f'Too little material around vents: slot_length {b} exceeds max {y-2*(u+t+r):.3f} mm')
+    require(space>=n*a+max(n-1,0)*1.2,f'Too little material around vents: {n} slots need {n*a+max(n-1,0)*1.2:.3f} mm, available span is {space:.3f} mm')
     base=rounded(x,y,h-c,r).cut(rounded(x-2*t,y-2*t,h-c,r-t,f))
     # Model cover in print orientation, exterior face on the bed.
     flange=rounded(x-2*u,y-2*u,l,r-u,c).cut(rounded(x-2*(u+t),y-2*(u+t),l+1,r-u-t,c-.5))
@@ -69,8 +70,10 @@ def plate(d,folder):
     for i,row in enumerate(holes):
         require(isinstance(row,list) and len(row)==3 and all(type(v) in (float,int) and math.isfinite(v) for v in row),'Hole [x,y,diameter] required')
         q,w,a=row
-        require(a>0 and abs(q)+a/2+1<=x/2-r and abs(w)+a/2+1<=y/2-r,'Edge too close')
-        require(all(math.hypot(q-e,w-j)>=(a+b)/2+1 for e,j,b in holes[:i]),'Holes too close')
+        require(a>0 and abs(q)+a/2+1<=x/2-r and abs(w)+a/2+1<=y/2-r,f'Edge too close on hole {i} at ({q},{w}) d={a}: max |x|={x/2-r-a/2-1:.3f}, max |y|={y/2-r-a/2-1:.3f}')
+        for j_idx,(e,j,b) in enumerate(holes[:i]):
+            dist=math.hypot(q-e,w-j);need=(a+b)/2+1
+            require(dist>=need,f'Holes too close: hole {i} and hole {j_idx} are {dist:.3f} mm apart, minimum is {need:.3f} mm')
         p=p.cut(cq.Workplane('XY',origin=(q,w,-1)).circle(a/2).extrude(h+2))
     return {'plate':check_part(folder,'plate',p,[x,y,h])}
 def part(d,folder):
@@ -94,8 +97,8 @@ def part(d,folder):
         else:
             prev=result.Volume()
             result=(result.fuse(body) if action=='add' else result.cut(body)).clean()
-            require(abs(result.Volume()-prev)>1e-5,f'Operation {i+1} had no effect')
-        require(result.isValid() and len(result.Solids())==1,f'Operation {i+1} must leave a single valid solid')
+            require(abs(result.Volume()-prev)>1e-5,f'Operation {i+1} ({action} {shape} at {x},{y},{z}) had no effect')
+        require(result.isValid() and len(result.Solids())==1,f'Operation {i+1} ({action} {shape} at {x},{y},{z}) must leave a single valid solid (found {len(result.Solids())})')
     result=result.translate((0,0,-result.BoundingBox().zmin))
     return {'part':check_part(folder,'part',cq.Workplane('XY').newObject([result]),extent(result))}
 def main():
