@@ -6,6 +6,7 @@ See the [recommended profile](../docs/RECOMMENDED.md) and [installed verificatio
 
 | Evidence | What it contains |
 | --- | --- |
+| [Windows installation tests](../docs/WINDOWS-TEST.md) | GitHub downloads, both installation choices, prerequisite consent, first-run checks and limits. |
 | [Large projects](scale.json) | Five installed conversations, clipping, model reads and independent checks. See [fixtures and limitations](../docs/LARGE-PROJECTS.md). |
 | [Tool loading](tool-loading.json) | Isolated real-model trials, answer checks, initial tool lists, cache counters and 42 ranking probes. See [method and limitations](../docs/TOOL-LOADING.md). |
 | [Tool loading follow-up](tool-followup.json) | Temporary Unsloth Studio registration, timing, confirmation and answer checks, longer direct conversations, revised descriptions and simulated connector counts. See [validation and limitations](../docs/TOOL-VALIDATION.md). |
