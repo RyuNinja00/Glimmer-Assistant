@@ -9,15 +9,15 @@ Read the [owner's development rules](AGENTS.md) before editing. Obtain approval 
 | Situation | First action |
 | --- | --- |
 | Original workstation | Run **Check Workshop.cmd** inside the installed Workshop with Unsloth Studio open. Compare the saved profile and settings with the [observed environment](evidence/workshop-environment.json). Use the existing assistant. |
-| New PC | Follow [Windows setup](docs/SETUP.md), using **Install Glimmer.cmd** from an extracted ZIP or pristine checkout. Registration creates private local state. |
+| New PC | [Windows app](docs/SETUP.md) and [GPU options](docs/NVIDIA.md). Use the original launcher for an existing registration. |
 | Upgrade, troubleshooting or rollback | Read [operations](docs/OPERATIONS.md) before touching registered files. A Git checkout alone cannot restore an Unsloth Studio registration. |
 | Reproduce the research | Read [the methodology](docs/METHODOLOGY.md), [evidence index](evidence/README.md) and [architecture](docs/BACKGROUND.md). Preserve failures, budgets, actual prompt lengths and separate retrieval and task-quality scores. |
 
 ## Guided Windows installation
 
-New users can [download the main branch ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip), extract it and run **Install Glimmer.cmd** after starting a local chat in Unsloth Studio. The installer offers to install missing prerequisites, checks Chromium and CAD, registers the connector and favorite, and checks the 21 tool names. Confirm a real tool call in a fresh chat using the [5.2 mm lid check](docs/SETUP.md#3-try-it-once).
+Use [Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0/Glimmer.exe) for new installs. The Windows app embeds the verified public files and calls the existing setup code without a console. It offers IQ4_XS on desktop RTX 5070 Ti and IQ3_XXS on desktop RTX 4070 Ti. A loaded model takes priority. New downloads request automatic placement and 16,384 tokens. Keep the original tuned installation unchanged. The [release record](docs/CAPABILITIES.md#windows-app-and-nvidia-profiles) separates simulated, packaged and live checks. Confirm real dispatch with the [5.2 mm lid check](docs/SETUP.md#3-try-it-once).
 
-Use **Start Glimmer.cmd** for daily launches. Keep existing installations in their original folders. Use [interrupted setup](docs/OPERATIONS.md#interrupted-setup) if a registration was only partly saved. The public assistant instructions now use the full name Unsloth Studio. The tool catalog, model profile and portable defaults are unchanged.
+Use the desktop shortcut for the Windows app. Keep **Start Glimmer.cmd** for source installations. Keep existing installations in their original folders. Use [interrupted setup](docs/OPERATIONS.md#interrupted-setup) if a registration was only partly saved. The public assistant instructions now use the full name Unsloth Studio. The tool catalog, original model profile and portable defaults are unchanged.
 
 ## Source verification and exact replies
 

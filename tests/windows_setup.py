@@ -1,0 +1,89 @@
+"""Offline checks for profile selection, consent, downloads and preservation."""
+from hashlib import sha256
+from pathlib import Path
+import sys
+import tempfile
+from unittest.mock import Mock, patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"work"))
+import windows_model as model
+import install
+
+DATA = b"GGUF fixture bytes"
+NAME = "Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS"
+
+
+def fails(fn, reason):
+    try:
+        fn()
+    except RuntimeError as exc:
+        assert reason in str(exc), str(exc)
+    else:
+        raise AssertionError(reason)
+
+
+def reply(block, offset=0):
+    result = Mock(is_redirect=False, status_code=206)
+    result.headers = {"Content-Range": f"bytes {offset}-{len(DATA)-1}/{len(DATA)}"}
+    result.iter_content.return_value = [block]
+    result.__enter__ = lambda self: self
+    result.__exit__ = lambda *args: None
+    return result
+
+
+def check(root):
+    assert model.FILES["IQ4_XS"][0] == 15218454464
+    assert model.FILES["IQ3_XXS"][0] == 11142406592
+    fixture = {"IQ4_XS": (len(DATA), sha256(DATA).hexdigest())}
+    session = Mock()
+    folder = root/"Models"
+    fetch = lambda: model.download(folder, "IQ4_XS", session)
+    session.get.return_value = Mock(is_redirect=True, headers={"Location":"https://huggingface.co.example.org/file"})
+    fails(fetch, "Unexpected model download")
+    assert session.get.call_count == 1
+    admin = Mock()
+    ask = Mock(return_value=False)
+    ensure = lambda: model.ensure(admin, root, "IQ4_XS", ask)
+    admin.profile.return_value = {"active_model":"already loaded"}
+    ensure()
+    ask.assert_not_called()
+    admin.profile.return_value = {}
+    fails(ensure, "declined")
+    fails(lambda: model.ensure(admin,root,"current",ask), "Load a model")
+    admin.req.assert_not_called()
+    with patch.dict(model.FILES,fixture):
+        session.get.return_value = reply(DATA[:4])
+        fails(fetch, "interrupted")
+        session.get.return_value = reply(DATA[-2:], 10)
+        fails(fetch,"resume")
+        session.get.return_value = reply(DATA[4:],4)
+        target = fetch()
+        assert session.get.call_args.kwargs["headers"]["Range"] == "bytes=4-"
+        assert target.read_bytes() == DATA
+        session.get.reset_mock()
+        assert fetch() == target
+        session.get.assert_not_called()
+        target.write_bytes(b"x"*len(DATA))
+        fails(ensure, "check failed")
+        admin.req.assert_not_called()
+        target.write_bytes(DATA)
+        admin.profile.side_effect = [{}, {"active_model":"just loaded"}]
+        ensure()
+        admin.req.assert_not_called()
+        admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":16384}]
+        ensure()
+        admin.req.assert_called_once_with("POST", "/api/inference/load", json=model.options(target))
+        prof = admin.req.call_args.kwargs["json"]
+        assert prof["gpu_memory_mode"]=="auto" and "gpu_layers" not in prof
+        assert prof["max_seq_length"]==16384 and prof["cache_type_kv"]=="q8_0"
+        assert prof["disable_vision"] and prof["n_parallel"]==1
+        admin.profile.side_effect = [{}, {}, {"active_model":"different"}]
+        fails(ensure,"confirm")
+    with patch.object(install,"DESKTOP",True), patch("builtins.input",side_effect=["no","yes"]):
+        assert not install.consent("fixture") and install.consent("fixture")
+    print("PASS consent, model preservation, redirects, interruption, resume, checksum, load and mismatch")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as tmp:
+        check(Path(tmp).resolve())

@@ -1,5 +1,7 @@
 # Recommended Glimmer Workshop setup
 
+**Installing on another PC?** Start with [Windows setup](SETUP.md) and [the NVIDIA options](NVIDIA.md). The profile below is the original tuned workstation configuration.
+
 **Use the existing Glimmer Workshop favorite in Unsloth Studio.** On the reference 12 GB RTX 4070 Ti, load `Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS` with the settings below. [New installation](SETUP.md) · [Model controls](MANUAL.md#2-configure-the-model-in-unsloth-studio) · [Measured environment](../evidence/workshop-environment.json)
 
 | Setting | Choice for this workstation |

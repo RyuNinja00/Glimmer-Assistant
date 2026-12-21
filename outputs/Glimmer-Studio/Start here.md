@@ -1,15 +1,15 @@
 # Glimmer Workshop
 
-On a new PC, follow [Windows setup](../../docs/SETUP.md) and run **Install Glimmer.cmd** in the top folder once. For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
+On a new PC, follow [Windows setup](../../docs/SETUP.md). For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
 
 Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 21 tools and eight conversation starters. No version selection or JSON import is needed.
 
 ## Daily use
 
-1. Run **Start Glimmer.cmd** after signing into Windows. It starts the local helper, opens Unsloth Studio and checks the installation. Use the local Glimmer model and review any tool approval before granting it.
-2. For individual files, double-click **Add files.cmd**, select up to 25 files and use the names shown. Duplicate files receive new names. For whole projects put trusted copies in **Inbox**. Use a named subfolder such as Inbox/MySite for related files. Chat attachments are separate. Keep unrelated projects, passwords, tokens and private material out of this shared folder.
+1. Open the **Glimmer Workshop** shortcut and click **Start Glimmer**. Earlier or source installs use **Start Glimmer.cmd**. Open the saved favorite in Unsloth Studio. Review tool requests before granting permission.
+2. For individual files, click **Add files** in the app (or **Add files.cmd** for a source install), select up to 25 files and use the names shown. Duplicate files receive new names. For whole projects put trusted copies in **Inbox**. Use a named subfolder such as Inbox/MySite for related files. Chat attachments are separate. Keep unrelated projects, passwords, tokens and private material out of this shared folder.
 3. Ask for the result you need. For a behavior test give an example input and expected result. Ask for a handoff by project name before ending a work session.
-4. Look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
+4. Click **View results** or look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
 
 ## What happens automatically
 

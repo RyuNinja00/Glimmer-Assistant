@@ -9,7 +9,9 @@ $workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
 
 ## Daily controls
 
-Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd** after sign-in. Select the existing favorite and the local model in Unsloth Studio. Start a fresh conversation after a prompt, model or assistant setting changes.
+**Windows app** — use your Glimmer Workshop shortcut or open `Glimmer.exe` in `%LOCALAPPDATA%\GlimmerWorkshop`. Click **Start Glimmer**. You can use **Add files** and **View results** after the check. The app preserves a loaded model. If none is loaded it can load the selected download. [First-run help](SETUP.md)
+
+**Earlier and source installations** — Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd** after sign-in. Select the existing favorite and the local model in Unsloth Studio. Start a fresh conversation after a prompt, model or assistant setting changes.
 
 | File | What it does |
 | --- | --- |
@@ -47,6 +49,8 @@ These commands display status on a registered instance. To change settings use t
 
 ## Safe upgrades and rollback
 
+The Windows app installs into an unused folder and reopens the same build. It does not upgrade or adopt another copy. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
+
 1. Record the current revision and profile. Save a private export of the actual Unsloth Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Unsloth Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate an Unsloth Studio database.
 2. Validate the candidate in another directory with [the offline tests](MANUAL.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.
 3. For documentation-only changes, leave the active helper and card alone. For a runtime upgrade, use a matching migration or review a targeted file update. Disable the connector before manually replacing helper code. Preserve public templates separately from the live card. Merge prompt updates into the existing Unsloth Studio favorite, keeping its connector ID and owner settings. A code update alone will not refresh the prompt. Enable the connector and run health, inventory and a new-chat acceptance check.
@@ -55,7 +59,7 @@ These commands display status on a registered instance. To change settings use t
 
 ## Interrupted setup
 
-If you stopped before registration, run **Install Glimmer.cmd** again from the same folder. If only the connector was saved, setup checks the stored identity and refreshes its tools before creating the favorite. If both entries exist, setup checks the saved installation and preserves edits. For a disabled connector, use **Enable Workshop.cmd** only if you want it active again.
+If you stopped before registration, reopen **Glimmer.exe** or, for source installs, run **Install Glimmer.cmd** again from the same folder. If only the connector was saved, setup checks the stored identity and refreshes its tools before creating the favorite. If both entries exist, setup checks the saved installation and preserves edits. For a disabled connector, use **Enable Workshop.cmd** only if you want it active again.
 
 If Unsloth Studio shows an entry without its matching local record, keep the original folder, protected key and Unsloth Studio data. Compare the saved IDs in `work/studio-install` with Unsloth Studio before making changes. Recover matching backups together. A second installation cannot take over an existing registration. To disconnect a completed setup, use **Disable Workshop.cmd** in **outputs/Glimmer-Studio**. This retains the favorite and project files.
 

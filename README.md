@@ -1,22 +1,41 @@
-# Glimmer Assistant
+# Glimmer Workshop for Windows
 
-Glimmer Workshop is a local project assistant for Unsloth Studio on Windows. A single MCP connector gives the model 21 tools for working with copies of projects, checking engineering calculations, building and inspecting CAD, testing web interfaces, researching public sources and resuming verified work.
+A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
-## Start here on Windows
+## Start here
 
-1. [Install Unsloth Desktop](https://unsloth.ai/docs/get-started/install/windows-installation), the Windows app for **Unsloth Studio**. Load a local model that supports tools and make sure it answers a chat.
-2. [Download Glimmer Workshop for Windows (ZIP)](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip). Right-click the ZIP, choose **Extract All** and open the extracted **Glimmer-Assistant-main** folder. Keep it in a permanent, private location.
-3. Double-click **Install Glimmer.cmd**. Follow the prompts and wait for **Workshop is ready**. Setup can install missing Node.js and Python 3.12 with your permission. It prepares browser and CAD tools and registers the favorite.
+**[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.0/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.0) · [Help](docs/SETUP.md#if-setup-stops)
 
-In Unsloth Studio, open **More > Assistants > Glimmer Workshop** and start a new chat. Ask **"Use inspect_cad to measure the original tray lid height in Z."** Look for a tool call and **5.2 mm**.
+For Windows x64. You’ll need internet for setup. Allow 25 GB free as a starting estimate for Glimmer and one model, plus space for Unsloth Desktop. This community build is **unsigned**. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
 
-**Already installed?** Double-click **Start Glimmer.cmd** in your original folder. Older copies have it in **outputs/Glimmer-Studio**. Keep using the same folder and favorite.
+1. **[Install Unsloth Desktop](https://unsloth.ai/download/windows)** and open it once. Wait for the Unsloth Studio chat screen. You can skip choosing a model there.
+2. **Open Glimmer.exe** and check the model choice. On a desktop RTX 5070 Ti, choose **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
+3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop**, start a new chat and paste it. Look for the measurement tool and **5.2 mm**.
 
-See the [recommended settings and test results](docs/RECOMMENDED.md) for the 12 GB RTX 4070 Ti. For multi-file changes, see [working with larger projects and the installed test results](docs/LARGE-PROJECTS.md).
+**Next time** use the Glimmer Workshop desktop shortcut and click **Start Glimmer**. Already using an older installation? Keep using its original launcher. [Existing setup and recovery](docs/OPERATIONS.md#safe-upgrades-and-rollback)
 
-[Step-by-step guide and troubleshooting](docs/SETUP.md) | [Daily use](outputs/Glimmer-Studio/Start%20here.md) | [Updates and recovery](docs/OPERATIONS.md)
+## Which model?
 
-## What to use
+| Your setup | Choose | Download |
+| --- | --- | ---: |
+| Desktop RTX 5070 Ti, 16 GB | IQ4_XS, four-bit trial profile | 15.2 GB |
+| 12 GB card or less room available | IQ3_XXS, lighter option | 11.1 GB |
+| Already have a working local model with tool support | Use my loaded model | None |
+
+An already loaded model takes priority. Unload it first if you want Glimmer to load a different one. The 5070 Ti option is new and still needs testing on that card. [Model details and test status](docs/NVIDIA.md)
+
+## What gets installed
+
+- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools. Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
+- **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
+- **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
+
+[First-time help](docs/SETUP.md) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [How to stop or remove it](docs/SETUP.md#stop-or-remove-glimmer)
+
+<details>
+<summary>Research, source, tests and developer documentation</summary>
+
+## Project reference
 
 | Goal | Starting point |
 | --- | --- |
@@ -41,7 +60,7 @@ In the six matched autonomous coding runs per model, Glimmer passed five and Qwe
 
 ## Developer verification
 
-On Windows, run these commands from the repository root using the Python interpreter included with Unsloth Studio. The checks use fixture copies and local evidence. They do not load a model or register a connector.
+For the [Windows build and checks](docs/MANUAL.md#windows-app-build), see the manual guide. On Windows, run these commands from the repository root using the Python interpreter included with Unsloth Studio. The checks use fixture copies and local evidence. They do not load a model or register a connector.
 
 ```powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
@@ -59,3 +78,5 @@ After installing the browser and CAD dependencies, run `work/learning/check.py f
 Keep the relative layout of `outputs` and `work`. The Workshop resolves its helper scripts, test browser, CAD interpreter and reference hashes through those paths. The public release contains a de-identified project history and selected reproducible evidence. Private project memory, local chat history, personal projects, account credentials, machine-specific connector records, full runtime backups, downloaded dependencies and model weights stay outside Git.
 
 Historical reports describe earlier tool counts and on-device paths. Use this README and the handoff for the current state. No model training, driver changes or overclocking are required.
+
+</details>

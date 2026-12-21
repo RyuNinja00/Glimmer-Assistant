@@ -16,6 +16,7 @@ NODE = Path("C:/Program Files/nodejs/node.exe")
 CAD = WORK / "cad-env/Scripts/python.exe"
 STUDIO = Path.home() / "AppData/Local/Unsloth Studio (Desktop)/unsloth-studio.exe"
 PYTHON = [sys.executable, "-I", "-B"]
+DESKTOP = False
 RECOVERY = ("Workshop records differ between this folder and Unsloth Studio. Use the original "
             "installation and see docs/OPERATIONS.md. Keep the saved files.")
 
@@ -24,7 +25,17 @@ class SetupError(Exception):
     pass
 
 
+def consent(text):
+    if DESKTOP:
+        print("CONFIRM " + text, flush=True)
+        return input().strip() == "yes"
+    return input(text + " [y/N] ").strip().lower() in ("y", "yes")
+
+
 def run(command, remedy, progress=None, **kwargs):
+    if DESKTOP:
+        kwargs.update(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                      creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         with subprocess.Popen(command, cwd=ROOT, **kwargs) as process:
             start = time.monotonic()
@@ -53,7 +64,8 @@ def python312():
         try:
             result = subprocess.run([*cmd, "-I", "-c",
                                      "import sys,venv; sys.exit(sys.version_info[:2] != (3,12) or sys.maxsize < 2**32)"],
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                    creationflags=subprocess.CREATE_NO_WINDOW if DESKTOP else 0)
             if result.returncode == 0:
                 return cmd
         except OSError:
@@ -72,11 +84,12 @@ def prerequisites():
         names = " and ".join(name for name, _ in missing)
         tip = f"Install {names} using the default location, then run setup again. See docs/SETUP.md."
         winget = shutil.which("winget")
-        if not winget or input(f"Install {names} using Windows Package Manager? [y/N] ").strip().lower() not in ("y", "yes"):
+        if not winget or not consent(f"Install {names} using Windows Package Manager? Windows may ask for permission."):
             raise SetupError(tip)
         for name, package in missing:
             print("Installing", name)
-            run([winget, "install", "--exact", "--id", package, "--source", "winget", "--no-upgrade"], tip)
+            flags = ["--disable-interactivity"] if DESKTOP else []
+            run([winget, "install", "--exact", "--id", package, "--source", "winget", "--no-upgrade", *flags], tip)
         python = python312()
         if not python or not NODE.is_file():
             raise SetupError(tip)
@@ -131,6 +144,10 @@ def studio():
     if not ready():
         raise SetupError("Open Unsloth Desktop and wait for the local server on port 8888, then retry.")
     sys.path.insert(0, str(WORK))
+    if DESKTOP:
+        from unsloth_cli.commands import start
+        if not start.verify_studio_identity("http://127.0.0.1:8888"):
+            raise SetupError("Could not verify Unsloth Studio. Open Unsloth Desktop and retry when ready.")
     import studio_admin as admin
     return admin
 
@@ -209,7 +226,7 @@ def register(a, health):
         raise SetupError("The loaded model or profile changed during registration. Check Unsloth Studio before starting a chat.")
 
 
-def main(dependencies_only=False):
+def main(dependencies_only=False, selection=None):
     if not __debug__ or sys.version_info < (3, 13) or not Path(sys.executable).with_name("pythonw.exe").is_file():
         raise SetupError("Run Install Glimmer.cmd with an initialized Unsloth Studio installation (Python 3.13 or newer).")
     print("[1/4] Checking Unsloth Studio components...")
@@ -229,26 +246,34 @@ def main(dependencies_only=False):
         state = registration_state(a)
         if state != "installed":
             check_port(a)
+        if selection == "current" and not a.profile().get("active_model"):
+            raise SetupError("Select one of the two Glimmer downloads here, or load a model in Unsloth Studio and retry.")
     if dependencies_only or not installed:
         dependencies()
     if dependencies_only:
         print("[4/4] Dependencies verified. Unsloth Studio registration was skipped.")
         return
     print("[4/4] Verifying the model and Workshop in Unsloth Studio...")
-    if not a.profile().get("active_model"):
+    if selection:
+        import windows_model
+        windows_model.ensure(a, ROOT, selection, consent)
+    elif not a.profile().get("active_model"):
         input("In Unsloth Studio, load a local GGUF model. When it can answer a chat, press Enter here. ")
     register(a, health)
     print("\nWorkshop is ready. In Unsloth Studio open More > Assistants > Glimmer Workshop.")
     print("Start a new chat and ask: Use inspect_cad to measure the original tray lid height in Z.")
-    print("Expect 5.2 mm. Next time, double-click Start Glimmer.cmd.")
+    if not selection:
+        print("Expect 5.2 mm. Next time, double-click Start Glimmer.cmd.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dependencies-only", action="store_true", help="Skip Unsloth Studio API access and registration")
+    parser.add_argument("--desktop", choices=["current","IQ4_XS","IQ3_XXS"], help="Windows app progress and confirmation protocol")
     args = parser.parse_args()
+    DESKTOP = bool(args.desktop)
     try:
-        main(args.dependencies_only)
+        main(args.dependencies_only, args.desktop)
     except (KeyboardInterrupt, EOFError):
         sys.exit("Stopped. Run setup again from this same folder to continue.")
     except (SetupError, RuntimeError) as exc:
