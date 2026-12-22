@@ -1,5 +1,7 @@
 # Evidence map
 
+[Browser follow-up](browser-follow-up.json) records aggregate metrics for three desktop replies on the post-RC2 installation. The [analysis and reproduction plan](../docs/HARNESS-DEVELOPMENT.md#what-the-owner-retest-exposed) explain why an attachment count can overstate useful pictures. This is a retrospective observation, separate from the public catalog test and the API benchmarks. The data omits chat text, private links, identifiers and image bytes.
+
 [Project context measurements](project-context.json) compare RC1 and the later source branch using synthetic local-model trials. See [method, caveats and results](../docs/PROJECT-CONTEXT.md). Only aggregate usage and tool events are retained here.
 
 [Harness V2 trial metrics](harness-v2.json) include the eight matched tasks and separate follow-ups. Each call ending in ! returned an error. Character counts precede client clipping. Read the [protocol and limitations](../docs/HARNESS-V2.md#model-comparison) before interpreting totals. The file excludes prompts, answers, local paths and private logs.

@@ -19,7 +19,7 @@ Use Unsloth Studio Python with `-I -B` and the existing project dependencies. Ru
 
 Registration tests cover stale RC1 schemas that mention `any_of` but lack `cursor` or `full`. The signed 1.6.3 upgrade path refreshes stale project schemas on a matching installation. The disposable Unsloth Studio registration test checks discovery and refresh without changing a personal favorite. For a source deployment refresh the existing connector after switching versions. To undo this protocol, restore the backed-up RC1 runtime and refresh again. Keep later user files and settings intact.
 
-The earlier installed RC1 desktop test is separate evidence. The development changes have not been deployed to that favorite, signed, or promoted to stable. Clean Windows installation and upgrade, a physical 16 GB GPU and authenticated live Reddit remain separate release checks.
+These measurements preceded deployment. The project context changes were subsequently deployed to the customized installation, exercised in desktop chats and included in the signed local RC2 candidate. See [later validation](HARNESS-DEVELOPMENT.md#making-large-projects-practical). Clean Windows installation and upgrade, a physical 16 GB GPU and authenticated live Reddit remain separate release checks.
 
 ## Measured on the local model
 

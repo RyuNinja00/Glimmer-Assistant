@@ -4,6 +4,14 @@ See [installation and model configuration](SETUP.md), [operations and rollback](
 
 The owner requested permanent change rules, removal of unintended restrictions, tests, recovery and publication. The [development rules](https://github.com/RyuNinja00/Glimmer-Assistant/commit/423f9657f7f25f021f19c4aec8100739a8405ca2) were published before these implementation changes. The root and installed AGENTS.md files carry those rules. The saved assistant also receives the disclosure and testing instruction. The rules guide future work. They cannot enforce decisions by every human, client or model.
 
+## Owner retest after browser deployment
+
+The [development record](HARNESS-DEVELOPMENT.md) describes the owner's goals, history, tests, rollback and proposed fixes. The [three-response follow-up](../evidence/browser-follow-up.json) used the installed runtime at `61ba146`. The owner asked for an investigation and public handoff. This documentation update changes no tools, instructions, permissions, preferences or installed files.
+
+The follow-up produced 25 saved image blocks. Two were the same fully transparent 1×1 PNG. The final source had 26 candidates, including four unsupported SVG files and one occurrence of the blank PNG. Glimmer reached the end of the list but overstated what it had checked. Vision was off. Accurate subject matching remains unverified. One Chromium action failed after the document was received. The previous native navigation wait and HTTP 400 errors did not recur in the observed interval. No fix for those upstream issues is established.
+
+The next test should retain explicit access to small graphics while avoiding placeholders in photo results. Check duplicate handling across calls, selection by metadata, failure explanations and the final response against actual returned files. See [acceptance checks](HARNESS-DEVELOPMENT.md#next-engineering-work). The catalog trial below is a separate, successful control.
+
 ## Browser images and search recovery
 
 The owner requested fixes for blocked web pictures, repeated calls and slow interactive browsing. At `3870c8d`, Workshop returned text and links. The tested Unsloth Studio chat blocked remote Markdown images. A browser panel waiting for permission could also look like a slow page. These observations alone do not establish a source-site denial.

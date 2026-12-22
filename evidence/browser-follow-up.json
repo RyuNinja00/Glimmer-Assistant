@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-21",
+  "runtime_commit": "61ba1462ffded3ee5a143c1e902319b0ee4d8f21",
+  "scope": "Existing customized Glimmer Workshop installation in Unsloth Studio. Three consecutive desktop responses. Retrospective inspection of saved results and backend events.",
+  "vision_enabled": false,
+  "source": "Aggregate local observations. No transcript, query text, URLs, file identifiers or image data retained here.",
+  "definitions": {
+    "stream_ms": "Saved response duration including model and tool time, excluding gaps between user requests.",
+    "tool_span_ms": "Sum of backend call-to-result spans within the response. Already included in stream time.",
+    "matches": "Admitted search hits per query, before deduplication across queries. Counts do not establish visually relevant content.",
+    "attached": "Saved MCP image blocks, including placeholders. Client display and subject accuracy were not independently established.",
+    "offset": "Zero-based index into the ranked candidate list, not a count of usable pictures."
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "stream_ms": 55176,
+      "tool_span_ms": 14296,
+      "search": {
+        "safe_search_requested": "off",
+        "matches": [
+          0,
+          0,
+          6,
+          7
+        ],
+        "pages": {
+          "no_matching_passage": 3,
+          "http_denied": 1,
+          "read": 1,
+          "local_limit": 1
+        }
+      },
+      "reads": [
+        {
+          "page": 1,
+          "offset": 0,
+          "requested": 3,
+          "candidates": 51,
+          "attached": 0,
+          "reason": "robots_unavailable on image host, robots.txt HTTP 403"
+        },
+        {
+          "page": 2,
+          "offset": 0,
+          "requested": 3,
+          "candidates": 25,
+          "attached": 3,
+          "transparent_pixel": 1,
+          "content_status": "no_readable_content"
+        }
+      ]
+    },
+    {
+      "turn": 2,
+      "stream_ms": 40380,
+      "tool_span_ms": 13454,
+      "search": {
+        "safe_search_requested": "off",
+        "matches": [
+          10,
+          10,
+          10,
+          10
+        ],
+        "pages": {
+          "http_error_307": 2,
+          "no_matching_passage": 2,
+          "read": 2
+        }
+      },
+      "reads": [
+        {
+          "page": 3,
+          "offset": 0,
+          "requested": 4,
+          "attached": 0,
+          "reason": "Document received, final URL changed, Chromium action failed. Cause unresolved."
+        },
+        {
+          "page": 4,
+          "offset": 0,
+          "requested": 4,
+          "candidates": 26,
+          "attached": 4,
+          "transparent_pixel": 1
+        }
+      ]
+    },
+    {
+      "turn": 3,
+      "stream_ms": 41671,
+      "tool_span_ms": 15935,
+      "reads": [
+        {
+          "page": 4,
+          "offset": 4,
+          "requested": 4,
+          "candidates": 26,
+          "attached": 4
+        },
+        {
+          "page": 4,
+          "offset": 8,
+          "requested": 4,
+          "candidates": 26,
+          "attached": 4
+        },
+        {
+          "page": 4,
+          "offset": 12,
+          "requested": 4,
+          "candidates": 26,
+          "attached": 4
+        },
+        {
+          "page": 4,
+          "offset": 16,
+          "requested": 4,
+          "candidates": 26,
+          "attached": 4
+        },
+        {
+          "page": 4,
+          "offset": 20,
+          "requested": 4,
+          "candidates": 26,
+          "attached": 2,
+          "invalid_image_svg": 4
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "stream_ms": 137227,
+    "tool_span_ms": 43685,
+    "deep_research": 2,
+    "browser_read": 9,
+    "browser_navigate": 0,
+    "attached": 25,
+    "unique_payloads": 24,
+    "fully_transparent_1x1_png_occurrences": 2,
+    "non_placeholder_attachments": 23,
+    "verified_subject_matches": null
+  },
+  "limitations": [
+    "Both placeholder occurrences were the same 68-byte file. The remaining files were not classified visually.",
+    "A zero error count at the transport layer does not imply a useful page or a successful image match.",
+    "This run and the earlier catalog demonstration used different tasks. They are not a matched speed comparison."
+  ]
+}

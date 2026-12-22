@@ -1,12 +1,20 @@
 # Glimmer Workshop development handoff
 
+## Start here · December 21, 2026
+
+Read [AGENTS.md](AGENTS.md) and the [Harness V2 development record](docs/HARNESS-DEVELOPMENT.md) before editing. The owner wants Glimmer to get as close as practical to Astra's capabilities on local hardware. Prioritize uncensored defaults, user control, independent multi-step work, accurate verification and easy graphical setup. Preserve the working model, all 21 Workshop tools, private state and the owner's custom favorite. Do not reapply the original proposal.
+
+The latest runtime is `61ba146` on `codex/harness-v2`. The development PC has the browser and search updates. The signed RC2 executable is older. Keep stable 1.6.3 available. This handoff documents the latest retest without changing the runtime.
+
+**Next task.** Reproduce the [desktop findings](docs/HARNESS-DEVELOPMENT.md#what-the-owner-retest-exposed) with synthetic fixtures in `tests/browser_images.py`. Correct transparent placeholders and misleading attachment counts first. Then verify label-based selection, duplicate handling across calls, browser diagnostics and search recovery. Test both the MCP result and what the desktop tells the user. The [ordered work list](docs/HARNESS-DEVELOPMENT.md#next-engineering-work) describes acceptance checks and optional vision and retrieval work.
+
 ## Browser follow-up after RC2
 
 Development continues on `codex/harness-v2`. See [the capability record](docs/CAPABILITIES.md#browser-images-and-search-recovery) for the changes, test results and recovery. The signed RC2 build stays separate. The modified Workshop helper, favorite and connector were checked on an existing Windows installation. Keep private backups, local customizations and chat data out of the export.
 
 Start a fresh chat from the updated favorite. Ask for three book covers from https://books.toscrape.com/ and a source link, then ask for two more titles only, then their covers. Check the tool cards, actual titles, attachment counts and panel activity. Run `tests/browser_images.py` with the Unsloth Studio interpreter and Workshop Chromium dependencies for the controlled cases. A saved favorite can retain older instructions during a normal upgrade. Check its browser guidance separately from the registered schema.
 
-Remaining checks include the owner's repeat on the original sources, different clients and a clean Windows installation with a future build. Native panel hangs and tool-history errors need separate Unsloth Studio investigation if they recur.
+The owner completed a separate three-response retest. [Aggregate evidence](evidence/browser-follow-up.json) records the observed failures. Repeat after the next fixes. Different clients and a clean Windows installation still need testing. Native panel hangs and tool-history errors need separate Unsloth Studio investigation if they recur.
 
 ## RC2 search and installer changes
 
@@ -14,11 +22,11 @@ Continue on `codex/harness-v2`. See [search defaults and tests](docs/CAPABILITIE
 
 The customized source installation received the project context changes and a separate, backed-up search update. Two desktop chats verified paging, cross-chat continuity, project editing, Chromium and CAD before the search change. RC2 search checks use the API and MCP. Repeat desktop routing on a clean installation before promotion. Avoid publishing personal prompts, exports, logs and rollback archives.
 
-## Earlier development after RC1 · December 21, 2026
+## Historical snapshot after RC1 · December 21, 2026
 
 The [project context change](docs/PROJECT-CONTEXT.md) builds on RC1 commit `cf71e39`. The intermediate development build still carried the RC1 launcher version.
 
-The customized source installation was backed up and upgraded to RC1 after the original candidate record below. Its real desktop chat passed CAD, math, project search, clipped-line continuation, memory, shopping, revision and browser checks with owner approvals. The latest source changes were tested separately with temporary data. Preserve the installed favorite, registration and active model. Use a fresh backup before the next deployment. Refresh both project schemas and verify page continuation in a new desktop chat before promotion.
+The customized source installation was backed up and upgraded to RC1 after the original candidate record below. Its real desktop chat passed CAD, math, project search, clipped-line continuation, memory, shopping, revision and browser checks with owner approvals. The project changes were first tested with temporary data and subsequently verified in the installed assistant, including map continuation. Preserve the installed favorite, registration and active model. Use a fresh backup before the next deployment.
 
 Run `tests/harness_context.py` in addition to the existing suites. Keep `work/deferral/scale.py` and the full-manifest assertions intact. They cover the complete local interfaces. The new suite covers MCP paging, link previews, escaped text, change summaries and recovery. Timing alone cannot establish correctness. Check tool calls, readbacks and all staged hashes.
 
@@ -26,7 +34,7 @@ Run `tests/harness_context.py` in addition to the existing suites. Keep `work/de
 
 Continue on **codex/harness-v2** from development base <code>d0f4eab</code>. The signed public 1.6.3 baseline is <code>workshop-v1.6.3</code> at <code>f3f0a58</code>. Do not replay the original proposal. The [candidate record](docs/HARNESS-V2.md) covers integration, opt-in access, test results and rollback. See [measured trial data](evidence/harness-v2.json) for individual runs. The static instructions, portable configuration, hardware profiles and manual-only Windows workflow remain unchanged from the development base.
 
-The real assistant is separate. The installed card has 21 enabled tools, earlier schemas and a saved prompt different from the public template. Leave that text and its registration intact. The temporary registration test uses a separate backend and loopback port. The model trials use local API requests with externally dispatched, isolated MCP calls. Neither exercises desktop chat.
+At the time of the RC1 comparison the installed card had 21 enabled tools, earlier schemas and a personal prompt. The temporary registration test used a separate backend and loopback port. The model trials used local API requests with externally dispatched, isolated MCP calls. Later desktop tests and targeted upgrades are recorded above.
 
 Before stable promotion, verify a clean first run and an actual update and restore in disposable Windows accounts, including restart, tool refresh and a new chat. Repeat the matched tasks in the desktop app, check the 16 GB GPU profile on hardware and verify Reddit only with authorized app access. Keep 1.6.3 available. Never include the private working directory, logs, credentials, attachments, signing material or rollback copies in a public export.
 

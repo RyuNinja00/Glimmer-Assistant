@@ -6,7 +6,7 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 RC2 adds [shorter project responses and map paging](docs/PROJECT-CONTEXT.md). New installations request SafeSearch off for Workshop web searches and shopping. [Search settings and limits](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
-The development branch also supports [web images in Workshop tool results](docs/CAPABILITIES.md#browser-images-and-search-recovery). This change came after the RC2 installer.
+The development branch also supports [web images in Workshop tool results](docs/CAPABILITIES.md#browser-images-and-search-recovery). This change came after the RC2 installer. The [Harness V2 development record](docs/HARNESS-DEVELOPMENT.md) covers the goal of Astra-like capabilities with uncensored local defaults, measured improvements, known image issues and next steps.
 
 ## Start here
 

@@ -6,7 +6,7 @@ RC2 includes [project context improvements](PROJECT-CONTEXT.md) and [new Worksho
 
 ## Development after RC2
 
-The source branch adds [native image attachments and search recovery](CAPABILITIES.md#browser-images-and-search-recovery). These changes were tested on an existing installation. Neither the signed RC2 executable nor stable 1.6.3 contains them. The desktop timings for this change use a public catalog and a separate chat from the earlier benchmarks.
+The source branch adds [native image attachments and search recovery](CAPABILITIES.md#browser-images-and-search-recovery). These changes were tested on an existing installation. Neither the signed RC2 executable nor stable 1.6.3 contains them. The public catalog trial passed. A [subsequent desktop retest](HARNESS-DEVELOPMENT.md#what-the-owner-retest-exposed) found transparent placeholders, unverified relevance and overstated coverage. See the [current release assessment](HARNESS-DEVELOPMENT.md#installation-and-release-decisions) before packaging a new candidate.
 
 ## First use
 
