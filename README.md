@@ -4,6 +4,8 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 **2.0.0-rc.1 is a test build.** The download below is stable 1.6.3. [Candidate installation, changes and measured results](docs/HARNESS-V2.md)
 
+This development branch also contains [shorter project responses and map paging](docs/PROJECT-CONTEXT.md) added after RC1. The existing RC1 executable does not include them.
+
 ## Start here
 
 **[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Help](docs/SETUP.md#if-setup-stops)

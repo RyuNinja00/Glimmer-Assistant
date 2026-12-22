@@ -1,5 +1,13 @@
 # Glimmer Workshop development handoff
 
+## Development after RC1 · December 21, 2026
+
+The [project context change](docs/PROJECT-CONTEXT.md) builds on RC1 commit `cf71e39`. Continue on `codex/harness-v2`. Keep the signed RC1 executable separate and assign a new version before distributing another installer. The development build still carries the RC1 launcher version. The public stable download is unchanged.
+
+The customized source installation was backed up and upgraded to RC1 after the original candidate record below. Its real desktop chat passed CAD, math, project search, clipped-line continuation, memory, shopping, revision and browser checks with owner approvals. The latest source changes were tested separately with temporary data. Preserve the installed favorite, registration and active model. Use a fresh backup before the next deployment. Refresh both project schemas and verify page continuation in a new desktop chat before promotion.
+
+Run `tests/harness_context.py` in addition to the existing suites. Keep `work/deferral/scale.py` and the full-manifest assertions intact. They cover the complete local interfaces. The new suite covers MCP paging, link previews, escaped text, change summaries and recovery. Timing alone cannot establish correctness. Check tool calls, readbacks and all staged hashes.
+
 ## Harness V2 candidate · December 21, 2026
 
 Continue on **codex/harness-v2** from development base <code>d0f4eab</code>. The signed public 1.6.3 baseline is <code>workshop-v1.6.3</code> at <code>f3f0a58</code>. Do not replay the original proposal. The [candidate record](docs/HARNESS-V2.md) covers integration, opt-in access, test results and rollback. See [measured trial data](evidence/harness-v2.json) for individual runs. The static instructions, portable configuration, hardware profiles and manual-only Windows workflow remain unchanged from the development base.

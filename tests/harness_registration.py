@@ -13,6 +13,8 @@ if __name__ == "__main__":
     with isolated() as (client, root):
         from bench import fixtures
         import bridge
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"work"))
+        from install import current_project_tools
         number = port()
         assert number not in (8888, 18871)
         with fixtures(), patch.object(bridge, "PORT", number), \
@@ -20,6 +22,7 @@ if __name__ == "__main__":
              registration(client, root) as (sid, card):
             refresh(client, sid)
             refresh(client, sid)
+            assert current_project_tools(client.call("/api/mcp/servers/"+sid+"/tools"))
             print("PASS temporary favorite, authenticated helper and repeat 21-tool discovery")
     assert not root.exists()
     print("PASS temporary profile removed")

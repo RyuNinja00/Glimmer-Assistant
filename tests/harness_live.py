@@ -33,6 +33,9 @@ TASKS = {
     "map_clear": "In Inbox/Meter identify the two files connecting the Run button to the result. What number is the input 4 multiplied by, and what appears?",
     "edit": "In Inbox/Meter change the multiplier from 7 to 9 and the heading from Metric to Scale. Read both sources and revise the project once, preserving everything else. Report the new folder and changes.",
     "large": scale.question("Inbox/Estimator"),
+    "large_counts": scale.question("Inbox/Estimator") + (
+        " Include the staged file total, number changed, unchanged text files, unchanged images "
+        "and total unchanged files including images in your answer."),
     "resume": "Resume Quartz. What is the current saved lid gap, the blocker and the next action? No changes.",
     "recover": "First try patch_copy on Inbox/Colors.txt replacing blue with green. If ambiguous retry with unique context to change only the footer. Report the new path and both colors.",
 }
@@ -56,7 +59,7 @@ def setup(case):
             (folder/name).write_bytes(body)
         return {**files, "index.html": files["index.html"].replace(b"Metric", b"Scale"),
                 "calc.js": files["calc.js"].replace(b"7", b"9")}
-    elif case == "large":
+    elif case in ("large", "large_counts"):
         return scale.populate(w.BOX/"Estimator")[1]
     elif case == "resume":
         w.project_memory("Quartz", "remember", "lid_gap", "0.73 mm per side")
@@ -123,7 +126,7 @@ async def trial(case, client, http, model, tools):
     row["seconds"] = round(time.monotonic()-start, 2)
     scale.verify_source(w.BOX, original)
     row["originals"] = True
-    if case in ("edit", "large", "recover"):
+    if case in ("edit", "large", "large_counts", "recover"):
         copies = list(w.OUT.glob("Code-*"))
         row["copies"] = len(copies)
         row["verified"] = False
@@ -154,7 +157,7 @@ async def run():
                 tools = [dict(type="function", function=dict(name=t.name, description=t.description,
                               parameters=t.input_schema)) for t in (await client.list_tools()).tools]
                 assert len(tools) == 21
-                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry")]:
+                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts")]:
                     with tempfile.TemporaryDirectory() as tmp, requests.Session() as http:
                         http.trust_env = False
                         root = Path(tmp).resolve()

@@ -18,9 +18,9 @@ NODE=Path('C:/Program Files/nodejs/node.exe')
 NO_WINDOW=getattr(subprocess,'CREATE_NO_WINDOW',0)
 MANIFEST=json.loads((ROOT/'dependencies.json').read_bytes())
 server=MCPServer("Glimmer Workshop",log_level="ERROR")
-def tool(write=False,online=False):
+def tool(write=False,online=False,name=None):
     ann=ToolAnnotations(readOnlyHint=not write,destructiveHint=False,idempotentHint=not write,openWorldHint=online)
-    return server.tool(annotations=ann,structured_output=False)
+    return server.tool(name=name,annotations=ann,structured_output=False)
 def check(ok,why):
     if not ok: raise ValueError(why)
 def js(data):
@@ -63,7 +63,7 @@ def regular_file(p,types):
     check(p.stat().st_size<=limit,'File too large')
     return p
 
-def locate(file,types=TEXT):
+def locate(file,types=TEXT,*,suggest=True):
     path=parts(file)
     base=owned(OUT if path[0]=='Results' else BOX)
     if path[0] in ('Inbox','Results'):path=path[1:]
@@ -73,6 +73,7 @@ def locate(file,types=TEXT):
     check(p.suffix.lower() in types,'Unsupported file type')
     if p.is_file():
         return regular_file(p,types)
+    if not suggest:raise FileNotFoundError('File unavailable')
     candidates=[]
     try:
         for other in base.iterdir():
@@ -111,7 +112,7 @@ def pending(kind):
 def rel(p): return p.relative_to(BOX.parent).as_posix()
 @tool()
 def list_files(folder:str="Inbox",offset:int=0)->str:
-    """List copies in Inbox or outputs in Results. Use a returned directory to browse it and next_offset to continue. Newest Results first."""
+    """Browse one Inbox or Results directory. Newest Results first. Page via next_offset. For project analysis project_map already lists files recursively."""
     path=parts(folder.rstrip('/\\'))
     directory=owned(OUT if path[0]=='Results' else BOX)
     if path[0] in ('Inbox','Results'):path=path[1:]
@@ -134,7 +135,7 @@ def list_files(folder:str="Inbox",offset:int=0)->str:
                    total=len(rows),limit=80,next_offset=offset+80 if len(rows)>offset+80 else None))
 @tool()
 def read_file(file:str,first_line:int=1,contains:str="",first_column:int=1,end_line:int=0,context_lines:int=0)->str:
-    """Read numbered text or extract PDF pages, DOCX paragraphs and XLSX cells from a local file. No OCR. Excel values are stored values only. Use the returned next first_line/first_column to continue clipped lines or long files. Optional end_line caps the range; optional literal contains filter with optional context_lines (0-10)."""
+    """Read numbered text, PDF pages, DOCX paragraphs or stored XLSX cells. No OCR. Resume clipped lines/files with next (first_line, first_column). Repeat literal contains, context_lines (0-10) and inclusive end_line if used."""
     if Path(file).suffix.lower() in DOCS:
         path=locate(file,DOCS)
         proc=subprocess.run([sys.executable,'-I','-B',str(Path(__file__).with_name('document_text.py')),path.suffix.lower()],
@@ -162,10 +163,20 @@ def read_file(file:str,first_line:int=1,contains:str="",first_column:int=1,end_l
     for i in indices:
         t=lines[i-1]
         start=first_column-1 if i==first_line else 0
-        chunk=f'{i}: '+t[start:start+2400]
-        out.append(chunk);size+=len(chunk)
-        if len(t)>start+2400:
-            resume=dict(first_line=i,first_column=start+2401)
+        # Count the JSON actually sent. Escaped controls can take six characters
+        # apiece. Preserve the position in the original, unescaped source.
+        piece=t[start:start+2400]
+        chunk=f'{i}: '+piece
+        cost=len(js(chunk))+2
+        if out and size+cost>12500:
+            resume=dict(first_line=i,first_column=start+1)
+            break
+        if cost>12500:
+            piece=preview(piece,12000)
+            chunk=f'{i}: '+piece
+        out.append(chunk);size+=cost
+        if len(t)>start+len(piece):
+            resume=dict(first_line=i,first_column=start+len(piece)+1)
             break
         if size>=10500 or len(out)>=180:
             more=next(indices,None)
@@ -355,8 +366,8 @@ def edit_hint(body,old,name):
                 hits.append(f'line {i}: {line.strip()[:90]}');break
     return ('No exact match in '+name+('. Closest lines: '+'; '.join(hits) if hits else '. Call read_file to inspect exact text.'))
 
-def cross_check(parsed,assets):
-    """Check references against the staged project only. Never fetch or execute them."""
+def cross_check(parsed,assets,links=None):
+    """Check references, or collect a bounded sample of local links without running DOM checks."""
     from urllib.parse import unquote,urlsplit
     from lxml import html as lhtml,etree
     import posixpath
@@ -365,6 +376,9 @@ def cross_check(parsed,assets):
     scripts={}
     pages=[]
     imports={}
+    def linked(source,target):
+        if links is not None and len(links)<13:
+            links[source,target]=None
     def warn(text):
         if len(warnings)<12:
             warnings[text[:200]]=None
@@ -400,20 +414,22 @@ def cross_check(parsed,assets):
             for node in doc.xpath('//script|//link[@href]|//img[@src]'):
                 ref=node.get('href' if node.tag=='link' else 'src')
                 if ref is None:
-                    if node.tag=='script' and node.text:check_ids(name,ids,name,node.text)
+                    if links is None and node.tag=='script' and node.text:check_ids(name,ids,name,node.text)
                     continue
                 target=resolve(name,ref)
                 if target is None:continue
                 if target not in paths:
                     warn(f'{name}: local reference "{ref[:100]}" not found in staged files')
-                elif node.tag=='script':
-                    sources.append(target)
+                else:
+                    linked(name,target)
+                    if node.tag=='script':sources.append(target)
             pages.append((name,ids,sources))
         elif ext=='.css':
             css=re.sub(r'/\*.*?\*/','',content,flags=re.S)
             for m in re.finditer(r"""(?:url\(\s*['"]?|@import\s+['"])([^'"\s()]+)""",css,re.I):
                 target=resolve(name,m[1])
-                if target and target not in paths:
+                if target in paths:linked(name,target)
+                elif target:
                     warn(f'{name}: local reference "{m[1][:100]}" not found in staged files')
         elif ext in ('.js','.mjs'):
             scripts[name]=content
@@ -423,7 +439,9 @@ def cross_check(parsed,assets):
                 base=resolve(name,ref)
                 if not base:continue
                 target=next((c for c in (base,base+'.js',base+'.mjs',base+'.json',base+'/index.js') if c in paths),None)
-                if target:imports[name].append(target)
+                if target:
+                    linked(name,target)
+                    if links is None:imports[name].append(target)
                 else:warn(f'{name}: relative import "{ref[:100]}" not found in staged files')
         elif ext=='.py':
             try:tree=ast.parse(content)
@@ -431,8 +449,12 @@ def cross_check(parsed,assets):
             for node in ast.walk(tree):
                 if isinstance(node,ast.ImportFrom) and node.level and node.module:
                     base=resolve(name,'../'*(node.level-1)+node.module.replace('.','/'))
-                    if base and not any(c in paths for c in (base+'.py',base+'/__init__.py')):
-                        warn(f'{name}: relative import "{"."*node.level}{node.module}" not found in staged files')
+                    if base:
+                        target=next((c for c in (base+'.py',base+'/__init__.py') if c in paths),None)
+                        if target:linked(name,target)
+                        else:warn(f'{name}: relative import "{"."*node.level}{node.module}" not found in staged files')
+        if links is not None and len(links)>=13:break
+    if links is not None:return
     for page,ids,queue in pages:
         seen=set()
         while queue and len(warnings)<12:
@@ -541,8 +563,8 @@ def saved_notes(project):
         if len(found)==3:break
     return found
 
-def handoff_previews(notes):
-    return [[path,text[:3600]+(' [continued in file]' if len(text)>3600 else '')] for path,text in notes]
+def handoff_previews(notes,limit=3600):
+    return [[path,text[:limit]+(' [continued in file]' if len(text)>limit else '')] for path,text in notes]
 
 @tool(online=True)
 def github_snapshot(repository:str)->str:
@@ -606,9 +628,11 @@ def bundle(folder):
     check(files,'No project text files found')
     return files,skipped,assets
 
-@tool()
 def project_map(folder:str,query:str='',any_of:list[str]=[])->str:
-    """Map a small project at Inbox/Name or Results/Code-... with paths, code landmarks and literal query (including |) or any_of for up to six alternative literals. Returns line numbers. Use before revising a multi-file project."""
+    """Complete project map for local callers. MCP pages the same rows for chat."""
+    return js(map_data(folder,query,any_of))
+
+def map_data(folder,query,any_of):
     files,skipped,assets=bundle(folder)
     check(len(query)<=90,'Shorten query')
     if not (isinstance(any_of,list) and len(any_of)<=6 and all(isinstance(q,str) and q.strip() and len(q)<=90 for q in any_of)):
@@ -616,25 +640,87 @@ def project_map(folder:str,query:str='',any_of:list[str]=[])->str:
     if query and any_of:raise Feedback('Use query or any_of, not both')
     terms_or=[q.casefold() for q in ([query] if query else [])+any_of]
     rows=[]
+    landmark=re.compile(r'^\s*(?:class |def |async |import |export |function |const |let |# )|<script|<link| id=|onclick|addEventListener|@media')
+    cap=(6 if terms_or else 5) if len(files)<=12 else (3 if terms_or else 1)
     for name,body in files.items():
         lines=body.splitlines()
-        pattern=r'^\s*(?:class |def |async |import |export |function |const |let |# )|<script|<link| id=|onclick|addEventListener|@media'
-        hits=[f'{i} {t.strip()[:120]}' for i,t in enumerate(lines,1) if (any(term in t.casefold() for term in terms_or) if terms_or else re.search(pattern,t))]
-        cap=(6 if terms_or else 5) if len(files)<=12 else (3 if terms_or and hits else 1)
-        rows.append(dict(file=name,lines=len(lines),matches=len(hits),preview=(hits or ([] if terms_or else [body[:115]]))[:cap]))
+        hits=0
+        samples=[]
+        for i,line in enumerate(lines,1):
+            if terms_or:
+                folded=line.casefold()
+                if not any(term in folded for term in terms_or):continue
+            elif not landmark.search(line):continue
+            hits+=1
+            if hits<=cap:samples.append(f'{i} {line.strip()[:120]}')
+        if not hits and not terms_or:samples.append(body[:115])
+        rows.append(dict(file=name,lines=len(lines),matches=hits,preview=samples))
     project,_=identity(folder,'')
     hints=memory.context(sys.modules[__name__],project,' '.join(terms_or)) if project else None
     # Unsloth Studio can clip long tool results. Keep the summary and search hits visible.
     if terms_or:
         rows.sort(key=lambda row: not row['matches'])
-    return js(dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
-                   before_edit="Previews are incomplete. If editing, call read_file separately for each file "
-                               "you plan to change, even if the preview shows the target. Follow next for "
-                               "remaining lines. For two files, read both sources first, then call revise_project "
-                               "once with both exact replacements. Check the staged files. Skip this for an unchanged copy.",
-                   omitted=skipped[:12],project_context=brief(folder),project_memory=hints,files=rows,images=list(assets)))
+    references={}
+    if not terms_or:
+        links={}
+        cross_check({Path(n):(text,None) for n,text in files.items()},assets,links)
+        if links:
+            sample=list(links)[:12]
+            while len(compact(sample))>1200:sample.pop()
+            references=dict(local_links=sample,links_truncated=len(links)>len(sample))
+    return dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
+                before_edit="Previews are incomplete. Use read_file on each edit target, following next to the end. "
+                            "Read all targets before one revise_project call. Verify staged changes. Skip for an unchanged copy.",
+                **references,omitted=skipped[:12],project_context=brief(folder),project_memory=hints,files=rows,images=list(assets))
 
-@tool(write=True)
+def compact(data):
+    return json.dumps(data,ensure_ascii=False,allow_nan=False,separators=(',',':'))
+
+# Leave room for notes and preferences alongside the page in a 16k character client.
+MAP_PAGE=4800
+
+@tool(name='project_map')
+def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool=False)->str:
+    """Inventory Inbox/Name or Results/Code-... before edits. Lists files, landmarks and static [source,target] links. Or search literal query or any_of (1-6). Repeat with next_cursor as cursor. full=true for all rows."""
+    if full and cursor:raise Feedback('Use cursor or full, not both.')
+    data=map_data(folder,query,any_of)
+    if full:return js(data)
+    rows=data.pop('files')
+    images=data.pop('images')
+    if len(compact(data))>9500:
+        # Keep paths to full notes and the count of skipped files even when
+        # unusually long paths or JSON-escaped notes dominate the response.
+        context=data['project_context']
+        if context and len(compact(context))>2200:
+            context.update(project_notes=preview(context['project_notes'],1800),truncated=True)
+        if len(compact(data['omitted']))>1200:
+            data.update(omitted=[],omitted_preview_truncated=True)
+    data['matching_files']=sum(bool(row['matches']) for row in rows)
+    budget=max(1,min(MAP_PAGE,15000-len(compact(data))))
+    # Keep RC1's small-project ordering. For large listings, surface source landmarks
+    # or search hits before the low-signal fallback previews and image names.
+    if len(compact([rows,images]))<=budget and not cursor:
+        return compact(dict(data,next_cursor=None,files=rows,images=images))
+    rows.sort(key=lambda row:not row['matches'])
+    stamp=digest(compact([folder,query,any_of,rows,images]).encode())[:20]
+    start=0
+    total=len(rows)+len(images)
+    if cursor:
+        key,_,index=cursor.partition(':')
+        if key!=stamp or not re.fullmatch('[0-9]{1,3}',index) or not 0<int(index)<total:
+            raise Feedback('Map changed or cursor invalid. Restart project_map without cursor.')
+        start=int(index)
+    used=0
+    stop=start
+    for item in (rows+images)[start:]:
+        cost=len(compact(item))+1
+        if used and used+cost>budget:break
+        used+=cost
+        stop+=1
+    data.update(next_cursor=f'{stamp}:{stop}' if stop<total else None,
+                files=rows[start:stop],images=images[max(0,start-len(rows)):max(0,stop-len(rows))])
+    return compact(data)
+
 def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
     """Stage a whole small text project into a NEW Results folder. folder is Inbox/Name or Results/Code-... . edits is a list of {file,old,new} with exact unique text, filenames relative to folder. Use [] for unchanged copy. Keeps supported text and local raster images, verifies syntax and records diff. No edits in place."""
     files,skipped,assets=bundle(folder)
@@ -654,8 +740,30 @@ def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
     r=json.loads(stage(result,files,assets,project=project,source=folder,omitted=skipped))
     manifest=r.pop('files')
     changed=[n for n in files if files[n]!=result[n]]
-    r={'changed':changed,**r,'omitted':skipped[:12],'files':manifest}
+    # RC1 counts only text in file_count and unchanged_count. All bundled
+    # images are copied verbatim, so include them in the project totals.
+    totals={}
+    if assets:
+        totals=dict(total_files=len(manifest),total_unchanged=len(manifest)-len(changed),
+                    unchanged_text=r['unchanged_count'],unchanged_images=len(assets))
+    r={'changed':changed,**totals,**r,'omitted':skipped[:12],'files':manifest}
     return js(r)
+
+@tool(write=True,name='revise_project')
+def chat_revision(folder:str,edits:list[dict[str,str]],project:str='',full:bool=False)->str:
+    """Stage a NEW Results copy with local images. Read targets first. edits: [{file,old,new}] with relative paths and exact unique text, or [] to copy. Full hashes on disk or inline with full=true."""
+    raw=revise_project(folder,edits,project)
+    if full or len(raw)<=6000:return raw
+    result=json.loads(raw)
+    # Never stage a second copy just to recover the hashes. The saved manifest
+    # and diff belong to the exact copy named by this receipt.
+    result['manifest_entries']=len(result.pop('files'))
+    result['files_in_manifest']=True
+    if len(compact(result))>14000:
+        result.update(diff_preview='',diff_truncated=True,changed_details={},details_truncated=True)
+    if len(compact(result))>14000:
+        result.update(omitted=[],omitted_preview_truncated=True)
+    return compact(result)
 
 @tool(write=True)
 def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[])->str:
@@ -732,8 +840,8 @@ def identity(source,fallback):
 def brief(folder):
     path=folder.rstrip('/\\')+'/WORKSHOP.md'
     try:
-        p=locate(path)
-        text=read(path)
+        p=locate(path,suggest=False)
+        text=screen(p.read_text('utf-8-sig'))
         return dict(file=rel(p),project_notes=text[:1800],truncated=len(text)>1800)
     except (ValueError,OSError):return None
 
@@ -789,7 +897,7 @@ def latest_summary(root,rec):
 
 @tool()
 def resume_project(project:str='')->str:
-    """First step for resuming work, locating a recent copy or recalling a project in a fresh chat. Give the project name without Inbox/. Returns the newest tracked build, actual paths, linked browser results, project notes and saved handoffs. Empty name lists recent choices."""
+    """Resume by project name or list recent choices if empty. Returns latest copy, browser checks, memory, blockers, next steps and note previews. Use find_handoffs for longer previews."""
     query=project.strip().rstrip('/\\')
     if query.lower().startswith(('inbox/','inbox\\')):query=parts(query)[1]
     if query:clean(query)
@@ -821,7 +929,7 @@ def resume_project(project:str='')->str:
     inbox=owned(BOX)/query
     source=rel(owned(inbox)) if inbox.is_dir() and not inbox.is_symlink() and not inbox.is_junction() else None
     full=saved_notes(query)
-    notes=handoff_previews(full)
+    notes=handoff_previews(full,600)
     def section_items(heading):
         if not full:return []
         _,marker,tail=full[0][1].rpartition('\n## '+heading+'\n')

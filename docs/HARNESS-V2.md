@@ -1,5 +1,7 @@
 # Glimmer Workshop 2.0.0-rc.1
 
+This page records RC1 at [cf71e39](https://github.com/RyuNinja00/Glimmer-Assistant/commit/cf71e399922ccbaa402638e89865ea6fbfc1733a). See [project context](PROJECT-CONTEXT.md) for the subsequent source changes, compatibility options and measurements.
+
 **For Windows testing. Keep 1.6.3 as the stable download.** This candidate changes the Workshop helper and installer. It keeps the 21 tools, existing template instructions, default permissions and model profiles. The separate installed assistant was left running with its own prompt.
 
 ## First use

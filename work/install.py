@@ -193,6 +193,13 @@ def check_port(a):
         raise SetupError("Port 18871 is busy. Check for an existing Workshop. Leave unknown processes running.") from exc
 
 
+def current_project_tools(tools):
+    """A cached RC1 descriptor mentions any_of but cannot request the next map page."""
+    schemas = {t["name"]: (t.get("inputSchema") or {}).get("properties", {}) for t in tools}
+    return ({"any_of", "cursor", "full"} <= schemas.get("project_map", {}).keys()
+            and "full" in schemas.get("revise_project", {}))
+
+
 def register(a, health):
     state = registration_state(a)
     before = a.profile()
@@ -204,13 +211,13 @@ def register(a, health):
         if (ROOT / "Backup-1.6.3.zip").is_file():
             sid = a.read(a.T / "server.json")["id"]
             tools = a.get(a.MCP + sid + "/tools")
-            if not any(t["name"] == "project_map" and "any_of" in t.get("description", "") for t in tools):
+            if not current_project_tools(tools):
                 print("Refreshing the updated Workshop tool descriptions...")
                 if not a.req("POST", a.MCP + sid + "/refresh").get("ok"):
                     raise SetupError("Unsloth Studio could not refresh Workshop. Retry from the installed app.")
                 tools = a.get(a.MCP + sid + "/tools")
                 health.check_tools(tools)
-                if not any(t["name"] == "project_map" and "any_of" in t.get("description", "") for t in tools):
+                if not current_project_tools(tools):
                     raise SetupError("Unsloth Studio still lists the older tools. Restart Windows and retry.")
         if not (a.D / "Workshop assistant.json").exists():
             print("The private export is missing. Back up your assistant in Unsloth Studio.")

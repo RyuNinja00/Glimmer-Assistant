@@ -4,6 +4,12 @@ See [installation and model configuration](SETUP.md), [operations and rollback](
 
 The owner requested permanent change rules, removal of unintended restrictions, tests, recovery and publication. The [development rules](https://github.com/RyuNinja00/Glimmer-Assistant/commit/423f9657f7f25f021f19c4aec8100739a8405ca2) were published before these implementation changes. The root and installed AGENTS.md files carry those rules. The saved assistant also receives the disclosure and testing instruction. The rules guide future work. They cannot enforce decisions by every human, client or model.
 
+## Project context after RC1
+
+The owner requested continued V2 work after the performance comparison. RC1 sent large maps and manifests into a client that could cut them off. The [development protocol and evidence](PROJECT-CONTEXT.md) cover the new MCP defaults, tests and remaining limitations. Large maps page automatically. Large revision receipts link to the saved manifest. Clients needing every row or hash inline can set `full=true` on the initial call. Existing local Python map and revision functions still return complete listings and manifests. Static links are hints and may miss dynamic paths or match comments.
+
+Resume previews now show 600 characters per handoff. The old 3,600-character preview remains in `find_handoffs`. Read the named file for the complete note. Literal filters, file protections, tool permissions, all 21 tool names, the assistant prompt, search defaults and model profiles are preserved. The installer checks for the new schema fields on the existing 1.6.3 upgrade path. No permission changes or automatic model switches were added. To revert the protocol, use the saved RC1 sources and refresh the connector. Keep newer user projects and settings.
+
 ## Harness V2 candidate
 
 The owner requested this integration, explicit alternative searches, credential filename protection, optional Reddit access, comparison trials, friend-friendly Windows setup, self-signing and a separate review branch. The [candidate record](HARNESS-V2.md) documents changes relative to 1.6.3, remaining gaps, failed checks and recovery. No permanent change to the installed favorite, active model or stable release is part of this candidate.

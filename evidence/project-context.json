@@ -1,0 +1,387 @@
+{
+  "date": "2026-12-21",
+  "baseline": "cf71e399922ccbaa402638e89865ea6fbfc1733a",
+  "runtime_sha256": "88b4e40c1c159874c70f933f83550f552e5969edc751461e86ec00125eeced56",
+  "protocol": "tests/harness_live.py",
+  "profile": {
+    "active_model": "Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS",
+    "gpu_layers": 53,
+    "context_length": 49152,
+    "cache_type_kv": "q8_0",
+    "parallel_slots": 1,
+    "disable_vision": true
+  },
+  "trials": {
+    "resume": {
+      "rc1": {
+        "seconds": 27.1,
+        "prompt": 19246,
+        "peak_prompt": 7191,
+        "completion": 651,
+        "reasoning": 409,
+        "calls": [
+          "resume_project",
+          "read_file"
+        ],
+        "characters": [
+          4227,
+          2655
+        ],
+        "originals": true
+      },
+      "development": {
+        "seconds": 10.72,
+        "prompt": 11449,
+        "peak_prompt": 5914,
+        "completion": 237,
+        "reasoning": 109,
+        "calls": [
+          "resume_project"
+        ],
+        "characters": [
+          1227
+        ],
+        "originals": true
+      }
+    },
+    "edit": {
+      "rc1": {
+        "seconds": 28.4,
+        "prompt": 25188,
+        "peak_prompt": 7274,
+        "completion": 497,
+        "reasoning": 84,
+        "calls": [
+          "project_map",
+          "read_file",
+          "read_file",
+          "revise_project"
+        ],
+        "characters": [
+          1172,
+          269,
+          281,
+          2175
+        ],
+        "originals": true,
+        "verified": true
+      },
+      "development": {
+        "seconds": 27.59,
+        "prompt": 25022,
+        "peak_prompt": 7261,
+        "completion": 631,
+        "reasoning": 171,
+        "calls": [
+          "project_map",
+          "read_file",
+          "read_file",
+          "revise_project"
+        ],
+        "characters": [
+          1086,
+          281,
+          269,
+          2175
+        ],
+        "originals": true,
+        "verified": true
+      }
+    },
+    "shop": {
+      "rc1": {
+        "seconds": 16.8,
+        "prompt": 11891,
+        "peak_prompt": 6318,
+        "completion": 454,
+        "reasoning": 183,
+        "calls": [
+          "shop_compare"
+        ],
+        "characters": [
+          2062
+        ],
+        "originals": true
+      },
+      "development": {
+        "seconds": 18.66,
+        "prompt": 11844,
+        "peak_prompt": 6292,
+        "completion": 432,
+        "reasoning": 167,
+        "calls": [
+          "shop_compare"
+        ],
+        "characters": [
+          2062
+        ],
+        "originals": true
+      }
+    },
+    "recover": {
+      "rc1": {
+        "seconds": 27.28,
+        "prompt": 23573,
+        "peak_prompt": 6368,
+        "completion": 514,
+        "reasoning": 152,
+        "calls": [
+          "read_file",
+          "patch_copy!",
+          "patch_copy"
+        ],
+        "characters": [
+          198,
+          185,
+          1022
+        ],
+        "originals": true,
+        "verified": true
+      },
+      "development": {
+        "seconds": 25.68,
+        "prompt": 23517,
+        "peak_prompt": 6373,
+        "completion": 464,
+        "reasoning": 82,
+        "calls": [
+          "read_file",
+          "patch_copy!",
+          "patch_copy"
+        ],
+        "characters": [
+          198,
+          185,
+          1022
+        ],
+        "originals": true,
+        "verified": true
+      }
+    },
+    "lid": {
+      "rc1": {
+        "seconds": 14.31,
+        "prompt": 11383,
+        "peak_prompt": 5830,
+        "completion": 235,
+        "reasoning": 141,
+        "calls": [
+          "inspect_cad"
+        ],
+        "characters": [
+          494
+        ],
+        "originals": true
+      },
+      "development": {
+        "seconds": 15.51,
+        "prompt": 11343,
+        "peak_prompt": 5811,
+        "completion": 200,
+        "reasoning": 104,
+        "calls": [
+          "inspect_cad"
+        ],
+        "characters": [
+          494
+        ],
+        "originals": true
+      }
+    },
+    "map": {
+      "rc1": {
+        "seconds": 29.58,
+        "prompt": 18059,
+        "peak_prompt": 6511,
+        "completion": 794,
+        "reasoning": 347,
+        "calls": [
+          "project_map",
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        "characters": [
+          1172,
+          281,
+          269,
+          179
+        ],
+        "originals": true
+      },
+      "development": {
+        "seconds": 24.56,
+        "prompt": 17877,
+        "peak_prompt": 6427,
+        "completion": 718,
+        "reasoning": 293,
+        "calls": [
+          "project_map",
+          "read_file",
+          "read_file",
+          "read_file"
+        ],
+        "characters": [
+          1086,
+          281,
+          269,
+          179
+        ],
+        "originals": true
+      }
+    },
+    "typo": {
+      "rc1": {
+        "seconds": 12.46,
+        "prompt": 17106,
+        "peak_prompt": 5847,
+        "completion": 179,
+        "reasoning": 42,
+        "calls": [
+          "list_files",
+          "read_file"
+        ],
+        "characters": [
+          155,
+          195
+        ],
+        "originals": true
+      },
+      "development": {
+        "seconds": 14.97,
+        "prompt": 17045,
+        "peak_prompt": 5827,
+        "completion": 180,
+        "reasoning": 42,
+        "calls": [
+          "list_files",
+          "read_file"
+        ],
+        "characters": [
+          155,
+          195
+        ],
+        "originals": true
+      }
+    },
+    "large": {
+      "rc1": {
+        "seconds": 70.18,
+        "prompt": 77923,
+        "peak_prompt": 19041,
+        "completion": 896,
+        "reasoning": 147,
+        "calls": [
+          "project_map",
+          "read_file",
+          "read_file",
+          "read_file",
+          "revise_project",
+          "read_file",
+          "read_file"
+        ],
+        "characters": [
+          24917,
+          3718,
+          207,
+          231,
+          31025,
+          251,
+          228
+        ],
+        "originals": true,
+        "verified": true
+      },
+      "development": {
+        "seconds": 38.11,
+        "prompt": 49124,
+        "peak_prompt": 9722,
+        "completion": 810,
+        "reasoning": null,
+        "calls": [
+          "project_map",
+          "read_file",
+          "read_file",
+          "read_file",
+          "revise_project",
+          "read_file",
+          "read_file"
+        ],
+        "characters": [
+          5488,
+          3718,
+          207,
+          231,
+          1357,
+          251,
+          228
+        ],
+        "originals": true,
+        "verified": true
+      }
+    }
+  },
+  "followups": {
+    "typo_retry": {
+      "seconds": 12.88,
+      "prompt": 17037,
+      "peak_prompt": 5833,
+      "completion": 259,
+      "reasoning": 54,
+      "calls": [
+        "read_file!",
+        "read_file"
+      ],
+      "characters": [
+        90,
+        195
+      ],
+      "originals": true
+    },
+    "map_clear": {
+      "seconds": 23.45,
+      "prompt": 17743,
+      "peak_prompt": 6287,
+      "completion": 499,
+      "reasoning": 189,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file"
+      ],
+      "characters": [
+        1086,
+        281,
+        269
+      ],
+      "originals": true
+    },
+    "large_counts": {
+      "seconds": 54.59,
+      "prompt": 49280,
+      "peak_prompt": 9750,
+      "completion": 975,
+      "reasoning": null,
+      "calls": [
+        "project_map",
+        "read_file",
+        "read_file",
+        "read_file",
+        "revise_project",
+        "read_file",
+        "read_file"
+      ],
+      "characters": [
+        5488,
+        3718,
+        207,
+        231,
+        1357,
+        251,
+        228
+      ],
+      "originals": true,
+      "verified": true
+    }
+  }
+}

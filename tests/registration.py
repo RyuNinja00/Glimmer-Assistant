@@ -74,7 +74,8 @@ def exercise(root, guided=False):
         import asyncio
         sys.path.insert(0, str(ROOT / "outputs/Glimmer-Studio"))
         import workshop
-        inventory = [dict(name=t.name) for t in asyncio.run(workshop.server.list_tools())]
+        inventory = [dict(name=t.name, description=t.description, inputSchema=t.input_schema)
+                     for t in asyncio.run(workshop.server.list_tools())]
     with patch.dict(sys.modules, {"native_inventory":fake, "bridge":bridge}), \
          patch("requests.Session.get", unauthorized), \
          patch("socket.socket.connect", side_effect=AssertionError("Unexpected network")):
@@ -199,8 +200,18 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
         assert check.call_count == 2 and len(cards) == 1 and cards[0]["description"] == "owner changes"
         with patch.object(install, "ROOT", work.parent):
             (work.parent/"Backup-1.6.3.zip").touch()
+            current = deepcopy(tools)
+            listing = next(t for t in tools if t["name"] == "project_map")
+            listing.pop("inputSchema")
+            listing.pop("description")
             attempt("older tools")
-            next(t for t in tools if t["name"] == "project_map")["description"] = "literal or any_of"
+            listing["description"] = "literal or any_of"
+            listing["inputSchema"] = {"properties": {"any_of": {"type": "array"}}}
+            attempt("older tools")
+            tools[:] = deepcopy(current)
+            next(t for t in tools if t["name"] == "revise_project")["inputSchema"]["properties"].pop("full")
+            attempt("older tools")
+            tools[:] = current
             attempt()
             assert check.call_count == 3 and cards[0]["description"] == "owner changes"
         servers[-1]["is_enabled"] = False

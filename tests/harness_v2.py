@@ -27,7 +27,7 @@ def load_workshop_with_stub():
 
             def tool(self, **kw):
                 def dec(fn):
-                    self.tools[fn.__name__] = fn
+                    self.tools[kw.get("name") or fn.__name__] = fn
                     return fn
                 return dec
 
