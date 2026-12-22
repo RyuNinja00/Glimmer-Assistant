@@ -2,9 +2,9 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
-**2.0.0-rc.1 is a test build.** The download below is stable 1.6.3. [Candidate installation, changes and measured results](docs/HARNESS-V2.md)
+**2.0.0-rc.2 is a test build.** The download below is stable 1.6.3. [Candidate installation, changes and measured results](docs/HARNESS-V2.md)
 
-This development branch also contains [shorter project responses and map paging](docs/PROJECT-CONTEXT.md) added after RC1. The existing RC1 executable does not include them.
+RC2 adds [shorter project responses and map paging](docs/PROJECT-CONTEXT.md). New installations request SafeSearch off for Workshop web searches and shopping. [Search settings and limits](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
 ## Start here
 

@@ -159,6 +159,30 @@ async def exercise(client):
     assert len(result["local_links"]) == 12 and result["links_truncated"]
     print("PASS nested static links, cycles, malformed source, private targets and link budget")
 
+    import research_tools as research
+    url="https://example.com/product/article"
+    query="NSFW classification"
+    html=b"<p>NSFW classification on public forums is a research topic.</p>"
+    with patch("ddgs.DDGS") as ddgs, patch.object(research,"explicit_results",return_value=[]), \
+         patch.object(research,"get",return_value=(url,"text/html",html)):
+        search=ddgs.return_value.text
+        search.return_value=[{"href":url,"title":query,"body":query}]
+        for tool,args in (("deep_research",dict(topic=query)),("shop_compare",dict(query=query))):
+            for override in ("","on","moderate","off"):
+                search.reset_mock()
+                result,_=await call(tool,**args,**({"safe_search":override} if override else {}))
+                mode=override or "off"
+                assert result["safe_search_requested"]==mode and query in str(result["pages"])
+                assert search.call_count and all(c.kwargs["safesearch"]==mode for c in search.call_args_list)
+                saved=json.loads((w.OUT.parent/result["folder"]/"sources.json").read_bytes())
+                assert saved["safe_search_requested"]==mode and saved["searches"]==result["searches"]
+                expected={"bing":"no_usable_links","auto":"results"} if mode=="moderate" else {"brave":"results"}
+                assert all(item["backends"]==expected for item in result["searches"])
+        search.reset_mock()
+        result,_=await call("deep_research",urls=[url])
+        assert result["safe_search_requested"] is None and not search.called
+    print("PASS MCP research, shopping, overrides, saved reports and direct URLs with fixture providers")
+
 
 async def run():
     with tempfile.TemporaryDirectory() as tmp:

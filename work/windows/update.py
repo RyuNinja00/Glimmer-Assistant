@@ -72,8 +72,9 @@ def switch(root, package, restore):
     new_sum = (package/"SHA256SUMS").read_bytes()
     old, new = hashes(old_sum), hashes(new_sum)
     require(old.keys() <= new.keys(), "This update cannot remove existing release files.")
-    names = sorted(name for name in new if new[name] != old.get(name))
-    require("outputs/Glimmer-Studio/Research settings.json" not in names, "Keep the local search setting.")
+    # A changed factory default must never replace the owner's saved preference.
+    preference = "outputs/Glimmer-Studio/Research settings.json"
+    names = sorted(name for name in new if name != preference and new[name] != old.get(name))
     names += ["SHA256SUMS", "Glimmer.exe"]
     old.update({"SHA256SUMS": BASE_SUM, "Glimmer.exe": BASE_EXE})
     new.update({"SHA256SUMS": digest(new_sum), "Glimmer.exe": current(package/"Glimmer.exe")})

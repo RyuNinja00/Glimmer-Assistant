@@ -64,10 +64,14 @@ def suite():
     for t in ('Secret Santa.txt','tokenizer.py','secretary.py','NSFW.md'):w.clean(t)
     for t in ('credentials.json','private-key.pem','access_token.txt'):rejected(w.clean,t)
     assert r.safe('https://example.com/search?keywords=red').endswith('keywords=red')
+    article='<title>Age verification: policy research</title><p>Age verification: a public report about classification.</p>'
+    assert fakepage(article)['status']=='read'
+    assert fakepage(article+'<dialog open>Are you over 18?</dialog>')['status']=='age_check'
+    assert fakepage('<title>Age verification: enter date of birth</title><p>Restricted</p>')['status']=='age_check'
     for t in ('token','auth','signature','access_token','client_secret','apiKey'):rejected(r.safe,'https://example.com/?'+t+'=longvalue')
     for fragment in ('<p>How to verify your age online and protect your identity.</p>','<dialog hidden>Age verification</dialog>', '<div style="display: none" role="dialog">Are you 18 or older?</div>','<dialog>Verify your age</dialog>'):
         assert fakepage('<html><body>'+fragment+'<p>Normal visible product specifications here.</p></body></html>')['status']=='read'
-    with patch('ddgs.DDGS') as fake:
+    with patch('ddgs.DDGS') as fake, patch.object(r,'explicit_results',return_value=[]):
         fake.return_value.text.return_value=[{'href':'https://example.com/article','title':'A public article'}]
         for mode in ('on','moderate','off'):
             r.find('secret santa',mode)

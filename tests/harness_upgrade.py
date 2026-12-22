@@ -1,5 +1,6 @@
 """Exercise updates against isolated, extracted copies of both Windows releases."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 import sys
@@ -28,6 +29,8 @@ def exercise(previous, package):
             p.parent.mkdir(exist_ok=True, parents=True)
             p.write_bytes(b'{"safe_search":"off"}')
         before = files(root)
+        preference = root/sample[-1]
+        assert json.loads((package/sample[-1]).read_bytes()) == {"safe_search":"off"}
         target = root/"outputs/Glimmer-Studio/workshop.py"
         content = target.read_bytes()
         target.write_bytes(content+b"# custom")
@@ -61,6 +64,13 @@ def exercise(previous, package):
         assert all(after[k] == sha for k,sha in files(package).items() if k not in sample)
         update.switch(root, package, True)
         assert files(root) == before
+        for mode in ("on", "moderate"):
+            setting=json.dumps({"safe_search":mode},indent=4).encode()
+            preference.write_bytes(setting)
+            update.switch(root,package,False)
+            assert preference.read_bytes()==setting
+            update.switch(root,package,True)
+            assert preference.read_bytes()==setting
         print("PASS owner edits, failed write recovery, upgrade, repeat, private settings and byte-for-byte rollback")
 
 

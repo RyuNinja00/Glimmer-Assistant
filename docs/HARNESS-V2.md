@@ -1,12 +1,12 @@
-# Glimmer Workshop 2.0.0-rc.1
+# Glimmer Workshop 2.0.0-rc.2
 
-This page records RC1 at [cf71e39](https://github.com/RyuNinja00/Glimmer-Assistant/commit/cf71e399922ccbaa402638e89865ea6fbfc1733a). See [project context](PROJECT-CONTEXT.md) for the subsequent source changes, compatibility options and measurements.
+RC2 includes [project context improvements](PROJECT-CONTEXT.md) and [new Workshop search defaults](CAPABILITIES.md#search-defaults-in-rc2). Fresh installations ask for SafeSearch off. Use **Workshop settings.cmd** to choose moderate or on. Existing installations retain the saved filter and favorite, including their earlier routing instructions. To apply a different setting to one search, ask for “deep_research with safe_search off” or specify on or moderate. Native Unsloth Studio search is independent.
 
-**For Windows testing. Keep 1.6.3 as the stable download.** This candidate changes the Workshop helper and installer. It keeps the 21 tools, existing template instructions, default permissions and model profiles. The separate installed assistant was left running with its own prompt.
+**For Windows testing. Keep 1.6.3 as the stable download.** The original V2 measurements and release checks below cover RC1 at [cf71e39](https://github.com/RyuNinja00/Glimmer-Assistant/commit/cf71e399922ccbaa402638e89865ea6fbfc1733a). RC2 keeps the 21 tools, default permissions and model profiles. The launcher supports upgrading the signed 1.6.3 download only. Keep RC1 and source installations separate.
 
 ## First use
 
-On a new Windows x64 test PC, follow [Windows setup](SETUP.md) with the verified candidate Glimmer.exe in place of the stable download. The title should include 2.0.0-rc.1. Use the default location for Unsloth Studio, wait for chat and then click **Set up Glimmer**. Review requests for the model, Python and Node.js. The launcher handles dependency setup and checks the connection. After **Workshop is ready**, use **Copy first question** and verify the actual measurement call in a new chat. The sample tray lid measures 5.2 mm.
+On a new Windows x64 test PC, follow [Windows setup](SETUP.md) with the verified candidate Glimmer.exe in place of the stable download. The title should include 2.0.0-rc.2. Use the default location for Unsloth Studio, wait for chat and then click **Set up Glimmer**. Review requests for the model, Python and Node.js. The launcher handles dependency setup and checks the connection. After **Workshop is ready**, use **Copy first question** and verify the actual measurement call in a new chat. The sample tray lid measures 5.2 mm.
 
 Use **IQ3_XXS** for a 12 GB card, or try **IQ4_XS** for a desktop RTX 5070 Ti with 16 GB. Downloads are about 11.1 and 15.2 GB respectively. Plan for at least 30 GB of free space. The fresh installer requests 16,384 tokens with automatic placement. It preserves the model already loaded in Unsloth Studio. The [tuned 4070 Ti](RECOMMENDED.md) used for comparison has different settings. No second GPU is required or assumed.
 

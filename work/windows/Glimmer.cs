@@ -14,9 +14,9 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("2.0.0.1")]
-[assembly: AssemblyFileVersion("2.0.0.1")]
-[assembly: AssemblyInformationalVersion("2.0.0-rc.1")]
+[assembly: AssemblyVersion("2.0.0.2")]
+[assembly: AssemblyFileVersion("2.0.0.2")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.2")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
@@ -75,7 +75,7 @@ internal sealed class Glimmer : Form {
         external = Registered && File.Exists(Installed) &&
             !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
-        Text = "Glimmer Workshop 2.0.0-rc.1";
+        Text = "Glimmer Workshop 2.0.0-rc.2";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -132,7 +132,7 @@ internal sealed class Glimmer : Form {
         shortcut = Add(new CheckBox(),"Add a Glimmer Workshop shortcut to my desktop",30,315,540,28);
         shortcut.Checked = !Registered;
         status = Add(new Label(),Registered ? "Ready to start." :
-            "Allow time for downloads. Keep this window open until setup finishes.",30,356,545,59);
+            "Workshop requests SafeSearch off by default. Keep this window open until setup finishes.",30,356,545,59);
         bar = Add(new ProgressBar(),"",30,418,545,5);
         go = Add(new Button(),Registered ? "Start Glimmer" : "Set up Glimmer",30,441,175,43);
         go.FlatStyle = FlatStyle.Flat;
@@ -238,7 +238,7 @@ internal sealed class Glimmer : Form {
     async Task SwitchBuild(bool undo) {
         if (busy) return;
         string message = undo ? "Restore the previous 1.6.3 files from the local backup?" :
-            "Install 2.0.0-rc.1 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
+            "Install 2.0.0-rc.2 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;

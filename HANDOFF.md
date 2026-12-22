@@ -1,8 +1,14 @@
 # Glimmer Workshop development handoff
 
-## Development after RC1 · December 21, 2026
+## RC2 search and installer changes
 
-The [project context change](docs/PROJECT-CONTEXT.md) builds on RC1 commit `cf71e39`. Continue on `codex/harness-v2`. Keep the signed RC1 executable separate and assign a new version before distributing another installer. The development build still carries the RC1 launcher version. The public stable download is unchanged.
+Continue on `codex/harness-v2`. See [search defaults and tests](docs/CAPABILITIES.md#search-defaults-in-rc2). The owner requested the least filtered available defaults. RC2 is Windows 2.0.0.2 and uses a separate build directory. The stable download stays at 1.6.3. Keep the original signed releases for rollback. Use the matching download to reverse an upgrade. The updater has no RC1-to-RC2 migration.
+
+The customized source installation received the project context changes and a separate, backed-up search update. Two desktop chats verified paging, cross-chat continuity, project editing, Chromium and CAD before the search change. RC2 search checks use the API and MCP. Repeat desktop routing on a clean installation before promotion. Avoid publishing personal prompts, exports, logs and rollback archives.
+
+## Earlier development after RC1 · December 21, 2026
+
+The [project context change](docs/PROJECT-CONTEXT.md) builds on RC1 commit `cf71e39`. The intermediate development build still carried the RC1 launcher version.
 
 The customized source installation was backed up and upgraded to RC1 after the original candidate record below. Its real desktop chat passed CAD, math, project search, clipped-line continuation, memory, shopping, revision and browser checks with owner approvals. The latest source changes were tested separately with temporary data. Preserve the installed favorite, registration and active model. Use a fresh backup before the next deployment. Refresh both project schemas and verify page continuation in a new desktop chat before promotion.
 
@@ -75,7 +81,7 @@ The [project memory release](https://github.com/RyuNinja00/Glimmer-Assistant/com
 | --- | --- |
 | Model | Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS on the RTX 4070 Ti, 49,152 context, 53 GPU layers in manual mode, q8_0 KV, one slot, Auto speculation and vision off |
 | Unsloth Studio | Unsloth Studio 0.1.939-beta and API 2026.12.13 at the last version check. Medium effort, temperature 0.15, native search, URL fetch, code and MCP enabled |
-| Research | Native full-report research off. Workshop deep_research available. The Workshop filter defaults to moderate and can be changed independently |
+| Research | Native full-report research off. Workshop deep_research available. New RC2 installations request SafeSearch off for Workshop research and shopping. Native search is independent |
 | Memory | project_memory registered. The private Memory folder sits beside Inbox and Results and is created on the first write. No personal project records belong in Git |
 | Recovery | The installed Recovery launchers call [work/learning/deploy.py](work/learning/deploy.py) using prior for 20 tools and new for 21. Keep the private packs on the original PC |
 

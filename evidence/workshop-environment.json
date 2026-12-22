@@ -53,7 +53,8 @@
     "webFetch": true,
     "codeTools": true,
     "deepResearch": false,
-    "safe_search": "moderate"
+    "safe_search": "moderate",
+    "development_default_safe_search": "off"
   },
   "browser": {
     "node": "26.15.1",

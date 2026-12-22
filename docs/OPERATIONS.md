@@ -50,7 +50,7 @@ These commands display status on a registered instance. To change settings use t
 
 ## Safe upgrades and rollback
 
-Stable 1.6.3 installs into an unused folder and reopens the same build. The [2.0.0-rc.1 update and restore controls](HARNESS-V2.md#update-and-restore) support the signed 1.6.3 installation only. Source installations remain separate. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
+Stable 1.6.3 installs into an unused folder and reopens the same build. The [2.0.0-rc.2 update and restore controls](HARNESS-V2.md#update-and-restore) support the signed 1.6.3 installation only. Source installations remain separate. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
 
 1. Record the current revision and profile. Save a private export of the actual Unsloth Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Unsloth Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate an Unsloth Studio database.
 2. Validate the candidate in another directory with [the offline tests](MANUAL.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.

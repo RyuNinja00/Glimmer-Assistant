@@ -32,9 +32,18 @@ static class Smoke {
         if (!rejected || Directory.GetFileSystemEntries(root).Length != 0) return 3;
         string test = Path.Combine(root, "Glimmer Workshop");
         Glimmer.Extract(test);
+        // Keep the dependency install pristine while exercising a separate edited installation.
+        string retry = Path.Combine(root,"Saved settings");
+        Glimmer.Extract(retry);
+        string preference = Path.Combine(retry,@"outputs\Glimmer-Studio\Research settings.json");
+        if (!File.ReadAllText(preference).Contains("\"safe_search\": \"off\"")) return 6;
+        File.WriteAllText(preference, "{\"safe_search\":\"on\"}");
+        Glimmer.Extract(retry);
         File.WriteAllText(Path.Combine(test,"preserve.txt"),"fixture");
         Glimmer.Extract(test);
         if (File.ReadAllText(Path.Combine(test,"preserve.txt"))!="fixture") return 4;
+        if (File.ReadAllText(preference)!="{\"safe_search\":\"on\"}") return 7;
+        Console.WriteLine("PASS fresh Workshop SafeSearch off and saved override on retry");
         Console.WriteLine("PASS form, card selection, conflict, extraction and retry");
         using(var proc=Process.Start(Glimmer.Worker(test,"--desktop IQ4_XS --dependencies-only"))) {
             proc.StandardInput.Close();

@@ -87,7 +87,7 @@ For a saved thread, use **Add files.cmd** with a redacted UTF-8 HTML copy under 
 
 ## Preferences
 
-Run **Workshop settings.cmd** to review or change search filtering and the assistant's native Unsloth Studio tools. Start a new chat after changing Unsloth Studio defaults. Workshop search uses the existing moderate request unless changed to on or off. Example — “Use shop_compare with safe_search off for this search.” The request is recorded in sources.json. Providers decide what they return. Unsloth Studio's own search is separate. Search preference changes do not require a browser restart.
+Run **Workshop settings.cmd** to review or change search filtering and the assistant's native Unsloth Studio tools. Start a new chat after changing Unsloth Studio defaults. New installations request SafeSearch off for Workshop web searches and shopping. Choose moderate or on to change this. Updates keep saved choices. Example — “Use shop_compare with safe_search on for this search.” The request is recorded in sources.json. Providers decide what they return. Unsloth Studio's own search is separate. Search preference changes do not require a browser restart.
 
 Native web fetch and code tools are enabled for this Workshop. Use code tools for requested calculations and isolated code tests. Unsloth Studio controls actual availability and permissions. The separate native full-report Deep Research workflow is optional. It can steer ordinary questions to a full report. The Workshop deep_research tool remains available independently.
 

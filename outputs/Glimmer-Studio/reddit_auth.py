@@ -16,7 +16,7 @@ def save(client_id, client_secret, contact):
     if not all(re.fullmatch(r"[A-Za-z0-9_-]{1,256}", v) for v in (client_id, client_secret, contact)):
         raise ValueError("Enter your app ID, secret and Reddit username without spaces.")
     payload = json.dumps(dict(client_id=client_id, client_secret=client_secret,
-                              user_agent=f"windows:glimmer-workshop:v2.0.0-rc.1 (by /u/{contact})")).encode()
+                              user_agent=f"windows:glimmer-workshop:v2.0.0-rc.2 (by /u/{contact})")).encode()
     STORE.parent.mkdir(parents=True, exist_ok=True)
     if STORE.parent.resolve() != STORE.parent:
         raise ValueError("Use the original local settings directory.")

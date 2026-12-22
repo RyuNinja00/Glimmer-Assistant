@@ -44,7 +44,7 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glim
 
 ## Trying the release candidate
 
-The download links above still point to 1.6.3. If you received the verified **2.0.0-rc.1** executable for testing, use that file in step 2. Check its title before proceeding. For an existing installation, read the [update and restore instructions](HARNESS-V2.md#update-and-restore) first.
+The download links above still point to 1.6.3. If you received the verified **2.0.0-rc.2** executable for testing, use that file in step 2. Check its title before proceeding. For an existing installation, read the [update and restore instructions](HARNESS-V2.md#update-and-restore) first.
 
 ## If setup stops
 

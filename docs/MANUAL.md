@@ -11,7 +11,7 @@
 
 ## Windows app build
 
-For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The candidate builder writes an unsigned executable under <code>work/launchcheck/build-2.0.0-rc.1</code>. See [candidate verification](HARNESS-V2.md#reproducing-the-checks) before signing. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) uses Authenticode after compilation. The 1.6.3 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
+For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The candidate builder writes an unsigned executable under <code>work/launchcheck/build-2.0.0-rc.2</code>. See [candidate verification](HARNESS-V2.md#reproducing-the-checks) before signing. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) uses Authenticode after compilation. The 1.6.3 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
 
 ~~~powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
@@ -69,7 +69,7 @@ Obtain a compatible GGUF file, then select and load its local entry in Unsloth S
 | CPU MoE layers | 0 |
 | Assistant generation | Medium thinking effort, temperature 0.15 |
 | Assistant tools | Native web search, URL fetch, code tools and Workshop MCP on. Native full-report Deep Research off. |
-| Workshop search | Moderate by default. Owner can choose on, moderate or off. |
+| Workshop search | Off by default in RC2. Owner can choose on, moderate or off. |
 
 The first seven rows describe the loaded model. The remaining rows are assistant and Workshop settings. Unsloth Studio registration does not load a model or enforce its context size. The [earlier baseline](../outputs/glimmer-baseline.md) and OpenCode launchers include different generation settings. The 8,128-token limit belongs to those launchers. The [64K research](../outputs/Glimmer-64K.md) covers an optional 65,536-token coding profile and extra long-prompt cost. Keep the daily profile for ordinary work. If changing profiles for a benchmark, record the original settings, leave other sessions idle and restore the original profile afterward. No driver, clock or BIOS changes are needed for this setup.
 

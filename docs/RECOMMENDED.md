@@ -10,7 +10,7 @@
 | Memory and decoding | q8_0 KV cache, one slot, Auto speculation, vision off |
 | Favorite | Medium thinking, temperature 0.15, eight starters, one Workshop connection |
 | Tools | All 21 original descriptions, automatic tool loading at the existing 10% threshold |
-| Research | Web search, URL fetch, code and MCP enabled. Native full reports off. Workshop deep_research available with moderate search filtering. |
+| Research | Web search, URL fetch, code and MCP enabled. Native full reports off. New RC2 installations request SafeSearch off in Workshop. The original workstation setting was moderate. |
 
 **Check it once.** Start Glimmer, open a fresh chat and ask “Use inspect_cad to measure the original tray lid height in Z.” Check for a completed tool call and **5.2 mm**. A tool listing alone cannot verify the model. Start Glimmer checks the helper and opens the app. It leaves model selection to you. Setup preserves an existing model and other PCs may need different GPU placement.
 

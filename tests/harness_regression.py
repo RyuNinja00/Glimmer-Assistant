@@ -64,6 +64,45 @@ class Regression(unittest.TestCase):
         with self.assertRaises(ValueError):
             count(query="left", any_of=["right"])
 
+    def test_filter_preferences(self):
+        self.assertEqual(research.search_mode(), "off")
+        with patch.object(research, "__file__", str(self.root/"research_tools.py")):
+            self.assertEqual(research.search_mode(), "off")
+            file = self.root/"Research settings.json"
+            for mode in ("moderate", "on", "off"):
+                file.write_text(json.dumps({"safe_search":mode}))
+                self.assertEqual(research.search_mode(), mode)
+                self.assertEqual(research.search_mode("off"), "off")
+            file.write_text('{"safe_search":"invalid"}')
+            with self.assertRaises(ValueError):
+                research.search_mode()
+
+    def test_provider_requests(self):
+        from ddgs.engines.brave import Brave
+        from ddgs.engines.bing import Bing
+        from ddgs.engines.startpage import Startpage
+        from ddgs.engines.google import Google
+        from ddgs.results import TextResult
+        for mode,brave,startpage,google in (("off","off","none","off"),("on","strict","heavy","active")):
+            with patch("ddgs.base.HttpClient") as client:
+                Brave().build_payload("sample","us-en",mode,None)
+                cookies=client.return_value.client.set_cookies.call_args.args[1]
+                self.assertEqual(cookies["safesearch"],brave)
+            with patch.object(Startpage,"get_sc",return_value="fixture"):
+                self.assertEqual(Startpage().build_payload("sample","us-en",mode,None)["qadf"],startpage)
+            with patch("ddgs.DDGS") as client, patch.object(Bing,"request",side_effect=TimeoutError) as bing, \
+                 patch.object(Google,"request",return_value="fixture") as request, \
+                 patch.object(Google,"extract_results",return_value=[TextResult("Sample","https://example.com/article","sample")]):
+                client.return_value.text.side_effect=TimeoutError("private diagnostic")
+                attempts={}
+                self.assertEqual(research.find("sample",mode,attempts)[0]["title"],"Sample")
+                self.assertEqual(attempts,dict(brave="TimeoutError",bing="TimeoutError",startpage="TimeoutError",google="results"))
+                self.assertEqual(bing.call_args.kwargs["params"]["adlt"],brave)
+                self.assertEqual(request.call_args.kwargs["params"]["safe"],google)
+                request.side_effect=TimeoutError("private diagnostic")
+                self.assertEqual(research.find("sample",mode,attempts),[])
+                self.assertEqual(attempts["google"],"TimeoutError")
+
     def test_read(self):
         for lines in (["match", "A"*2400+"B"*300, "more", "skip"],
                       ["match"]*180+["x"*2700+"match", "tail", "end", "skip"]):
@@ -255,6 +294,8 @@ class Regression(unittest.TestCase):
     @unittest.skipUnless(BROWSER, "Supply --browser for real Chromium")
     def test_browser(self):
         for page, status in (("<title>Robot check</title><dialog open>Welcome</dialog>", "manual_review"),
+                             ("<title>Age verification: policy research</title><p>Article on public policy.</p>", "rendered"),
+                             ("<title>Age verification: policy research</title><dialog open>Verify your age</dialog>", "age_check"),
                              ("<title>FAQ</title><p>Read about age verification systems.</p>", "rendered"),
                              ("<script>alert('Verify you are human')</script>", "manual_review"),
                              ("<script>alert('Hello')</script><p>This is an ordinary page.</p>", "rendered")):

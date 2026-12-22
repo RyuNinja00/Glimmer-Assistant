@@ -70,7 +70,7 @@ def failure(exc):
 def search_mode(value=''):
     if not value:
         file=Path(__file__).with_name('Research settings.json')
-        value=json.loads(file.read_bytes())['safe_search'] if file.is_file() else 'moderate'
+        value=json.loads(file.read_bytes())['safe_search'] if file.is_file() else 'off'
     ensure(value in ('on','moderate','off'),'safe_search must be on, moderate or off')
     return value
 
@@ -174,18 +174,38 @@ def get(url,deadline):
         if status!=200:raise AccessError('http_error','HTTP '+str(status))
         return url,kind,data
     raise ValueError('Too many redirects')
-def find(q,safe_search=''):
+def explicit_results(backend,query,mode):
+    # DDGS 9.14.4 ignores the mode for Bing and sets only "filter" for Google.
+    # Set the provider parameter on one request without changing native clients.
+    if backend=='bing':
+        from ddgs.engines.bing import Bing as Engine
+        preference={'adlt':{'off':'off','on':'strict','moderate':'moderate'}[mode]}
+    else:
+        from ddgs.engines.google import Google as Engine
+        preference={'safe':'off' if mode=='off' else 'active'}
+    class Search(Engine):
+        def build_payload(self,**kwargs):
+            return {**super().build_payload(**kwargs),**preference}
+    rows=Search(timeout=6,verify=True).search(query,safesearch=mode)
+    return [dict(href=r.href,title=r.title,body=r.body) for r in (rows or [])[:10]]
+
+def find(q,safe_search='',attempts=None):
     mode=search_mode(safe_search)
+    query=query_ok(q)
     from ddgs import DDGS
     result=[]
-    for backend in (('bing','auto') if mode=='moderate' else ('brave','startpage','google')):
+    for backend in (('bing','auto') if mode=='moderate' else ('brave','bing','startpage','google')):
         try:
-            found=DDGS(timeout=6,verify=True).text(query_ok(q),max_results=10,backend=backend,safesearch=mode)
+            found=(explicit_results(backend,query,mode) if backend in ('bing','google') else
+                   DDGS(timeout=6,verify=True).text(query,max_results=10,backend=backend,safesearch=mode))
             for item in found:
                 try:url=safe(item.get('href',''))
                 except ValueError:continue
                 result.append({'url':url,'title':brief(item.get('title'),150),'snippet':brief(item.get('body'),270)})
-        except Exception:continue
+            status='results' if result else 'no_usable_links'
+        except Exception as exc:
+            status=type(exc).__name__
+        if attempts is not None:attempts[backend]=status
         if result:break
     return result
 def terms(q):
@@ -217,8 +237,12 @@ def gate(title,lead,dialogs=''):
     age=r"(?:age (?:verification|check|gate)|verify (?:your )?age|confirm (?:that )?(?:you(?:'re| are) (?:at least |over )?(?:18|21|an adult)|your age)|enter (?:your )?(?:date of birth|birth ?date)|are you (?:at least |over )?(?:1[68]|2[01])\b|you must be (?:at least |over )?(?:1[68]|2[01])\b|of legal (?:drinking|smoking) age)"
     challenge=r"(?:verify (?:that )?you (?:are|re) human|captcha challenge|robot check|unusual traffic|access denied|just a moment\.\.\.|sign in to continue)"
     if re.match(r'(?i)^(?:amazon.com )?click the button below to continue shopping',lead.strip()):return 'manual_review'
-    for fragment in (brief(dialogs,1600),brief(title,200),brief(lead,520)):
+    for is_dialog,fragment in ((True,brief(dialogs,1600)),(False,brief(title,200)),(False,brief(lead,520))):
         if not fragment:continue
+        # A descriptive article heading can start with the name of a check.
+        # Keep checking the body independently, and never ignore a live dialog.
+        if not is_dialog and re.match(r'(?i)^age (?:verification|check|gate):\s+\w',fragment) and not re.search(
+                r'(?i)\b(?:confirm|verify|continue|enter|proceed|birth|older|yes|18|21)\b',fragment):continue
         if re.match(r'(?:please\s+)?'+age+r'(?:[.?!:]*$|\s*(?:to continue|to enter|to access|before |or older|years? old|yes\b|[?:]))',fragment,re.I):return 'age_check'
         if re.match(challenge+r'(?:[.!?: ]|$)',fragment,re.I):return 'manual_review'
     if dialogs and re.search(age,dialogs,re.I) and re.search(r'(?i)yes.{0,12}no|continue|confirm|enter your|proceed|leave site',dialogs):return 'age_check'
@@ -400,7 +424,8 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
             leads[url]=dict(url=url,title=title,index_excerpt=snippet,status='index only')
     for url in urls:add(url)
     with cf.ThreadPoolExecutor(max_workers=4) as pool:
-        batches=list(pool.map(lambda q:find(q,mode),searches))
+        attempts=[{} for _ in searches]
+        batches=list(pool.map(find,searches,[mode]*len(searches),attempts))
         ranked=[]
         for i,batch in enumerate(batches):
             good=[]
@@ -424,7 +449,7 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
                 if not terms(heading+' '+hit['snippet'])&keys and keys:continue
                 good.append((score,hit))
             ranked.append([v for score,v in sorted(good,key=lambda x:-x[0])])
-            checks.append({'query':searches[i],'matches':len(good)})
+            checks.append({'query':searches[i],'matches':len(good),'backends':attempts[i]})
         for j in range(10):
             for batch in ranked:
                 if j<len(batch):add(**batch[j])

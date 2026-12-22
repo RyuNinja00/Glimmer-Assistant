@@ -48,7 +48,7 @@ def verify():
             raise ValueError("Published assistant setting mismatch " + key)
     if card["mcpServers"] or len(card["starters"]) != match["starters"]:
         raise ValueError("Unexpected local IDs or starter count")
-    if json.loads((w / "Research settings.json").read_bytes())["safe_search"] != match["safe_search"]:
+    if json.loads((w / "Research settings.json").read_bytes())["safe_search"] != match["development_default_safe_search"]:
         raise ValueError("Search default differs from the reference")
     if (w / "AGENTS.md").read_bytes() != (ROOT / "AGENTS.md").read_bytes():
         raise ValueError("Owner rules differ")

@@ -10,7 +10,7 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OUT = ROOT/"work/launchcheck/build-2.0.0-rc.1"
+OUT = ROOT/"work/launchcheck/build-2.0.0-rc.2"
 CSC = Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 
 
