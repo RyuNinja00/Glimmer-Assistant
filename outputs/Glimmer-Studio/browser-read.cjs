@@ -205,12 +205,24 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    };
    const pickSrcset=attr=>{
     if(!attr)return '';
-    let best='',bestScore=-1;
-    for(const part of String(attr).split(',')){
-     const tokens=part.trim().split(/\s+/);
-     const candidate=resolveHttps(tokens[0]);
+    const s=String(attr);let i=0,n=s.length,best='',bestScore=-1;
+    while(i<n){
+     while(i<n&&(/[\s,]/.test(s[i])))i++;
+     if(i>=n)break;
+     const start=i;
+     while(i<n&&!/\s/.test(s[i]))i++;
+     let rawUrl=s.slice(start,i),desc='';
+     if(rawUrl.endsWith(',')){
+      rawUrl=rawUrl.replace(/,+$/,'');
+     }else{
+      while(i<n&&/\s/.test(s[i]))i++;
+      const dStart=i;
+      while(i<n&&s[i]!==',')i++;
+      desc=s.slice(dStart,i).trim();
+      if(i<n&&s[i]===',')i++;
+     }
+     const candidate=resolveHttps(rawUrl);
      if(!candidate)continue;
-     const desc=tokens[1]||'';
      const m=/^(\d+(?:\.\d+)?)(w|x)$/i.exec(desc);
      const score=m?(m[2].toLowerCase()==='w'?parseFloat(m[1]):parseFloat(m[1])*1000):0;
      if(score>=bestScore){bestScore=score;best=candidate}
@@ -240,7 +252,11 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
      const box=e.getBoundingClientRect();
      const size=Math.round(Math.max(e.naturalWidth*e.naturalHeight,box.width*box.height));
      const kind=e.closest('nav,header,footer,aside')?'layout':'image';
-     const picSource=e.parentElement?.tagName==='PICTURE'?e.parentElement.querySelector('source[srcset]')?.getAttribute('srcset'):'';
+     const picUrls=e.parentElement?.tagName==='PICTURE'
+      ?Array.from(e.parentElement.querySelectorAll('source[srcset]'))
+       .filter(src=>!/svg/i.test(src.getAttribute('type')||''))
+       .map(src=>pickSrcset(src.getAttribute('srcset')))
+      :[];
      // Associate all lazy and standard sources with this single element, preferring real lazy/high-res URLs over placeholder src.
      addGroup([
       e.dataset.original,
@@ -250,7 +266,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
       e.dataset.url,
       pickSrcset(e.dataset.srcset),
       pickSrcset(e.getAttribute('srcset')),
-      pickSrcset(picSource),
+      ...picUrls,
       e.currentSrc,
       e.getAttribute('src'),
      ],label,kind,size);

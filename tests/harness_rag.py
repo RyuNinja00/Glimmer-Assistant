@@ -393,10 +393,57 @@ class HybridRAGTests(unittest.TestCase):
         rf = json.loads(self.w.read_file("Inbox/Alpha/core.py"))
         self.assertIn("ALPHA_PINE_111", "\n".join(rf["lines"]))
 
-        # MCP tool registration smoke check
+        # MCP tool registration smoke check + Feedback error boundary
         mcp_out = json.loads(self.w.search_project(folder="Inbox/Alpha", query="PETG-CF"))
         self.assertEqual(mcp_out["result_count"], 1)
         self.assertEqual(mcp_out["results"][0]["source_kind"], "memory")
+        with self.assertRaises(self.w.Feedback):
+            self.rag.search(self.w, folder="Inbox/Alpha", query="", action="search")
+
+    def test_audit_regressions_paths_caching_doc_purge_and_flags(self):
+        proj = self._populate_large_project("Estimator")
+        pdf = proj / "docs" / "hardware_spec.pdf"
+        extract_calls = []
+
+        def fake_extract(w, path):
+            extract_calls.append(path.name)
+            raw = path.read_bytes()
+            if b"CORRUPT" in raw:
+                raise ValueError("Document extraction failed")
+            return "Page 1: Titanium M4 flange bolt torque is 3.4 Nm.\n"
+
+        with patch.object(self.rag, "_extract_doc_text", side_effect=fake_extract):
+            # 1. Windows backslash folder normalization
+            win_res = self.rag.search(self.w, folder=r"Inbox\Estimator", query="BASE_RATE", embedder=self.embedder_subword)
+            self.assertEqual(win_res["folder"], "Inbox/Estimator")
+            self.assertIn("Inbox/Estimator/src/rate.js", [r["file"] for r in win_res["results"]])
+            self.assertIn("Inbox/Estimator/src/app.js", win_res["related_files"])
+            self.assertEqual(len(extract_calls), 1)
+
+            # 2. Toggling include_docs=False / include_memory=False filters results WITHOUT deleting cached PDF
+            no_docs = self.rag.search(self.w, folder="Inbox/Estimator", query="Titanium flange torque",
+                                      include_docs=False, include_memory=False, embedder=self.embedder_subword)
+            self.assertFalse(any(r["source_kind"] in ("document", "memory", "handoff") for r in no_docs["results"]))
+            re_docs = self.rag.search(self.w, folder="Inbox/Estimator", query="Titanium flange torque",
+                                      include_docs=True, embedder=self.embedder_subword)
+            self.assertEqual(re_docs["results"][0]["source_kind"], "document")
+            # Cached PDF was NOT purged and re-extracted!
+            self.assertEqual(len(extract_calls), 1)
+
+            # 3. Overwriting a previously indexed PDF with an unreadable/secret PDF purges stale v1 chunks!
+            pdf.write_bytes(b"%PDF-1.4\nCORRUPT-PAYLOAD\n")
+            after_corrupt = self.rag.search(self.w, folder="Inbox/Estimator", query="Titanium flange torque",
+                                            include_docs=True, embedder=self.embedder_subword)
+            self.assertEqual(after_corrupt["index_stats"]["doc_extract_errors"], 1)
+            self.assertFalse(any("hardware_spec.pdf" in r["file"] for r in after_corrupt["results"]))
+
+        # 4. Native GGUF pooling preserved (--pooling NOT hardcoded) and -b/-ub 2048 passed
+        self.rag.save_settings({"llama_server_path": str(self.fake_bin)}, self.settings_path)
+        target = self.embedder_neural.resolve_target()
+        cmd = self.embedder_neural._build_command(target, 18873)
+        self.assertNotIn("--pooling", cmd)
+        self.assertEqual(cmd[cmd.index("-b") + 1], "2048")
+        self.assertEqual(cmd[cmd.index("-ub") + 1], "2048")
 
 
 if __name__ == "__main__":

@@ -127,7 +127,7 @@ async def exercise(client):
             assert res["visually_verified_count"]==0
 
         # Explicit pixel request and direct blank image URL remain accessible (no blanket exclusion).
-        with patch.object(r,"get",return_value=(URL,"text/html",f'<main><img alt="Pixel" src="{CDN}/blank.png"></main>'.encode())):
+        with patch.object(r,"get",return_value=(URL,"text/html",f'<main><img alt="Pixel" width="1" height="1" src="{CDN}/blank.png"></main>'.encode())):
             px=await call(URL,image_count=1,focus="transparent pixel")
             assert px["attached_count"]==1 and px["placeholder_skipped_count"]==0
             all_blank=await call(URL,image_count=3,focus="photos")

@@ -160,7 +160,8 @@ def allowed(url,deadline):
                     patterns.append(val)
         with LOCK:ROBOTS[base]=(time.monotonic()+900,parser,patterns)
     if not parser.can_fetch(UA,url):raise AccessError('robots_denied','Disallowed by robots.txt')
-    part=unquote(url.split(base,1)[1])
+    u_parts=urlsplit(url)
+    part=unquote((u_parts.path or '/')+('?'+u_parts.query if u_parts.query else ''))
     for rule in patterns:
         if matches_rule(part,rule):
             raise AccessError('robots_denied','Disallowed by robots.txt')

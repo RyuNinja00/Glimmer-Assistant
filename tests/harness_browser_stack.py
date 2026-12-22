@@ -393,6 +393,65 @@ class BrowserStackTests(unittest.TestCase):
             self.assertEqual((exhausted["queries_total"], exhausted["queries_with_matches"], exhausted["queries_empty"]), (3, 0, 3))
             self.assertIn("No matching index results across all queries", exhausted["search_recovery"])
 
+    def test_audit_regressions_srcset_traversal_and_robots_host(self):
+        # 1. allowed() handles uppercase host without IndexError
+        self.r.ROBOTS.clear()
+        with patch.object(self.r, "raw", return_value=(200, "text/plain", b"User-agent: *\nDisallow: /secret*\n", "")), \
+             patch.object(self.r, "pace"):
+            with self.assertRaises(self.r.AccessError) as ctx:
+                self.r.allowed("https://EXAMPLE.COM/secret-page", time.monotonic() + 5)
+            self.assertEqual(ctx.exception.status, "robots_denied")
+
+        # 2. start_image=0 with allow_duplicates=True still resets TRAVERSAL_STATE for subsequent pages
+        files = {
+            "/a.png": make_png((40, 40), (10, 20, 30)),
+            "/b.png": make_png((40, 40), (40, 50, 60)),
+        }
+        images = [
+            {"url": f"{CDN}/a.png", "fallbacks": [], "label": "A", "kind": "image", "size": 1600, "order": 0},
+            {"url": f"{CDN}/b.png", "fallbacks": [], "label": "B", "kind": "image", "size": 1600, "order": 1},
+            {"url": f"{CDN}/a.png?dup=1", "fallbacks": [], "label": "Adup", "kind": "image", "size": 1600, "order": 2},
+        ]
+        files["/a.png"] = make_png((40, 40), (10, 20, 30))
+
+        def transport(url, deadline, limit=self.r.LIMIT, asset_types=()):
+            path = urlsplit(url).path
+            if path == "/robots.txt":
+                return 200, "text/plain", b"User-agent: *\nAllow: /", ""
+            return 200, "image/png", files[path], ""
+
+        with patch.object(self.br, "render", return_value=fake_render_payload(images)), \
+             patch.object(self.r, "raw", side_effect=transport), \
+             patch.object(self.r, "pace"):
+            b0 = json.loads(self.br.previews(self.w, URL, "items", 1, start_image=0, allow_duplicates=True)[0].text)
+            self.assertEqual(b0["attached_count"], 1)
+            # Subsequent page with allow_duplicates=False deduplicates against b0's recorded digest!
+            b1 = json.loads(self.br.previews(self.w, URL, "items", 2, start_image=1, allow_duplicates=False)[0].text)
+            self.assertEqual(b1["attached_count"], 1)
+            self.assertEqual(b1["duplicate_count"], 1)
+
+        # 3. Verify browser-read.cjs pickSrcset handles commas inside CDN URLs (Cloudinary/Amazon)
+        import subprocess
+        js_src = (STUDIO / "browser-read.cjs").read_text("utf8")
+        start_idx = js_src.index("const resolveHttps=")
+        end_idx = js_src.index("const addGroup=")
+        snippet = (
+            "const document={baseURI:'https://example.com/'};\n"
+            + js_src[start_idx:end_idx]
+            + "\nconst out=["
+            + "pickSrcset('https://res.cloudinary.com/demo/image/upload/w_400,f_auto,q_auto/a.jpg 400w, https://res.cloudinary.com/demo/image/upload/w_800,f_auto,q_auto/a.jpg 800w'),"
+            + "pickSrcset('https://cdn.example.org/p1.jpg 1x,https://cdn.example.org/p2.jpg 2x'),"
+            + "pickSrcset('https://cdn.example.org/solo,param.jpg')];"
+            + "console.log(JSON.stringify(out));"
+        )
+        proc = subprocess.run(["node", "-e", snippet], capture_output=True, text=True, check=True)
+        parsed = json.loads(proc.stdout)
+        self.assertEqual(parsed, [
+            "https://res.cloudinary.com/demo/image/upload/w_800,f_auto,q_auto/a.jpg",
+            "https://cdn.example.org/p2.jpg",
+            "https://cdn.example.org/solo,param.jpg",
+        ])
+
 
 if __name__ == "__main__":
     assert __debug__, "Run without -O"

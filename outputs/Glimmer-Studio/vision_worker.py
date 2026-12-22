@@ -304,9 +304,9 @@ def preprocess_for_vision(data, detail='fast'):
     quality = profile['jpeg_quality']
     t0 = time.monotonic()
     with Image.open(io.BytesIO(data)) as im:
-        im = ImageOps.exif_transpose(im)
         if getattr(im, 'is_animated', False):
             im.seek(0)
+        im = ImageOps.exif_transpose(im)
         rgba = im.convert('RGBA')
         orig_w, orig_h = rgba.size
         if max(orig_w, orig_h) > max_edge:
@@ -407,13 +407,12 @@ class VisionManager:
             '-t', str(target['threads']),
             '-tb', str(target['batch_threads']),
             '--no-warmup',
-            '-fa', 'on',
         ]
         if target['device'] == 'cpu':
             cmd.extend(['-ngl', '0', '--no-mmproj-offload'])
         else:
             ngl = target['gpu_layers'] if target['gpu_layers'] > 0 else 99
-            cmd.extend(['-ngl', str(ngl)])
+            cmd.extend(['-fa', 'on', '-ngl', str(ngl)])
             if target['gpu_device']:
                 cmd.extend(['--device', target['gpu_device']])
         return cmd
@@ -556,6 +555,9 @@ class VisionManager:
             self._wait_ready(port, api_key, proc, cfg['startup_timeout_seconds'])
             load_ms = round((time.monotonic() - t0) * 1000, 1)
             with self._lock:
+                if self._proc is not proc:
+                    ready_ev.set()
+                    raise RuntimeError('Local vision worker was unloaded during startup')
                 self._last_used = time.monotonic()
                 self._last_load_ms = load_ms
                 self._last_error = ''
@@ -748,7 +750,9 @@ class VisionManager:
                     )
                     inference_ms = round((time.monotonic() - t_inf) * 1000, 1)
                     if status_code != 200:
-                        raise RuntimeError(f'Vision worker HTTP {status_code}: {raw_resp.decode("utf8", "replace")[:180]}')
+                        err = RuntimeError(f'Vision worker HTTP {status_code}: {raw_resp.decode("utf8", "replace")[:180]}')
+                        err._no_retry = 400 <= status_code < 500
+                        raise err
                     body = json.loads(raw_resp.decode('utf8'))
                     choices = body.get('choices') or []
                     msg = choices[0].get('message', {}) if choices else {}
@@ -756,9 +760,9 @@ class VisionManager:
                     if not text:
                         raise RuntimeError('Vision worker returned an empty response')
                     break
-                except (OSError, RuntimeError) as exc:
+                except (OSError, http.client.HTTPException, RuntimeError) as exc:
                     attempt_error = exc
-                    if target['kind'] == 'llama_server' and attempt == 0:
+                    if target['kind'] == 'llama_server' and attempt == 0 and not getattr(exc, '_no_retry', False):
                         with self._lock:
                             self._cleanup_proc_locked()
                         continue

@@ -329,7 +329,7 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
         _prune_traversals(start)
         existing=TRAVERSAL_STATE.get(state_key)
         if start_image==0:
-            if not allow_duplicates and not is_direct:
+            if not is_direct:
                 TRAVERSAL_STATE[state_key]=dict(seen=set(),order_hash=order_hash,updated=start)
                 TRAVERSAL_STATE.move_to_end(state_key)
         else:
@@ -374,6 +374,7 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
         for idx_url,target in enumerate(urls_to_try):
             if attempted>=max_attempts:break
             if time.monotonic()>=deadline:
+                if idx_url==0:consumed-=1
                 failed.append(dict(status='local_limit',reason='Preview time budget reached'))
                 break
             host=r.host(target)

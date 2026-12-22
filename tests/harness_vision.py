@@ -411,18 +411,34 @@ class VisionWorkerTests(unittest.TestCase):
             self.assertEqual(un["worker_state"], "stopped")
 
     def test_second_gpu_flags_and_loopback_endpoint_mode(self):
+        cfg_cpu = self._write_cfg(device="cpu", gpu_device="")
+        cmd_cpu = self.mgr._build_command(self.mgr._resolve_target(cfg_cpu), 18872)
+        self.assertNotIn("-fa", cmd_cpu)
+        self.assertEqual(cmd_cpu[cmd_cpu.index("-ngl") + 1], "0")
+        self.assertIn("--no-mmproj-offload", cmd_cpu)
+
         cfg = self._write_cfg(device="gpu", gpu_device="CUDA1", gpu_layers=0)
         target = self.mgr._resolve_target(cfg)
         cmd = self.mgr._build_command(target, 18872)
+        self.assertEqual(cmd[cmd.index("-fa") + 1], "on")
         self.assertEqual(cmd[cmd.index("-ngl") + 1], "99")
         self.assertEqual(cmd[cmd.index("--device") + 1], "CUDA1")
         self.assertNotIn("--no-mmproj-offload", cmd)
 
-        # Verify openai_loopback endpoint mode against a live loopback server
+        # Verify HTTP 4xx client error does NOT kill or restart the warm worker
         self._write_cfg(device="cpu", gpu_device="")
         img = make_patterned_png((160, 120))
         first = self.mgr.inspect_bytes(img, question="Start local server", mode="describe")
         self.assertEqual(first["status"], "inspected")
+        pid_before = self.mgr._proc.pid
+        with patch.object(self.mgr, "_http_json", return_value=(400, b'{"error":"bad request"}')):
+            bad = self.mgr.inspect_bytes(make_patterned_png((170, 120)), question="Trigger 400", mode="describe")
+        self.assertEqual(bad["status"], "vision_error")
+        self.assertIn("HTTP 400", bad["reason"])
+        self.assertIsNotNone(self.mgr._proc)
+        self.assertEqual(self.mgr._proc.pid, pid_before)
+
+        # Verify openai_loopback endpoint mode against a live loopback server
         port = self.mgr._port
         api_key = self.mgr._api_key
         # Start a keyless loopback server by launching a separate process without LLAMA_API_KEY
