@@ -180,6 +180,9 @@ def explicit_results(backend,query,mode):
     if backend=='bing':
         from ddgs.engines.bing import Bing as Engine
         preference={'adlt':{'off':'off','on':'strict','moderate':'moderate'}[mode]}
+    elif backend=='duckduckgo':
+        from ddgs.engines.duckduckgo import Duckduckgo as Engine
+        preference={'kp':{'off':'-2','on':'1','moderate':'-1'}[mode]}
     else:
         from ddgs.engines.google import Google as Engine
         preference={'safe':'off' if mode=='off' else 'active'}
@@ -189,24 +192,28 @@ def explicit_results(backend,query,mode):
     rows=Search(timeout=6,verify=True).search(query,safesearch=mode)
     return [dict(href=r.href,title=r.title,body=r.body) for r in (rows or [])[:10]]
 
-def find(q,safe_search='',attempts=None):
+def find(q,safe_search='',attempts=None,accept=None):
     mode=search_mode(safe_search)
     query=query_ok(q)
     from ddgs import DDGS
     result=[]
-    for backend in (('bing','auto') if mode=='moderate' else ('brave','bing','startpage','google')):
+    for backend in (('bing','auto') if mode=='moderate' else ('brave','bing','startpage','google','duckduckgo')):
+        batch=[]
         try:
-            found=(explicit_results(backend,query,mode) if backend in ('bing','google') else
+            found=(explicit_results(backend,query,mode) if backend in ('bing','google','duckduckgo') else
                    DDGS(timeout=6,verify=True).text(query,max_results=10,backend=backend,safesearch=mode))
             for item in found:
                 try:url=safe(item.get('href',''))
                 except ValueError:continue
-                result.append({'url':url,'title':brief(item.get('title'),150),'snippet':brief(item.get('body'),270)})
-            status='results' if result else 'no_usable_links'
+                batch.append({'url':url,'title':brief(item.get('title'),150),'snippet':brief(item.get('body'),270)})
+            status='results' if batch else 'no_usable_links'
         except Exception as exc:
             status=type(exc).__name__
+        if batch:status='no_matching_links' if accept and not any(map(accept,batch)) else 'results'
         if attempts is not None:attempts[backend]=status
-        if result:break
+        if status=='results':
+            result=batch
+            break
     return result
 def terms(q):
     q=re.sub(r'\bv(?=\d+\.\d+)', '',q.lower())
@@ -408,7 +415,11 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
         if stores:searches=['site:'+s+('/dp/' if amazon(s) else '')+' '+topic for s in stores]
         elif shopping:searches=[topic+' buy price',topic+' manufacturer specifications']
         else:searches=[topic]+([query_ok(q) for q in questions] or [topic+' official documentation',topic+' independent tests limitations'])
-    searches=list(dict.fromkeys(query_ok(q) for q in searches))
+    unique={}
+    for q in searches:
+        q=query_ok(q)
+        unique.setdefault(q.casefold(),q)
+    searches=list(unique.values())
     deadline=time.monotonic()+32
     def permitted(url):
         h=host(url)
@@ -425,28 +436,36 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
     for url in urls:add(url)
     with cf.ThreadPoolExecutor(max_workers=4) as pool:
         attempts=[{} for _ in searches]
-        batches=list(pool.map(find,searches,[mode]*len(searches),attempts))
+        # A provider can return a whole page of unrelated or out-of-store hits.
+        # Apply the same admission rules before stopping provider fallback.
+        def acceptable(hit,i):
+            url=hit['url'];h=host(url)
+            if not permitted(url) or (stores and not (h==stores[i] or h.endswith('.'+stores[i]))):return False
+            heading=hit['title']+' '+urlsplit(url).path
+            overlap=terms(heading+' '+hit['snippet'])&keys
+            if keys and not overlap:return False
+            if shopping:
+                if amazon(h) and (not asin(url) or len(terms(heading)&keys)<min(3,len(keys))):return False
+                if len(overlap)<min(2,len(keys)) or not match_item(heading,keys):return False
+                if len(keys)>=4 and len(terms(heading)&keys)<min(3,len(keys)//2):return False
+            return True
+        def search(i):return find(searches[i],mode,attempts[i],lambda hit:acceptable(hit,i))
+        batches=list(pool.map(search,range(len(searches))))
         ranked=[]
         for i,batch in enumerate(batches):
             good=[]
             for hit in batch:
                 url=hit['url'];h=host(url)
-                if not permitted(url) or (stores and not (h==stores[i] or h.endswith('.'+stores[i]))):continue
-                if shopping and amazon(h) and not asin(url):continue
+                if not acceptable(hit,i):continue
                 heading=hit['title']+' '+urlsplit(url).path
                 score=4*len(terms(heading)&keys)+relevance(hit['snippet'],keys)
                 if shopping:
-                    if len(terms(heading+' '+hit['snippet'])&keys)<min(2,len(keys)):continue
                     if re.search(r'/(products?|dp|item)/',url):score+=7
-                    if len(keys)>=4 and len(terms(heading)&keys)<min(3,len(keys)//2):continue
-                    if not match_item(heading,keys):continue
                     if 'frame' in keys and 'frame' in terms(heading):score+=6
                     if 'ldo' in terms(heading) and 'voron' in keys:score+=3
-                    if amazon(h) and len(terms(heading)&keys)<min(3,len(keys)):continue
                 else:
                     if any(word in h.replace('.','') for word in keys if len(word)>3) or h.startswith(('docs.','wiki.','support.')):score+=11
                     if '.pdf' in url.lower() or 'data sheet' in heading.lower():score+=9
-                if not terms(heading+' '+hit['snippet'])&keys and keys:continue
                 good.append((score,hit))
             ranked.append([v for score,v in sorted(good,key=lambda x:-x[0])])
             checks.append({'query':searches[i],'matches':len(good),'backends':attempts[i]})
@@ -480,6 +499,8 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
                 pages.append(data);seen.add(data['url'])
                 if shopping or topic:children.extend(dest for _,dest in links[:6] if dest not in seen)
     summary=dict(checked_utc=stamp(),safe_search_requested=mode if searches else None,searches=checks,pages=pages,leads=[hit for url,hit in leads.items() if hit.get('title') or hit.get('asin')][:14])
+    if searches and not any(check['matches'] for check in checks):
+        summary['search_recovery']='No matching index results. Try a shorter public query or a known source URL. Do not repeat the same search or infer a site block.'
     return summary
 def reviewed(w,files):
     ensure(1<=len(files)<=8,'Select up to eight public offer JSON files in Inbox')

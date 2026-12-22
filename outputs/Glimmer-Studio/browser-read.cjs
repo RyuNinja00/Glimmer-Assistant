@@ -36,6 +36,9 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    const abort=()=>{blocked++;return route.abort().catch(()=>{})};
    try{
     if(req.method()!=='GET'||req.frame()!==page.mainFrame())return abort();
+    // Preview requests fetch selected files through the checked transport after
+    // the page challenge check. Avoid downloading a whole gallery beforehand.
+    if(input.preview&&req.resourceType()==='image')return abort();
     if(nav){
      if(!expected||!(typeof expected==='string'?url===expected:expected(url)))return abort();
      expected=null;
@@ -142,11 +145,11 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    }
   }
   for(let i=0;i<3;i++){await page.mouse.wheel(0,780);await page.waitForTimeout(130)}
-  await page.waitForLoadState('networkidle',{timeout:2400}).catch(()=>{});
+  await page.waitForLoadState('networkidle',{timeout:input.preview?650:2400}).catch(()=>{});
   const last=await guard();
   flag=await gate();if(flag)return {error:flag,reason:'Visible browser challenge'};
 
-  const result=await page.evaluate(()=>{
+  const result=await page.evaluate(local=>{
    const clean=(v,n=450)=>String(v||'').replace(/\s+/g,' ').trim().slice(0,n);
    const visible=e=>e&&e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true],template,script,style,noscript')&&getComputedStyle(e).visibility!=='hidden';
    const sel='shreddit-comment,[data-testid="comment"],[data-comment-id],.thing.comment,li.comment,article.comment,div.comment,[itemtype$="/Comment"]';
@@ -173,8 +176,35 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    const lines=Array.from(root.querySelectorAll('h1,h2,h3,p,dt,li,pre,tr,blockquote,[itemprop=description],.quote,.text,[role=paragraph]')).slice(0,2500).filter(e=>visible(e)&&!e.closest(sel+',nav,header,footer,aside,form,dialog')).map(e=>clean(e.innerText,620)).filter(t=>t.length>5).slice(0,650);
    const links=Array.from(document.querySelectorAll('a[href]')).filter(a=>visible(a)&&!a.hasAttribute('download')&&!a.closest('form')&&!/nofollow|sponsored/i.test(a.rel)).slice(0,420).map(a=>({text:clean(a.innerText||a.title||a.getAttribute('aria-label'),130),url:clean(a.href,1300)})).filter(a=>a.text);
    if(!lines.length&&!comments.length)lines.push(...root.innerText.split(/\n+/).map(t=>clean(t,620)).filter(t=>t.length>18).slice(0,100));
-   return {lines,links,comments};
-  });
+   const images=[];
+   const add=(value,label,kind,size)=>{
+    if(!value||value.length>1300||images.length>=200)return;
+    try{
+     const u=new URL(value,document.baseURI);
+     if(u.protocol==='https:'&&u.href.length<=1300)images.push({url:u.href,label:clean(label,130),kind,size});
+    }catch{}
+   };
+   if(!local){
+    for(const e of document.querySelectorAll('img,a[href]')){
+     if(images.length>=200)break;
+     if(!visible(e)||e.closest('form,dialog,[role=dialog]'))continue;
+     if(e.tagName==='A'){
+      if(/\.(jpe?g|png|webp|gif|avif)$/i.test(e.pathname)&&!e.hasAttribute('download')&&!/nofollow|sponsored/i.test(e.rel))
+       add(e.href,e.innerText||e.title||e.querySelector('img')?.alt,'link',0);
+      continue;
+     }
+     const label=e.alt||e.title||e.closest('figure')?.querySelector('figcaption')?.innerText;
+     const box=e.getBoundingClientRect();
+     const size=Math.round(Math.max(e.naturalWidth*e.naturalHeight,box.width*box.height));
+     const kind=e.closest('nav,header,footer,aside')?'layout':'image';
+     for(const src of [e.dataset.src,e.dataset.lazySrc,e.dataset.original,e.currentSrc||e.getAttribute('src')])
+      add(src,label,kind,size);
+    }
+    const cover=document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
+    if(cover)add(cover.content,document.title,'cover',0);
+   }
+   return {lines,links,comments,images};
+  },input.local);
 
   return {...result,...info,first,last,dialog,expanded,blocked,assets,alerts_dismissed:alerts};
  }catch(e){return failure||{error:'browser_error',reason:e.name==='TimeoutError'?'Chromium timed out':'Chromium action failed'}}

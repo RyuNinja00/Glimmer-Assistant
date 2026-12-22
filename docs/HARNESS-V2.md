@@ -4,6 +4,10 @@ RC2 includes [project context improvements](PROJECT-CONTEXT.md) and [new Worksho
 
 **For Windows testing. Keep 1.6.3 as the stable download.** The original V2 measurements and release checks below cover RC1 at [cf71e39](https://github.com/RyuNinja00/Glimmer-Assistant/commit/cf71e399922ccbaa402638e89865ea6fbfc1733a). RC2 keeps the 21 tools, default permissions and model profiles. The launcher supports upgrading the signed 1.6.3 download only. Keep RC1 and source installations separate.
 
+## Development after RC2
+
+The source branch adds [native image attachments and search recovery](CAPABILITIES.md#browser-images-and-search-recovery). These changes were tested on an existing installation. Neither the signed RC2 executable nor stable 1.6.3 contains them. The desktop timings for this change use a public catalog and a separate chat from the earlier benchmarks.
+
 ## First use
 
 On a new Windows x64 test PC, follow [Windows setup](SETUP.md) with the verified candidate Glimmer.exe in place of the stable download. The title should include 2.0.0-rc.2. Use the default location for Unsloth Studio, wait for chat and then click **Set up Glimmer**. Review requests for the model, Python and Node.js. The launcher handles dependency setup and checks the connection. After **Workshop is ready**, use **Copy first question** and verify the actual measurement call in a new chat. The sample tray lid measures 5.2 mm.

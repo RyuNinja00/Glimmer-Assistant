@@ -211,6 +211,9 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
             tools[:] = deepcopy(current)
             next(t for t in tools if t["name"] == "revise_project")["inputSchema"]["properties"].pop("full")
             attempt("older tools")
+            tools[:] = deepcopy(current)
+            next(t for t in tools if t["name"] == "browser_read")["inputSchema"]["properties"].pop("image_count")
+            attempt("older tools")
             tools[:] = current
             attempt()
             assert check.call_count == 3 and cards[0]["description"] == "owner changes"

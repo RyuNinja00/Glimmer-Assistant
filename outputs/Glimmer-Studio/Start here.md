@@ -76,6 +76,10 @@ An Amazon ASIN can replace the URL for the US store. Use a numeric price, a thre
 
 ## Browser reading and discussions
 
+In the development version after RC2, try “Show me three book covers from https://books.toscrape.com/ and link the source.” Look for the pictures in the **browser_read** tool result. An ordinary link opens the source. Ask for “the next two covers” to continue, or “titles only” for text. If a picture is missing, check the reported attachment count and source. The site might require a sign-in, or the file may be too large or in an unsupported format.
+
+Picture requests can contact the public image host separately from the page. An interactive browser request can also need your decision in the Unsloth Studio browser panel.
+
 Try “Use the browser to open https://books.toscrape.com/ and follow Tipping the Velvet. Cite the product page.” Workshop reads a public HTTPS page and can navigate a unique matching same-site link. A request uses fresh Chromium sessions. It can scroll, expand standard reply sections and extract visible links, text and reply relationships. No browser profile or extension setup is needed.
 
 For a saved thread, use **Add files.cmd** with a redacted UTF-8 HTML copy under 2 MB. Ask “Read Inbox/Thread.html offline. Which replies challenge the first suggestion? Cite comment IDs.” TXT and Markdown copies supply passages only. You can also paste selected public comments in chat. Avoid saving account pages, personal information or login data.

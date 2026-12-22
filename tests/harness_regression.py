@@ -82,6 +82,7 @@ class Regression(unittest.TestCase):
         from ddgs.engines.bing import Bing
         from ddgs.engines.startpage import Startpage
         from ddgs.engines.google import Google
+        from ddgs.engines.duckduckgo import Duckduckgo
         from ddgs.results import TextResult
         for mode,brave,startpage,google in (("off","off","none","off"),("on","strict","heavy","active")):
             with patch("ddgs.base.HttpClient") as client:
@@ -100,8 +101,25 @@ class Regression(unittest.TestCase):
                 self.assertEqual(bing.call_args.kwargs["params"]["adlt"],brave)
                 self.assertEqual(request.call_args.kwargs["params"]["safe"],google)
                 request.side_effect=TimeoutError("private diagnostic")
-                self.assertEqual(research.find("sample",mode,attempts),[])
+                with patch.object(Duckduckgo,"request",return_value=None) as ddg:
+                    self.assertEqual(research.find("sample",mode,attempts),[])
+                    self.assertEqual(ddg.call_args.kwargs["data"]["kp"],"-2" if mode=="off" else "1")
                 self.assertEqual(attempts["google"],"TimeoutError")
+
+    def test_recover_unrelated_search(self):
+        wrong = dict(href="https://example.com/page",title="Other topic",body="Different")
+        good = dict(href="https://example.com/books",title="Book covers",body="Covers")
+        with patch("ddgs.DDGS") as ddgs, patch.object(research,"explicit_results",return_value=[good]), \
+             patch.object(research,"inspect",return_value=({"url":good["href"],"status":"read"},[])):
+            ddgs.return_value.text.return_value=[wrong]
+            out=research.discover("Book covers",[],[],["book covers"],False,1)
+            self.assertEqual(len(out["searches"]),1)
+            self.assertEqual(out["searches"][0]["backends"],{"brave":"no_matching_links","bing":"results"})
+            self.assertEqual(out["pages"][0]["url"],good["href"])
+        with patch("ddgs.DDGS") as ddgs, patch.object(research,"explicit_results",return_value=[]):
+            ddgs.return_value.text.return_value=[]
+            out=research.discover("Book covers",[],[],["Book covers"],False,1)
+            self.assertIn("search_recovery",out)
 
     def test_read(self):
         for lines in (["match", "A"*2400+"B"*300, "more", "skip"],

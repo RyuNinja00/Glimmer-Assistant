@@ -6,6 +6,8 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 RC2 adds [shorter project responses and map paging](docs/PROJECT-CONTEXT.md). New installations request SafeSearch off for Workshop web searches and shopping. [Search settings and limits](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
+The development branch also supports [web images in Workshop tool results](docs/CAPABILITIES.md#browser-images-and-search-recovery). This change came after the RC2 installer.
+
 ## Start here
 
 **[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Help](docs/SETUP.md#if-setup-stops)

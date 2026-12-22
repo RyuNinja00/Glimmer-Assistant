@@ -4,6 +4,30 @@ See [installation and model configuration](SETUP.md), [operations and rollback](
 
 The owner requested permanent change rules, removal of unintended restrictions, tests, recovery and publication. The [development rules](https://github.com/RyuNinja00/Glimmer-Assistant/commit/423f9657f7f25f021f19c4aec8100739a8405ca2) were published before these implementation changes. The root and installed AGENTS.md files carry those rules. The saved assistant also receives the disclosure and testing instruction. The rules guide future work. They cannot enforce decisions by every human, client or model.
 
+## Browser images and search recovery
+
+The owner requested fixes for blocked web pictures, repeated calls and slow interactive browsing. At `3870c8d`, Workshop returned text and links. The tested Unsloth Studio chat blocked remote Markdown images. A browser panel waiting for permission could also look like a slow page. These observations alone do not establish a source-site denial.
+
+The development branch after RC2 extends the existing read-only `browser_read` tool. Ordinary reads include up to 24 distinct page image labels within 1,100 characters and up to three ranked image links. Labels come from the page and can be incomplete or inaccurate. For pictures, request `image_count` from 1 to 4 on a public page or direct image URL. The text receipt includes `attached_count`, sources and failures. The picture bytes travel in MCP image blocks. For more, pass `next_image` as `start_image` with the same URL and focus. Changing focus can reorder the list. Scrolling, lazy loading and changing pages can change results between calls.
+
+Preview reads defer image loading until after the page checks. Workshop checks up to eight candidates per batch and can contact a separate public image host without cookies or credentials. It checks public HTTPS destinations, site rules, size, MIME type and decoding. Preview files are limited to 1,800,000 bytes and 16 megapixels each. Redirects, unsupported formats, login requirements and challenges can leave valid pictures out. A normal source link remains available. Offline copies stay offline. Display depends on the client. Attaching images does not enable model vision.
+
+The default assistant instructions favor Workshop reads for public pages, labels for text requests, one browser call at a time and plain source links. Interactive navigation remains available. The installer checks for both new parameters before reusing a cached connector. Existing favorites can retain their saved wording. No changes to model parameters, permissions, tool count, native browser timeouts or the Unsloth Studio renderer.
+
+Workshop searches combine duplicate phrases regardless of case and try another provider when every hit fails the existing relevance, store or variant checks. For off and on, DuckDuckGo is an additional final provider after the RC2 list. Extra attempts can take longer and send the public query to another provider. All-empty searches suggest a shorter query or a known URL. In an installed MCP trial with four public Python documentation phrases, one was a case duplicate. One distinct query exhausted all providers without usable links. Two others found ten matches each via Bing, and the one-page trial read a page. This does not establish filtering behavior or reliable coverage.
+
+**Desktop comparison.** Two new Glimmer Workshop chats used the same public catalog, first two prompts and local 30B model at Medium. Times are the saved response durations, one observation per cell. The first build already had native image support.
+
+| Request | Initial attachment implementation | With labels and paging |
+| --- | --- | --- |
+| Three covers and source | 35.64 s, one call, three covers | 33.67 s, one call, three covers |
+| Two more titles only | 51.63 s, four calls including an unnecessary four covers, navigation and snapshot | 35.05 s, one read, correct titles, no attachments |
+| Show those two covers | Untried | 23.15 s, one read at offset 3, Sharp Objects and Sapiens |
+
+The desktop showed all five requested results without blocked placeholders in the final chat. Separate live MCP checks returned three catalog images and a direct PNG. Chromium and MCP tests with a simulated transport cover duplicate images, paging, mismatched data, private destinations, challenges, redirects, denial, timeout, missing images and recovery. The existing browser, regression, registration, context and inventory suites passed. The installed favorite, export, connector, 21 tools, search choice, model profile and 104 original file hashes passed verification. The public source omits personal instructions, local settings and backups.
+
+**Limits and recovery.** The original private chat was preserved. These tests do not establish performance on its sites. Native webview errors, pending decisions, and inference errors with adjacent assistant messages can still occur. Workshop routing reduces exposure to them. For an existing installation, restore the matching pre-change helper files and favorite from backup together, refresh the Workshop connector and start a new chat. For a source comparison use a separate checkout at `3870c8d`. The new changes have no signed installer or clean-PC validation yet.
+
 ## Search defaults in RC2
 
 At the owner's request, new Glimmer Workshop installations and the missing-file fallback request SafeSearch **off**. Before RC2, both used moderate and quick lookups favored native search. The favorite now directs ordinary searches to `deep_research` and shopping to `shop_compare`. Omit `safe_search` to use the saved choice. Direct URLs and offline offers do not run a search. Both model downloads use Muse-Glimmer Uncensored. The installer keeps a loaded model, existing tool permissions, all 21 Workshop tools and the native search, fetch and code options. Native full-report research remains an independent workflow.

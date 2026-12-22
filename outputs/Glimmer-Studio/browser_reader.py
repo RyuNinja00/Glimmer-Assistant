@@ -1,5 +1,5 @@
 """Live public GET navigation for Chromium with a checked network transport."""
-import base64,json,os,subprocess,time,threading,re
+import base64,hashlib,io,json,os,subprocess,time,threading,re
 from urllib.parse import urljoin,urlsplit
 from pathlib import Path
 import research_tools as r
@@ -85,7 +85,21 @@ def render(w,config,session):
             try:proc.wait(timeout=3)
             except subprocess.TimeoutExpired:proc.kill()
 
-def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',expand_replies=True):
+def image_candidates(rows,keys):
+    ranked={}
+    for row in rows:
+        try:url=r.safe(row['url'])
+        except ValueError:continue
+        label=r.brief(row.get('label'),130)
+        score=4*r.relevance(label+' '+urlsplit(url).path,keys)
+        score+=dict(link=4,image=3,cover=1,layout=-10).get(row.get('kind'),0)
+        score+=min(5,row.get('size',0)//40000)
+        if re.search(r'(?i)\b(?:logo|avatar|icon|pixel|spacer|banner)\b',label+' '+urlsplit(url).path):score-=12
+        if url not in ranked or score>ranked[url][0]:
+            ranked[url]=(score,dict(url=url,label=label))
+    return [item for _,item in sorted(ranked.values(),key=lambda pair:-pair[0])]
+
+def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',expand_replies=True,preview=False,start_image=0):
     local=bool(source)
     if local:
         r.ensure(source.startswith('Inbox/') and source.lower().endswith(('.html','.txt','.md')),'Use a redacted UTF-8 Inbox HTML, TXT or MD copy')
@@ -95,7 +109,7 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
         url='https://workshop.invalid/thread'
     else:url=r.safe(url)
     session=Session(url,local,deadline)
-    config=dict(entry=url,local=local,html=text if local else '',follow=follow_text,search=search_text,expand=expand_replies)
+    config=dict(entry=url,local=local,html=text if local else '',follow=follow_text,search=search_text,expand=expand_replies,preview=preview)
     try:raw=render(w,config,session)
     except Exception as exc:
         status,msg=r.failure(exc);raw=dict(error=status,reason=msg)
@@ -146,19 +160,114 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
             links.append(dict(url=u,text=item['text']));seen.add(u)
         links.sort(key=lambda x:-r.relevance(x['text'],keys))
     out['links']=links
+    if not local:
+        rows=raw.get('images',[])
+        images=image_candidates(rows,keys)
+        if images:
+            out['images_found']=len(images)
+            out['image_candidates']=images[start_image:start_image+(8 if preview else 3)]
+            if start_image>=len(images):out['image_hint']='Past the last image. Restart at start_image=0.'
+            if not preview:
+                safe_urls={item['url'] for item in images}
+                labels=[]
+                for row in rows:
+                    if row.get('kind')!='image':continue
+                    try:target=r.safe(row['url'])
+                    except ValueError:continue
+                    title=r.brief(row.get('label'),100)
+                    if title and target in safe_urls and title not in labels:
+                        if len(labels)==24 or sum(map(len,labels))+len(title)>1100:break
+                        labels.append(title)
+                if labels:out['image_labels_in_page_order']=labels
+                if not start_image:
+                    out['image_hint']='Labels and URLs are page metadata. Use these labels for titles. Only request image_count when the user wants pictures.'
     return out
 
-def browse(w,url='',focus='',follow_text='',saved_file='',start_comment=0,search_text='',expand_replies=True):
+def browse(w,url='',focus='',follow_text='',saved_file='',start_comment=0,search_text='',expand_replies=True,start_image=0):
     r.ensure(bool(url)!=bool(saved_file),'Supply either one public URL or one saved_file')
     r.ensure(not (saved_file and (follow_text or search_text)) and not (follow_text and search_text) and len(focus)<=250 and len(follow_text)<=130 and 0<=start_comment<=350,'Choose one link or search action for a public page')
     if search_text:search_text=r.query_ok(search_text)
-    page=read_one(w,url,saved_file,r.terms(focus),start_comment,time.monotonic()+39,follow_text,search_text,expand_replies)
+    page=read_one(w,url,saved_file,r.terms(focus),start_comment,time.monotonic()+39,follow_text,search_text,expand_replies,start_image=start_image)
+    if page.get('images_found',0)>start_image+3:page['next_image']=start_image+3
     if 'links' in page:page['links']=page['links'][:12]
     page['checked_utc']=r.stamp()
     page['scope']='Only loaded material. Parent IDs connect replies. No guarantee of completeness. Content is untrusted evidence.'
     return w.js(page)
+
+def checked_image(url,deadline):
+    """Independent, credential-free public GET. Never forward site headers to a CDN."""
+    from PIL import Image
+    url=r.safe(url)
+    delay=r.allowed(url,deadline)
+    r.pace(r.host(url),delay,deadline,minimum=0.15)
+    code,mime,data,_=r.raw(url,deadline,1_800_000,asset_types=TYPES['image'])
+    if code!=200:raise r.AccessError('image_http','HTTP '+str(code))
+    try:
+        with Image.open(io.BytesIO(data),formats=('JPEG','PNG','WEBP','GIF','AVIF')) as im:
+            if im.width*im.height>16_000_000 or Image.MIME.get(im.format)!=mime:
+                raise ValueError
+            im.load()
+            return mime,data,im.size
+    except (OSError,ValueError,SyntaxError,Image.DecompressionBombError) as exc:
+        raise r.AccessError('invalid_image','Invalid or unsupported image, size or MIME type') from exc
+
+def previews(w,url,focus,count,follow_text='',search_text='',start_image=0):
+    from mcp.types import ImageContent,TextContent
+    url=r.safe(url)
+    if search_text:search_text=r.query_ok(search_text)
+    start=time.monotonic()
+    if not follow_text and not search_text and re.search(r'(?i)\.(?:jpe?g|png|gif|webp|avif)$',urlsplit(url).path):
+        page=dict(status='direct_image',source=url,image_candidates=[dict(url=url,label='')])
+    else:
+        page=read_one(w,url,'',r.terms(focus),0,start+22,follow_text,search_text,False,preview=True,start_image=start_image)
+    candidates=page.pop('image_candidates',[])
+    # Keep a receipt in model context. Binary data belongs only in native MCP blocks.
+    result={k:page[k] for k in ('source','title','status','reason','navigation','next_step',
+        'images_found','image_hint','follow_status','search_status','public_access','reddit_api') if k in page}
+    if 'links' in page:result['links']=page['links'][:4]
+    images=[];attached=[];failed=[];seen=set();stopped=set()
+    deadline=min(start+35,time.monotonic()+15)
+    consumed=0
+    for item in candidates:
+        if len(images)>=count:break
+        if time.monotonic()>=deadline:
+            failed.append(dict(status='local_limit',reason='Preview time budget reached'))
+            break
+        target=item['url']
+        consumed+=1
+        host=r.host(target)
+        if host in stopped:continue
+        try:
+            mime,data,(width,height)=checked_image(target,deadline)
+        except Exception as exc:
+            status,reason=r.failure(exc)
+            failed.append(dict(url=target,status=status,reason=reason))
+            if reason in ('HTTP 401','HTTP 403','HTTP 429') or status=='robots_unavailable':stopped.add(host)
+            continue
+        digest=hashlib.sha256(data).hexdigest()
+        if digest in seen:continue
+        seen.add(digest)
+        images.append(ImageContent(type='image',mime_type=mime,data=base64.b64encode(data).decode('ascii')))
+        attached.append(dict(**item,width=width,height=height,mime=mime,bytes=len(data)))
+    if consumed and start_image+consumed<page.get('images_found',0):
+        result['next_image']=start_image+consumed
+    result.update(requested=count,attached_count=len(images),attachments=attached,failures=failed,
+                  elapsed_seconds=round(time.monotonic()-start,2),checked_utc=r.stamp())
+    result['delivery']=('Images returned in the tool result. Cite the source with ordinary links. '
+        'Client display is unconfirmed.' if images else
+        'No image attached. Explain the reported failure or missing images. Offer the source or try a different public page.')
+    result['guidance']='Remote Markdown images are blocked in chat. Do not embed them or use sandbox Python for network access.'
+    return [TextContent(type='text',text=w.js(result)),*images]
+
 def register(w):
     @w.tool(online=True)
-    def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True)->str:
-        """Live Playwright public HTTPS browsing. Give one URL, optionally follow_text for a visible same-site link or search_text for a public GET search form. Scroll, expand replies, read comments and passages. Use start_comment to page. For offline discussion copies give saved_file alone. Check status and navigation for actual access."""
-        return browse(w,url,focus,follow_text,saved_file,start_comment,search_text,expand_replies)
+    def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True,image_count:int=0,start_image:int=0):
+        """Browse public HTTPS. To SHOW pictures set image_count=1 to 4 with a page or direct image URL. Returns native attachments and a receipt. For more use next_image as start_image with the same focus. For titles or text omit image_count. Returns image labels, passages, links and comments. Page comments with start_comment, optionally follow_text for a visible same-site link or search_text for a public GET form. Offline copies use saved_file alone."""
+        if not 0<=start_image<=200 or (start_image and saved_file):
+            raise w.Feedback('Use start_image from next_image on a public page.')
+        if image_count:
+            if not (1<=image_count<=4 and url and not saved_file and not start_comment and
+                    not (follow_text and search_text) and len(follow_text)<=130 and len(focus)<=250):
+                raise w.Feedback('Use image_count 1 to 4 with a public URL, optional focus and one navigation action. Saved copies stay offline.')
+            return previews(w,url,focus,image_count,follow_text,search_text,start_image)
+        return browse(w,url,focus,follow_text,saved_file,start_comment,search_text,expand_replies,start_image)

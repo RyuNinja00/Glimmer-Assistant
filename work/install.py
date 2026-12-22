@@ -194,10 +194,11 @@ def check_port(a):
 
 
 def current_project_tools(tools):
-    """A cached RC1 descriptor mentions any_of but cannot request the next map page."""
+    """Check cached map, receipt and browser descriptors before reusing a connector."""
     schemas = {t["name"]: (t.get("inputSchema") or {}).get("properties", {}) for t in tools}
     return ({"any_of", "cursor", "full"} <= schemas.get("project_map", {}).keys()
-            and "full" in schemas.get("revise_project", {}))
+              and "full" in schemas.get("revise_project", {})
+              and {"image_count", "start_image"} <= schemas.get("browser_read", {}).keys())
 
 
 def register(a, health):

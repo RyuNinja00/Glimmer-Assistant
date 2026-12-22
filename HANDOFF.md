@@ -1,5 +1,13 @@
 # Glimmer Workshop development handoff
 
+## Browser follow-up after RC2
+
+Development continues on `codex/harness-v2`. See [the capability record](docs/CAPABILITIES.md#browser-images-and-search-recovery) for the changes, test results and recovery. The signed RC2 build stays separate. The modified Workshop helper, favorite and connector were checked on an existing Windows installation. Keep private backups, local customizations and chat data out of the export.
+
+Start a fresh chat from the updated favorite. Ask for three book covers from https://books.toscrape.com/ and a source link, then ask for two more titles only, then their covers. Check the tool cards, actual titles, attachment counts and panel activity. Run `tests/browser_images.py` with the Unsloth Studio interpreter and Workshop Chromium dependencies for the controlled cases. A saved favorite can retain older instructions during a normal upgrade. Check its browser guidance separately from the registered schema.
+
+Remaining checks include the owner's repeat on the original sources, different clients and a clean Windows installation with a future build. Native panel hangs and tool-history errors need separate Unsloth Studio investigation if they recur.
+
 ## RC2 search and installer changes
 
 Continue on `codex/harness-v2`. See [search defaults and tests](docs/CAPABILITIES.md#search-defaults-in-rc2). The owner requested the least filtered available defaults. RC2 is Windows 2.0.0.2 and uses a separate build directory. The stable download stays at 1.6.3. Keep the original signed releases for rollback. Use the matching download to reverse an upgrade. The updater has no RC1-to-RC2 migration.
