@@ -36,8 +36,11 @@ def png(color):
 async def exercise(client):
     await client.initialize()
     tools={item.name:item for item in (await client.list_tools()).tools}
-    assert len(tools)==21 and tools["browser_read"].annotations.read_only_hint
+    assert len(tools)==23 and tools["browser_read"].annotations.read_only_hint
+    assert tools["inspect_image"].annotations.read_only_hint
+    assert tools["search_project"].annotations.read_only_hint
     assert tools["browser_read"].input_schema["properties"]["image_count"]["default"]==0
+    assert tools["browser_read"].input_schema["properties"]["vision_question"]["default"]==""
     files={"/birch.png":png("red"),"/maple.png":png("blue"),"/oak.png":png("green")}
     files["/copy.png"]=files["/birch.png"]
     history=[]
@@ -94,7 +97,64 @@ async def exercise(client):
         with patch.object(r,"get",return_value=(URL,"text/html",b"<p>No pictures in this public article.</p>")):
             result=await call(URL,image_count=1)
             assert result["attached_count"]==0 and "No image attached" in result["delivery"]
-        print("PASS native image blocks, ranking, deduplication, no cross-site preload, challenges, offline boundaries and recovery")
+
+        # Desktop retest reproductions: lazy placeholder pairing, valid small icon, explicit pixel,
+        # all-placeholder page, and 26-candidate page with transparent pixel and four SVGs.
+        blank=io.BytesIO()
+        Image.new("RGBA",(1,1),(0,0,0,0)).save(blank,"PNG")
+        blank_bytes=blank.getvalue()
+        icon=io.BytesIO()
+        Image.new("RGB",(16,16),"purple").save(icon,"PNG")
+        icon_bytes=icon.getvalue()
+        files.update({"/blank.png":blank_bytes,"/icon16.png":icon_bytes})
+        for idx in range(21):
+            c_buf=io.BytesIO()
+            Image.new("RGB",(80,60),(idx*10%255,(idx*37)%255,(idx*73)%255)).save(c_buf,"PNG")
+            files[f"/cat{idx}.png"]=c_buf.getvalue()
+
+        lazy_html=(
+            f'<main><img alt="LazyReal" width="100" height="80" data-src="{CDN}/birch.png" src="{CDN}/blank.png">'
+            f'<img alt="Ghost" width="100" height="80" src="{CDN}/blank.png">'
+            f'<img alt="TinyIcon" width="16" height="16" src="{CDN}/icon16.png">'
+            f'<img alt="MaplePhoto" width="100" height="80" src="{CDN}/maple.png"></main>'
+        )
+        history.clear()
+        with patch.object(r,"get",return_value=(URL,"text/html",lazy_html.encode())):
+            res=await call(URL,image_count=3)
+            assert res["attached_count"]==3 and res["placeholder_skipped_count"]==1 and res["shortfall"]==0
+            assert res["status"]=="images_attached" and res["text_status"]=="no_readable_content"
+            assert {row["label"] for row in res["attachments"]}=={"LazyReal","TinyIcon","MaplePhoto"}
+            assert res["visually_verified_count"]==0
+
+        # Explicit pixel request and direct blank image URL remain accessible (no blanket exclusion).
+        with patch.object(r,"get",return_value=(URL,"text/html",f'<main><img alt="Pixel" src="{CDN}/blank.png"></main>'.encode())):
+            px=await call(URL,image_count=1,focus="transparent pixel")
+            assert px["attached_count"]==1 and px["placeholder_skipped_count"]==0
+            all_blank=await call(URL,image_count=3,focus="photos")
+            assert all_blank["attached_count"]==0 and all_blank["placeholder_skipped_count"]==1 and all_blank["shortfall"]==3
+        direct_px=await call(CDN+"/blank.png",image_count=1)
+        assert direct_px["attached_count"]==1
+
+        # 26-candidate fixture (21 usable, 1 transparent placeholder, 4 SVGs)
+        gallery="".join(
+            [f'<img alt="Item {i}" width="100" height="80" src="{CDN}/cat{i}.png">' for i in range(21)]
+            + [f'<img alt="BlankSlot" width="100" height="80" src="{CDN}/blank.png">']
+            + [f'<img alt="Vector {i}" width="100" height="80" src="{CDN}/vec{i}.svg">' for i in range(4)]
+        )
+        with patch.object(r,"get",return_value=(URL,"text/html",f"<main>{gallery}</main>".encode())):
+            total_att=0;total_svg=0;total_ph=0;offset=0
+            for _ in range(10):
+                batch=await call(URL,image_count=4,start_image=offset)
+                assert batch["candidates_total"]==26 and batch["visually_verified_count"]==0
+                total_att+=batch["attached_count"]
+                total_svg+=batch["unsupported_format_count"]
+                total_ph+=batch["placeholder_skipped_count"]
+                if batch["exhausted"]:
+                    assert "next_image" not in batch
+                    break
+                offset=batch["next_image"]
+            assert (total_att,total_ph,total_svg)==(21,1,4)
+        print("PASS native image blocks, ranking, lazy placeholders, small icon, explicit pixel, 26-candidate paging, deduplication, challenges, offline boundaries and recovery")
 
 async def main():
     server=w.server._lowlevel_server

@@ -21,7 +21,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
  const input=await ready;
  const browser=await chromium.launch({headless:true,chromiumSandbox:true,timeout:10000,
    args:['--disable-background-networking','--disable-extensions','--disable-sync','--disable-default-apps','--host-resolver-rules=MAP * ~NOTFOUND','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
- let failure=null,blocked=0,dialog='',alerts=0,assets=0,expected=new URL(input.entry).href;
+ let failure=null,blocked=0,dialog='',alerts=0,assets=0,expected=new URL(input.entry).href,phase='launch';
  const info={script_errors:[]};
  try{
   const ctx=await browser.newContext({offline:input.local,serviceWorkers:'block',javaScriptEnabled:!input.local,acceptDownloads:false,permissions:[],viewport:{width:1260,height:850}});
@@ -31,6 +31,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
   const csp="default-src 'none'; base-uri 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-src 'none'; connect-src 'self'; worker-src 'none'; object-src 'none'; script-src "+(input.local?"'none'":"'self' 'unsafe-inline'");
   await ctx.routeWebSocket('**/*',ws=>ws.close());
   let redirect=null;
+  const stripHash=raw=>{const u=new URL(raw);u.hash='';return u.href};
   await ctx.route('**/*',async route=>{
    const req=route.request(),url=req.url(),nav=req.isNavigationRequest();
    const abort=()=>{blocked++;return route.abort().catch(()=>{})};
@@ -40,7 +41,8 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     // the page challenge check. Avoid downloading a whole gallery beforehand.
     if(input.preview&&req.resourceType()==='image')return abort();
     if(nav){
-     if(!expected||!(typeof expected==='string'?url===expected:expected(url)))return abort();
+     const cleanUrl=stripHash(url);
+     if(!expected||!(typeof expected==='string'?cleanUrl===stripHash(expected):expected(url)))return abort();
      expected=null;
     }else if(input.local||new URL(url).origin!==new URL(page.url()).origin||!['stylesheet','script','image','font','xhr','fetch'].includes(req.resourceType()))return abort();
     let f;
@@ -48,8 +50,8 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     else if(nav&&redirect){f=redirect;redirect=null}
     else f=await request(req);
     if(f.error){if(nav)failure=f;return abort()}
-    if(nav&&new URL(f.url).href!==url){
-     expected=new URL(f.url).href;redirect=f;
+    if(nav&&stripHash(f.url)!==stripHash(url)){
+     expected=stripHash(f.url);redirect=f;
      return route.fulfill({status:302,headers:{location:expected}});
     }
     if(!nav)assets++;
@@ -59,11 +61,20 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
   page.on('dialog',async d=>{alerts++;if(/verify.+age|date of birth|age verification|are you (over )?(18|21)|captcha|verify.+human/i.test(d.message()))dialog=d.message().slice(0,380);await d.dismiss().catch(()=>{})});
   page.on('popup',p=>p.close().catch(()=>{}));
   page.on('download',d=>d.cancel().catch(()=>{}));
-  const guard=()=>page.evaluate(()=>({
+  const rawGuard=()=>page.evaluate(()=>({
    title:document.title.slice(0,240),
    lead:(document.body?.innerText||'').slice(0,700),
    dialogs:Array.from(document.querySelectorAll('dialog[open],[role=dialog],[aria-modal=true],[id*="age-gate"],[class*="age-gate"]')).filter(e=>e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true]')&&getComputedStyle(e).visibility!=='hidden').slice(0,4).map(e=>e.innerText.slice(0,450)).join(' ')
   }));
+  async function guard(){
+   try{return await rawGuard()}
+   catch(e){
+    if(!/execution context was destroyed|navigat/i.test(String(e?.message||'')))throw e;
+    await page.waitForLoadState('domcontentloaded',{timeout:1500}).catch(()=>{});
+    await page.waitForTimeout(200);
+    return await rawGuard();
+   }
+  }
   async function gate(){
    const s=await guard();
    if(input.local)return '';
@@ -73,15 +84,18 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    if(dialog||challenge.test(s.dialogs)||challenge.test(s.lead)||challenge.test(s.title))return 'manual_review';
    return '';
   }
+  phase='goto';
   await page.goto(input.entry,{waitUntil:'domcontentloaded',timeout:26000});
   await page.waitForTimeout(400);
+  phase='initial_check';
   const first=await guard();
   let flag=await gate();
-  if(flag)return {error:flag,reason:'Visible browser challenge'};
+  if(flag)return {error:flag,phase,reason:'Visible browser challenge'};
   if(input.follow||input.search){
    const before=page.url();
    const sameSite=u=>u.protocol==='https:'&&u.hostname.replace(/^www\./,'')===new URL(before).hostname.replace(/^www\./,'')&&!u.port&&!u.username&&!u.password;
    if(input.follow){
+    phase='follow_link';
     const matches=await page.locator('a[href]').evaluateAll((els,label)=>{
      label=label.toLowerCase().trim();
      const rows=els.map((a,i)=>({i,text:(a.innerText||a.title||a.getAttribute('aria-label')||'').trim().replace(/\s+/g,' '),url:a.href,ok:!!a.getClientRects().length&&!a.closest('form,[hidden]')&&!a.hasAttribute('download')&&!/nofollow|sponsored/i.test(a.rel)})).filter(a=>a.ok&&a.text.toLowerCase().includes(label));
@@ -103,6 +117,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
      else info.follow_status='No observed navigation';
     }else info.follow_status='Choose one visible same-site link';
    }else{
+    phase='search_form';
     const forms=page.locator('form:visible').filter({has:page.locator('input[type=search]:visible, input[name=q]:visible, input[name=query]:visible, input[name=search]:visible')});
     if(await forms.count()===1){
      const form=forms.first();
@@ -124,10 +139,11 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    }
    if(failure)return failure;
    await page.waitForTimeout(420);
-   flag=await gate();if(flag)return {error:flag,reason:'Visible browser challenge'};
+   flag=await gate();if(flag)return {error:flag,phase,reason:'Visible browser challenge'};
   }
   let expanded=0;
   if(input.expand){
+   phase='expand_replies';
    expanded=await page.evaluate(()=>{
     const list=Array.from(document.querySelectorAll('details:not([open])')).filter(e=>/repl(y|ies)|comments|read more|show more|full text/i.test(e.querySelector('summary')?.textContent||'')).slice(0,18);
     for(const e of list)e.open=true;
@@ -144,11 +160,13 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     }
    }
   }
+  phase='scroll';
   for(let i=0;i<3;i++){await page.mouse.wheel(0,780);await page.waitForTimeout(130)}
   await page.waitForLoadState('networkidle',{timeout:input.preview?650:2400}).catch(()=>{});
   const last=await guard();
-  flag=await gate();if(flag)return {error:flag,reason:'Visible browser challenge'};
+  flag=await gate();if(flag)return {error:flag,phase,reason:'Visible browser challenge'};
 
+  phase='extract';
   const result=await page.evaluate(local=>{
    const clean=(v,n=450)=>String(v||'').replace(/\s+/g,' ').trim().slice(0,n);
    const visible=e=>e&&e.getClientRects().length&&!e.closest('[hidden],[aria-hidden=true],template,script,style,noscript')&&getComputedStyle(e).visibility!=='hidden';
@@ -172,17 +190,42 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     comments.push({id,parent:clean(parent,75),text,path:clean(path,1300)});
    }
    const root=document.querySelector('main,[role=main]')||document.body||document.documentElement;
-   if(!root)return {lines:[],links:[],comments};
+   if(!root)return {lines:[],links:[],comments,images:[]};
    const lines=Array.from(root.querySelectorAll('h1,h2,h3,p,dt,li,pre,tr,blockquote,[itemprop=description],.quote,.text,[role=paragraph]')).slice(0,2500).filter(e=>visible(e)&&!e.closest(sel+',nav,header,footer,aside,form,dialog')).map(e=>clean(e.innerText,620)).filter(t=>t.length>5).slice(0,650);
    const links=Array.from(document.querySelectorAll('a[href]')).filter(a=>visible(a)&&!a.hasAttribute('download')&&!a.closest('form')&&!/nofollow|sponsored/i.test(a.rel)).slice(0,420).map(a=>({text:clean(a.innerText||a.title||a.getAttribute('aria-label'),130),url:clean(a.href,1300)})).filter(a=>a.text);
    if(!lines.length&&!comments.length)lines.push(...root.innerText.split(/\n+/).map(t=>clean(t,620)).filter(t=>t.length>18).slice(0,100));
    const images=[];
-   const add=(value,label,kind,size)=>{
-    if(!value||value.length>1300||images.length>=200)return;
+   const resolveHttps=value=>{
+    const s=String(value||'').trim();
+    if(!s||s.length>1300||s.startsWith('data:'))return '';
     try{
-     const u=new URL(value,document.baseURI);
-     if(u.protocol==='https:'&&u.href.length<=1300)images.push({url:u.href,label:clean(label,130),kind,size});
-    }catch{}
+     const u=new URL(s,document.baseURI);
+     return u.protocol==='https:'&&u.href.length<=1300?u.href:'';
+    }catch{return ''}
+   };
+   const pickSrcset=attr=>{
+    if(!attr)return '';
+    let best='',bestScore=-1;
+    for(const part of String(attr).split(',')){
+     const tokens=part.trim().split(/\s+/);
+     const candidate=resolveHttps(tokens[0]);
+     if(!candidate)continue;
+     const desc=tokens[1]||'';
+     const m=/^(\d+(?:\.\d+)?)(w|x)$/i.exec(desc);
+     const score=m?(m[2].toLowerCase()==='w'?parseFloat(m[1]):parseFloat(m[1])*1000):0;
+     if(score>=bestScore){bestScore=score;best=candidate}
+    }
+    return best;
+   };
+   const addGroup=(rawUrls,label,kind,size)=>{
+    if(images.length>=200)return;
+    const urls=[];
+    for(const val of rawUrls){
+     const resolved=resolveHttps(val);
+     if(resolved&&!urls.includes(resolved))urls.push(resolved);
+    }
+    if(!urls.length)return;
+    images.push({url:urls[0],fallbacks:urls.slice(1,4),label:clean(label,130),kind,size,order:images.length});
    };
    if(!local){
     for(const e of document.querySelectorAll('img,a[href]')){
@@ -190,23 +233,47 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
      if(!visible(e)||e.closest('form,dialog,[role=dialog]'))continue;
      if(e.tagName==='A'){
       if(/\.(jpe?g|png|webp|gif|avif)$/i.test(e.pathname)&&!e.hasAttribute('download')&&!/nofollow|sponsored/i.test(e.rel))
-       add(e.href,e.innerText||e.title||e.querySelector('img')?.alt,'link',0);
+       addGroup([e.href],e.innerText||e.title||e.querySelector('img')?.alt,'link',0);
       continue;
      }
-     const label=e.alt||e.title||e.closest('figure')?.querySelector('figcaption')?.innerText;
+     const label=e.alt||e.title||e.getAttribute('aria-label')||e.closest('figure')?.querySelector('figcaption')?.innerText;
      const box=e.getBoundingClientRect();
      const size=Math.round(Math.max(e.naturalWidth*e.naturalHeight,box.width*box.height));
      const kind=e.closest('nav,header,footer,aside')?'layout':'image';
-     for(const src of [e.dataset.src,e.dataset.lazySrc,e.dataset.original,e.currentSrc||e.getAttribute('src')])
-      add(src,label,kind,size);
+     const picSource=e.parentElement?.tagName==='PICTURE'?e.parentElement.querySelector('source[srcset]')?.getAttribute('srcset'):'';
+     // Associate all lazy and standard sources with this single element, preferring real lazy/high-res URLs over placeholder src.
+     addGroup([
+      e.dataset.original,
+      e.dataset.src,
+      e.dataset.lazySrc,
+      e.dataset.lazy,
+      e.dataset.url,
+      pickSrcset(e.dataset.srcset),
+      pickSrcset(e.getAttribute('srcset')),
+      pickSrcset(picSource),
+      e.currentSrc,
+      e.getAttribute('src'),
+     ],label,kind,size);
     }
     const cover=document.querySelector('meta[property="og:image"],meta[name="twitter:image"]');
-    if(cover)add(cover.content,document.title,'cover',0);
+    if(cover)addGroup([cover.content],document.title,'cover',0);
    }
    return {lines,links,comments,images};
   },input.local);
 
   return {...result,...info,first,last,dialog,expanded,blocked,assets,alerts_dismissed:alerts};
- }catch(e){return failure||{error:'browser_error',reason:e.name==='TimeoutError'?'Chromium timed out':'Chromium action failed'}}
+ }catch(e){
+  if(failure)return failure;
+  const name=String(e?.name||'Error').slice(0,40);
+  const msg=String(e?.message||'');
+  const isTimeout=name==='TimeoutError';
+  const isNav=/execution context was destroyed|navigat/i.test(msg);
+  return {
+   error:isTimeout?'browser_timeout':'browser_error',
+   phase,
+   error_name:name,
+   reason:isTimeout?`Chromium timed out during ${phase}`:(isNav?`Page navigated unexpectedly during ${phase}`:`Chromium action failed during ${phase}`),
+  };
+ }
  finally{await browser.close()}
-})().then(done).catch(()=>done({error:'browser_error',reason:'Could not start Chromium'}));
+})().then(done).catch(()=>done({error:'browser_error',phase:'launch',reason:'Could not start Chromium'}));

@@ -4,16 +4,58 @@ from urllib.parse import urljoin,urlsplit
 from pathlib import Path
 import research_tools as r
 
+from collections import OrderedDict
+
 TYPES={'script':('application/javascript','text/javascript','application/x-javascript','application/ecmascript'),
        'stylesheet':('text/css',),'image':('image/png','image/jpeg','image/webp','image/gif','image/svg+xml','image/avif'),
        'font':('font/woff','font/woff2','application/font-woff')}
 TYPES['xhr']=TYPES['fetch']=('application/json','text/json','application/ld+json','text/plain','text/html','application/xml','text/xml')
 
-def handoff(url,status,message=''):
+TRAVERSAL_LOCK=threading.Lock()
+TRAVERSAL_STATE=OrderedDict()
+TRAVERSAL_TTL=900
+TRAVERSAL_MAX=48
+ERROR_STATUSES={'robots_denied','robots_unavailable','http_denied','http_error','redirect_blocked',
+                'redirect_missing_location','redirect_loop','age_check','manual_review','browser_error',
+                'browser_timeout','network_error','local_limit','reader_error'}
+
+def reset_traversal_state():
+    with TRAVERSAL_LOCK:
+        TRAVERSAL_STATE.clear()
+
+def _prune_traversals(now):
+    stale=[k for k,v in TRAVERSAL_STATE.items() if now-v['updated']>TRAVERSAL_TTL]
+    for k in stale:TRAVERSAL_STATE.pop(k,None)
+    while len(TRAVERSAL_STATE)>TRAVERSAL_MAX:
+        TRAVERSAL_STATE.popitem(last=False)
+
+def _wants_placeholder(focus):
+    return bool(re.search(r'(?i)\b(?:transparent|blank|pixel|1x1|spacer|placeholder|alpha)\b',focus or ''))
+
+def _is_fully_transparent(data):
+    from PIL import Image
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if 'A' not in im.mode and im.mode not in ('P','LA','PA'):
+                return False
+            if im.mode=='P' and 'transparency' not in im.info:
+                return False
+            rgba=im.convert('RGBA')
+            return rgba.getchannel('A').histogram()[0]==rgba.width*rgba.height
+    except (OSError,ValueError,SyntaxError):
+        return False
+
+def handoff(url,status,message='',phase='',error_name=''):
     msg='Report the specific access result and give the original link. No comments were read.'
     if status=='age_check':msg+=' Answer age checks personally on the site. Never share age, ID, cookies or login details.'
-    if status in ('robots_denied','http_denied','manual_review'):msg+=' Use authorized access or a redacted saved copy. Index snippets are leads.'
-    return dict(status=status,source=url,url=url,comments_read=0,reason=message or status,next_step=msg)
+    if status in ('robots_denied','robots_unavailable','http_denied','manual_review'):
+        msg+=' Use authorized access or a redacted saved copy. Index snippets are leads.'
+    if status=='robots_unavailable':
+        msg+=' Note that the site robots.txt policy check failed, which differs from a page or image denial.'
+    out=dict(status=status,source=url,url=url,comments_read=0,reason=message or status,next_step=msg)
+    if phase:out['phase']=phase
+    if error_name:out['error_name']=error_name
+    return out
 
 class Session:
     def __init__(self,entry,local,deadline):
@@ -63,7 +105,7 @@ class Session:
 def render(w,config,session):
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
     env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'AppData/Local/ms-playwright')
-    with subprocess.Popen([str(w.NODE),str(Path(__file__).with_name('browser-read.cjs'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=w.ROOT,env=env,creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+    with subprocess.Popen([str(w.NODE),str(Path(__file__).with_name('browser-read.cjs'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=w.ROOT,env=env,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as proc:
         def send(obj):
             proc.stdin.write(json.dumps(obj,ensure_ascii=True).encode()+b'\n')
             proc.stdin.flush()
@@ -87,19 +129,41 @@ def render(w,config,session):
 
 def image_candidates(rows,keys):
     ranked={}
-    for row in rows:
-        try:url=r.safe(row['url'])
-        except ValueError:continue
+    for idx,row in enumerate(rows):
+        raw_urls=[row.get('url','')]+list(row.get('fallbacks') or [])
+        safe_urls=[]
+        for candidate in raw_urls:
+            if not candidate:continue
+            try:u=r.safe(candidate)
+            except ValueError:continue
+            if u not in safe_urls:safe_urls.append(u)
+        if not safe_urls:continue
+        url=safe_urls[0]
+        fallbacks=safe_urls[1:4]
         label=r.brief(row.get('label'),130)
-        score=4*r.relevance(label+' '+urlsplit(url).path,keys)
+        rel_score=r.relevance(label+' '+urlsplit(url).path,keys)
+        score=4*rel_score
         score+=dict(link=4,image=3,cover=1,layout=-10).get(row.get('kind'),0)
         score+=min(5,row.get('size',0)//40000)
         if re.search(r'(?i)\b(?:logo|avatar|icon|pixel|spacer|banner)\b',label+' '+urlsplit(url).path):score-=12
+        if re.search(r'(?i)\.svg$',urlsplit(url).path):score-=15
+        order=row.get('order',idx)
+        entry=dict(url=url,label=label,relevance=rel_score,_fallbacks=fallbacks,_order=order)
         if url not in ranked or score>ranked[url][0]:
-            ranked[url]=(score,dict(url=url,label=label))
-    return [item for _,item in sorted(ranked.values(),key=lambda pair:-pair[0])]
+            if url in ranked:
+                merged=list(dict.fromkeys(fallbacks+ranked[url][1].get('_fallbacks',[])))[:3]
+                entry['_fallbacks']=merged
+            ranked[url]=(score,entry)
+    ordered=sorted(ranked.values(),key=lambda pair:(-pair[0],pair[1]['_order']))
+    return [item for _,item in ordered]
 
-def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',expand_replies=True,preview=False,start_image=0):
+def _public_candidate(item):
+    out=dict(url=item['url'],label=item['label'])
+    if item.get('relevance'):out['relevance']=item['relevance']
+    if item.get('_fallbacks'):out['has_fallback']=True
+    return out
+
+def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',expand_replies=True,preview=False,start_image=0,preview_window=12):
     local=bool(source)
     if local:
         r.ensure(source.startswith('Inbox/') and source.lower().endswith(('.html','.txt','.md')),'Use a redacted UTF-8 Inbox HTML, TXT or MD copy')
@@ -117,7 +181,7 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
     diagnostics=dict(network='offline' if local else 'checked public HTTPS',navigation=session.events,
         resources_read=len(session.cache),resource_errors=session.asset_errors)
     if raw.get('error'):
-        public={**handoff(source or url,raw['error'],raw.get('reason')),**diagnostics}
+        public={**handoff(source or url,raw['error'],raw.get('reason'),raw.get('phase',''),raw.get('error_name','')),**diagnostics}
         if raw['error']=='robots_denied' and not local and not follow_text and not search_text and not session.docs:
             import reddit_api
             api=reddit_api.fallback(url,offset,deadline)
@@ -165,22 +229,38 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
         images=image_candidates(rows,keys)
         if images:
             out['images_found']=len(images)
-            out['image_candidates']=images[start_image:start_image+(8 if preview else 3)]
+            out['_order_hash']=hashlib.sha256('\n'.join(item['url'] for item in images).encode('utf8')).hexdigest()[:16]
+            if preview:
+                out['image_candidates']=images[start_image:start_image+preview_window]
+            else:
+                out['image_candidates']=[_public_candidate(item) for item in images[start_image:start_image+3]]
             if start_image>=len(images):out['image_hint']='Past the last image. Restart at start_image=0.'
             if not preview:
                 safe_urls={item['url'] for item in images}
-                labels=[]
+                all_labels=[]
                 for row in rows:
                     if row.get('kind')!='image':continue
-                    try:target=r.safe(row['url'])
-                    except ValueError:continue
+                    raw_urls=[row.get('url','')]+list(row.get('fallbacks') or [])
+                    target=''
+                    for cand in raw_urls:
+                        if not cand:continue
+                        try:
+                            target=r.safe(cand);break
+                        except ValueError:continue
                     title=r.brief(row.get('label'),100)
-                    if title and target in safe_urls and title not in labels:
+                    if title and target in safe_urls and title not in all_labels:
+                        all_labels.append(title)
+                if all_labels:
+                    out['image_labels_total']=len(all_labels)
+                    labels=[]
+                    for title in all_labels[start_image:]:
                         if len(labels)==24 or sum(map(len,labels))+len(title)>1100:break
                         labels.append(title)
-                if labels:out['image_labels_in_page_order']=labels
+                    if labels:out['image_labels_in_page_order']=labels
+                    if start_image+len(labels)<len(all_labels):
+                        out['next_label_offset']=start_image+len(labels)
                 if not start_image:
-                    out['image_hint']='Labels and URLs are page metadata. Use these labels for titles. Only request image_count when the user wants pictures.'
+                    out['image_hint']='Labels and URLs are page metadata (not visually verified). Use labels for titles or ranking. Only request image_count when the user wants pictures.'
     return out
 
 def browse(w,url='',focus='',follow_text='',saved_file='',start_comment=0,search_text='',expand_replies=True,start_image=0):
@@ -188,6 +268,7 @@ def browse(w,url='',focus='',follow_text='',saved_file='',start_comment=0,search
     r.ensure(not (saved_file and (follow_text or search_text)) and not (follow_text and search_text) and len(focus)<=250 and len(follow_text)<=130 and 0<=start_comment<=350,'Choose one link or search action for a public page')
     if search_text:search_text=r.query_ok(search_text)
     page=read_one(w,url,saved_file,r.terms(focus),start_comment,time.monotonic()+39,follow_text,search_text,expand_replies,start_image=start_image)
+    page.pop('_order_hash',None)
     if page.get('images_found',0)>start_image+3:page['next_image']=start_image+3
     if 'links' in page:page['links']=page['links'][:12]
     page['checked_utc']=r.stamp()
@@ -198,10 +279,14 @@ def checked_image(url,deadline):
     """Independent, credential-free public GET. Never forward site headers to a CDN."""
     from PIL import Image
     url=r.safe(url)
+    if urlsplit(url).path.lower().endswith('.svg'):
+        raise r.AccessError('unsupported_format','Unsupported image format: SVG (image/svg+xml)')
     delay=r.allowed(url,deadline)
     r.pace(r.host(url),delay,deadline,minimum=0.15)
     code,mime,data,_=r.raw(url,deadline,1_800_000,asset_types=TYPES['image'])
     if code!=200:raise r.AccessError('image_http','HTTP '+str(code))
+    if mime=='image/svg+xml':
+        raise r.AccessError('unsupported_format','Unsupported image format: image/svg+xml (SVG)')
     try:
         with Image.open(io.BytesIO(data),formats=('JPEG','PNG','WEBP','GIF','AVIF')) as im:
             if im.width*im.height>16_000_000 or Image.MIME.get(im.format)!=mime:
@@ -211,63 +296,200 @@ def checked_image(url,deadline):
     except (OSError,ValueError,SyntaxError,Image.DecompressionBombError) as exc:
         raise r.AccessError('invalid_image','Invalid or unsupported image, size or MIME type') from exc
 
-def previews(w,url,focus,count,follow_text='',search_text='',start_image=0):
+def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,vision_question='',vision_detail='fast',allow_duplicates=False):
     from mcp.types import ImageContent,TextContent
+    import vision_worker
     url=r.safe(url)
     if search_text:search_text=r.query_ok(search_text)
+    vision_question=' '.join(vision_question.split())
+    prewarmed=False
+    if vision_question:
+        # Overlap local vision worker cold start with Chromium rendering and network fetches.
+        prewarmed=vision_worker.prewarm_async()
     start=time.monotonic()
-    if not follow_text and not search_text and re.search(r'(?i)\.(?:jpe?g|png|gif|webp|avif)$',urlsplit(url).path):
-        page=dict(status='direct_image',source=url,image_candidates=[dict(url=url,label='')])
+    is_direct=bool(not follow_text and not search_text and re.search(r'(?i)\.(?:jpe?g|png|gif|webp|avif|svg)$',urlsplit(url).path))
+    window=max(12,count*4)
+    if is_direct:
+        page=dict(status='direct_image',source=url,images_found=1,
+                  image_candidates=[dict(url=url,label='',_fallbacks=[])])
     else:
-        page=read_one(w,url,'',r.terms(focus),0,start+22,follow_text,search_text,False,preview=True,start_image=start_image)
+        page=read_one(w,url,'',r.terms(focus),0,start+22,follow_text,search_text,False,
+                      preview=True,start_image=start_image,preview_window=window)
     candidates=page.pop('image_candidates',[])
+    order_hash=page.pop('_order_hash','')
+    page_status=page.get('status','')
+    total_candidates=page.get('images_found',len(candidates))
+
+    # Scoped cross-call duplicate tracking & page-order change detection for paged traversals.
+    norm_focus=' '.join(sorted(r.terms(focus)))
+    state_key=(page.get('source',url),norm_focus)
+    prior_digests=set()
+    page_order_changed=False
+    with TRAVERSAL_LOCK:
+        _prune_traversals(start)
+        existing=TRAVERSAL_STATE.get(state_key)
+        if start_image==0:
+            if not allow_duplicates and not is_direct:
+                TRAVERSAL_STATE[state_key]=dict(seen=set(),order_hash=order_hash,updated=start)
+                TRAVERSAL_STATE.move_to_end(state_key)
+        else:
+            if existing:
+                if order_hash and existing.get('order_hash') and existing['order_hash']!=order_hash:
+                    page_order_changed=True
+                if not allow_duplicates:
+                    prior_digests=set(existing['seen'])
+                existing['updated']=start
+                if order_hash:existing['order_hash']=order_hash
+                TRAVERSAL_STATE.move_to_end(state_key)
+            else:
+                TRAVERSAL_STATE[state_key]=dict(seen=set(),order_hash=order_hash,updated=start)
+
     # Keep a receipt in model context. Binary data belongs only in native MCP blocks.
-    result={k:page[k] for k in ('source','title','status','reason','navigation','next_step',
+    result={k:page[k] for k in ('source','title','reason','phase','error_name','navigation','next_step',
         'images_found','image_hint','follow_status','search_status','public_access','reddit_api') if k in page}
     if 'links' in page:result['links']=page['links'][:4]
-    images=[];attached=[];failed=[];seen=set();stopped=set()
+    images=[];attached=[];failed=[];omissions=[];seen=set();stopped=set()
+    visually_verified=0
+    attempted=0
+    duplicate_count=0
+    placeholder_skipped=0
+    unsupported_count=0
+    bytes_downloaded=0
+    network_requests=0
+    allow_placeholder=is_direct or _wants_placeholder(focus)
     deadline=min(start+35,time.monotonic()+15)
     consumed=0
+    max_attempts=max(12,count*4)
+
     for item in candidates:
         if len(images)>=count:break
+        if attempted>=max_attempts:break
         if time.monotonic()>=deadline:
             failed.append(dict(status='local_limit',reason='Preview time budget reached'))
             break
-        target=item['url']
         consumed+=1
-        host=r.host(target)
-        if host in stopped:continue
-        try:
-            mime,data,(width,height)=checked_image(target,deadline)
-        except Exception as exc:
-            status,reason=r.failure(exc)
-            failed.append(dict(url=target,status=status,reason=reason))
-            if reason in ('HTTP 401','HTTP 403','HTTP 429') or status=='robots_unavailable':stopped.add(host)
+        urls_to_try=[item['url']]+list(item.get('_fallbacks') or [])
+        label=item.get('label','')
+        attached_this=False
+        for idx_url,target in enumerate(urls_to_try):
+            if attempted>=max_attempts:break
+            if time.monotonic()>=deadline:
+                failed.append(dict(status='local_limit',reason='Preview time budget reached'))
+                break
+            host=r.host(target)
+            if host in stopped:
+                omissions.append(dict(url=target,label=label,reason='host_stopped'))
+                continue
+            attempted+=1
+            if not urlsplit(target).path.lower().endswith('.svg'):
+                network_requests+=1
+            try:
+                mime,data,(width,height)=checked_image(target,deadline)
+            except Exception as exc:
+                status,reason=r.failure(exc)
+                if status=='unsupported_format':
+                    unsupported_count+=1
+                    omissions.append(dict(url=target,label=label,reason=reason))
+                else:
+                    failed.append(dict(url=target,status=status,reason=reason))
+                    if reason in ('HTTP 401','HTTP 403','HTTP 429') or status=='robots_unavailable':
+                        stopped.add(host)
+                continue
+            bytes_downloaded+=len(data)
+            if not allow_placeholder and _is_fully_transparent(data):
+                placeholder_skipped+=1
+                omissions.append(dict(url=target,label=label,reason='transparent_placeholder',width=width,height=height,bytes=len(data)))
+                # Try any remaining fallback source associated with this same <img> element.
+                continue
+            digest=hashlib.sha256(data).hexdigest()
+            if not allow_duplicates and (digest in seen or digest in prior_digests):
+                duplicate_count+=1
+                why='duplicate_in_batch' if digest in seen else 'duplicate_across_calls'
+                omissions.append(dict(url=target,label=label,reason=why))
+                attached_this=True
+                break
+            seen.add(digest)
+            images.append(ImageContent(type='image',mime_type=mime,data=base64.b64encode(data).decode('ascii')))
+            entry=dict(url=target,label=label,width=width,height=height,mime=mime,bytes=len(data))
+            if idx_url>0:entry['used_fallback']=True
+            if vision_question:
+                vr=vision_worker.inspect_bytes(data,question=vision_question,mode='verify',detail=vision_detail)
+                compact_vr={k:vr[k] for k in ('status','visually_verified','verified_by','observation','reason',
+                            'cached','cold_start','load_ms','inference_ms') if k in vr}
+                entry['vision']=compact_vr
+                if vr.get('status')=='inspected' and vr.get('visually_verified'):
+                    visually_verified+=1
+            attached.append(entry)
+            attached_this=True
+            break
+        if attached_this:
             continue
-        digest=hashlib.sha256(data).hexdigest()
-        if digest in seen:continue
-        seen.add(digest)
-        images.append(ImageContent(type='image',mime_type=mime,data=base64.b64encode(data).decode('ascii')))
-        attached.append(dict(**item,width=width,height=height,mime=mime,bytes=len(data)))
-    if consumed and start_image+consumed<page.get('images_found',0):
+
+    if seen and not is_direct:
+        with TRAVERSAL_LOCK:
+            rec=TRAVERSAL_STATE.get(state_key)
+            if rec is not None:
+                rec['seen'].update(seen)
+                rec['updated']=time.monotonic()
+
+    exhausted=(start_image+consumed)>=total_candidates
+    if consumed and not exhausted:
         result['next_image']=start_image+consumed
-    result.update(requested=count,attached_count=len(images),attachments=attached,failures=failed,
-                  elapsed_seconds=round(time.monotonic()-start,2),checked_utc=r.stamp())
+    if page_status in ERROR_STATUSES:
+        image_status=page_status
+    else:
+        image_status='images_attached' if images else 'no_images_attached'
+    result.update(
+        status=image_status,
+        text_status=page_status,
+        candidates_total=total_candidates,
+        batch_start=start_image,
+        batch_end=start_image+consumed,
+        candidates_examined=consumed,
+        exhausted=exhausted,
+        requested=count,
+        attempted_count=attempted,
+        attached_count=len(images),
+        visually_verified_count=visually_verified,
+        duplicate_count=duplicate_count,
+        placeholder_skipped_count=placeholder_skipped,
+        unsupported_format_count=unsupported_count,
+        failed_count=len(failed),
+        shortfall=max(0,count-len(images)),
+        bytes_downloaded=bytes_downloaded,
+        network_requests=network_requests,
+        attachments=attached,
+        failures=failed[:12],
+        omissions=omissions[:16],
+        elapsed_seconds=round(time.monotonic()-start,2),
+        checked_utc=r.stamp(),
+    )
+    if page_order_changed:
+        result['page_order_changed']=True
+    if vision_question:
+        result['vision_prewarmed']=prewarmed
+        result['vision_detail']=vision_detail
     result['delivery']=('Images returned in the tool result. Cite the source with ordinary links. '
         'Client display is unconfirmed.' if images else
-        'No image attached. Explain the reported failure or missing images. Offer the source or try a different public page.')
-    result['guidance']='Remote Markdown images are blocked in chat. Do not embed them or use sandbox Python for network access.'
+        'No image attached. Explain the reported failure, skipped placeholders, unsupported formats or missing images. Offer the source or try a different public page.')
+    result['guidance']='Remote Markdown images are blocked in chat. Report attached_count, visually_verified_count, skipped placeholders and failures separately. Never count text labels as visual matches.'
     return [TextContent(type='text',text=w.js(result)),*images]
 
 def register(w):
     @w.tool(online=True)
-    def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True,image_count:int=0,start_image:int=0):
-        """Browse public HTTPS. To SHOW pictures set image_count=1 to 4 with a page or direct image URL. Returns native attachments and a receipt. For more use next_image as start_image with the same focus. For titles or text omit image_count. Returns image labels, passages, links and comments. Page comments with start_comment, optionally follow_text for a visible same-site link or search_text for a public GET form. Offline copies use saved_file alone."""
+    def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True,image_count:int=0,start_image:int=0,vision_question:str='',vision_detail:str='fast',allow_duplicates:bool=False):
+        """Browse public HTTPS. To SHOW pictures set image_count=1 to 4 with a page or direct image URL. Returns native attachments and a receipt with separated candidate, attempted, attached, duplicate, placeholder, unsupported and visually verified counts. Optionally pass vision_question (and vision_detail: fast/balanced/high) with image_count to visually verify fetched images via the on-demand local vision worker in the same call. For more use next_image as start_image with the same focus (pass allow_duplicates=true for an intentional repeat). For titles or text omit image_count. Returns image labels, passages, links and comments. Page comments with start_comment, optionally follow_text for a visible same-site link or search_text for a public GET form. Offline copies use saved_file alone."""
         if not 0<=start_image<=200 or (start_image and saved_file):
             raise w.Feedback('Use start_image from next_image on a public page.')
+        if vision_detail not in ('fast','balanced','high'):
+            raise w.Feedback('vision_detail must be fast, balanced or high.')
+        if vision_question and not image_count:
+            raise w.Feedback('Set image_count 1 to 4 when using vision_question.')
+        if len(vision_question)>250:
+            raise w.Feedback('Shorten vision_question to 250 characters or fewer.')
         if image_count:
             if not (1<=image_count<=4 and url and not saved_file and not start_comment and
                     not (follow_text and search_text) and len(follow_text)<=130 and len(focus)<=250):
                 raise w.Feedback('Use image_count 1 to 4 with a public URL, optional focus and one navigation action. Saved copies stay offline.')
-            return previews(w,url,focus,image_count,follow_text,search_text,start_image)
+            return previews(w,url,focus,image_count,follow_text,search_text,start_image,vision_question,vision_detail,allow_duplicates)
         return browse(w,url,focus,follow_text,saved_file,start_comment,search_text,expand_replies,start_image)

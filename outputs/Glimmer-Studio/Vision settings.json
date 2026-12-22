@@ -1,0 +1,18 @@
+{
+  "enabled": "auto",
+  "backend": "llama_server",
+  "llama_server_path": "",
+  "model_path": "",
+  "mmproj_path": "",
+  "endpoint_url": "",
+  "device": "cpu",
+  "gpu_device": "",
+  "gpu_layers": 0,
+  "threads": 0,
+  "batch_threads": 0,
+  "ctx_size": 2048,
+  "idle_ttl_seconds": 300,
+  "default_detail": "fast",
+  "request_timeout_seconds": 60,
+  "startup_timeout_seconds": 45
+}

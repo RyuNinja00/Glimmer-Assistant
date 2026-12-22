@@ -972,4 +972,10 @@ research_tools.register(sys.modules[__name__])
 import browser_reader
 browser_reader.register(sys.modules[__name__])
 
+import vision_worker
+inspect_image=vision_worker.register(sys.modules[__name__])
+
+import project_rag
+search_project=project_rag.register(sys.modules[__name__])
+
 if __name__=='__main__':server.run(transport='stdio')

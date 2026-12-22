@@ -1,0 +1,55 @@
+# On-demand local vision (Option A)
+
+Glimmer Workshop supports an optional, decoupled local vision worker (`outputs/Glimmer-Studio/vision_worker.py`) exposed through the read-only `inspect_image` tool and optional `vision_question` verification on `browser_read`.
+
+It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070 Ti / RTX 5070 Ti) where loading Muse-Glimmer 1.5's own 2.06–3.85 GB vision projector into VRAM would evict LLM layers or KV cache and slow down text generation.
+
+## How it minimizes latency without touching main-GPU performance
+
+1. **Zero main-GPU VRAM impact by default (`device: "cpu"`):** Spawns Unsloth Studio's bundled `llama-server` with `-ngl 0 --no-mmproj-offload`. Your active Muse-Glimmer 1.5 profile (`disable_vision=True`, 49K context, Q8_0 KV, Auto speculation) stays completely untouched.
+2. **Warm-on-demand sidecar with idle auto-unload:** The worker stays stopped (0 bytes RAM, 0% CPU) until the first vision request. Once started, it remains warm in system RAM across follow-up calls for `idle_ttl_seconds` (default `300` seconds = 5 minutes), then terminates automatically to reclaim RAM.
+3. **Overlapped background prewarm in `browser_read`:** Passing `vision_question` alongside `image_count` starts `prewarm_async()` *before* Chromium renders the page or downloads image bytes, hiding cold-start load time behind network/browser I/O. Concurrent callers ride the same startup cleanly without double-spawning.
+4. **Resolution & token budgeting (`detail` profiles):** Pillow normalizes, strips EXIF, composites alpha on neutral gray, and resizes before base64 encoding:
+   - `fast` *(default)*: 448 px max edge, JPEG q82, 160 max tokens — lowest CPU patch-encoding latency for photo checks and verification.
+   - `balanced`: 768 px max edge, JPEG q88, 320 max tokens — UI layouts, charts, diagrams, CAD renders.
+   - `high`: 1280 px max edge, JPEG q92, 640 max tokens — dense OCR, screenshots, fine labels.
+5. **Thinking suppression:** Sends `enable_thinking: false`, `reasoning_format: "none"`, `temperature: 0.05` so small VLMs answer immediately instead of spending CPU seconds on chain-of-thought.
+6. **CPU thread isolation:** Defaults to half the CPU cores for decode (`-t`) and up to `cores - 2` for vision/prompt encoding (`-tb`) so the main GPU model's host loop is not starved.
+7. **Instant (<5 ms) deterministic pre-checks & LRU cache:** Every image gets exact Pillow stats first. Fully transparent placeholders (such as 1×1 tracking/lazy PNGs) fast-path as `blank_placeholder` in <5 ms without launching the neural worker (while preserving explicit pixel/transparency queries and valid small icons). Repeat queries hit an in-memory 128-entry LRU cache in <1 ms.
+8. **Single-call batching:** `inspect_image(files=[...])` inspects up to 4 local images in one tool turn, avoiding extra 30B main-model round-trips.
+
+## Setup on Windows
+
+No extra inference runtime is required—Workshop auto-discovers Unsloth Studio's bundled `llama-server.exe` under `~/.unsloth/llama.cpp` or `~/.unsloth/studio`.
+
+1. Pick any compact multimodal GGUF + matching `mmproj` GGUF (~1.5–3.5 GB total RAM, zero VRAM on CPU):
+   - **Fastest (~1.5–2 GB RAM):** `Qwen3.5-2B` / `Qwen3-VL-2B` (Q4_K_M + mmproj) or `Gemma-4-E2B` (including uncensored/abliterated builds).
+   - **Sharper OCR / dense UI (~2.8–3.5 GB RAM):** `Qwen3.5-4B` or `Gemma-4-E4B` (Q4_K_M + mmproj).
+2. Drop the single model `.gguf` and matching `mmproj*.gguf` into `Models/Vision/` inside your Glimmer Workshop root—**or** double-click `outputs/Glimmer-Studio/Vision settings.cmd` to point to existing files or a separate local GPU (`device: "gpu"`, `gpu_device: "CUDA1"`).
+3. Refresh the Workshop connector in Unsloth Studio (`Enable Workshop.cmd` or connector refresh) so Unsloth Studio discovers all **23** tools (including `inspect_image`, `search_project`, and the updated `browser_read` schema) and start a fresh chat.
+
+## Benchmarking on physical hardware
+
+Run the built-in cold / warm / cached latency benchmark against a local image using Unsloth Studio's Python interpreter:
+
+```powershell
+$studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
+& $studioPython -I -B outputs/Glimmer-Studio/vision_worker.py --status
+& $studioPython -I -B outputs/Glimmer-Studio/vision_worker.py --benchmark "outputs/Glimmer-Studio/Inbox/sample.png" --mode verify --detail fast --question "What is clearly visible?"
+```
+
+Before relying on visual verification for a new model, test three known local fixtures per [HARNESS-DEVELOPMENT.md](HARNESS-DEVELOPMENT.md#next-engineering-work):
+1. A clear **match** example.
+2. A **near miss** (similar object with a different color/detail).
+3. An **uncertain / low-resolution** example (confirming the worker reports `Uncertain` instead of guessing).
+
+## Security boundaries & honesty
+
+- **Strictly local loopback:** `llama-server` binds only to `127.0.0.1` on an ephemeral port, uses a per-process random `LLAMA_API_KEY` passed only via environment variable (never CLI arguments), strips unrelated environment variables from the child process, and rejects any non-loopback `endpoint_url`.
+- **File boundaries:** `inspect_image` resolves paths solely through Workshop's `locate(..., ASSETS)` checks (regular `Inbox/` or `Results/` files only, no symlinks/hardlinks, no sensitive filenames, 8 MB cap).
+- **Honest provenance:** Every reply distinguishes `visually_verified: true/false`, `verified_by` (`local_vision_worker`, `deterministic_pixel_check`, or `pixel_stats_only`), and `visually_verified_count` separately from `attached_count`. If no model is configured, deterministic pixel stats return cleanly with `visually_verified: false`.
+
+## Rollback
+
+- **Disable without reverting code:** Set `"enabled": "off"` in `outputs/Glimmer-Studio/Vision settings.json` (or via `Vision settings.cmd`)—zero worker processes will spawn, while all 23 tools remain registered and `inspect_image` falls back to <5 ms Pillow stats.
+- **Full rollback to 21-tool `61ba146`:** Restore your pre-update backup of `outputs/Glimmer-Studio/` (`workshop.py`, `browser_reader.py`, `health.py`, `controls.py`, `Instructions.txt`) and remove `vision_worker.py`, `Vision settings.json`, and `Vision settings.cmd`, then refresh the Workshop connector in Unsloth Studio.

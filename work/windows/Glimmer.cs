@@ -330,7 +330,7 @@ internal sealed class Glimmer : Form {
             desktopLink.Visible = false;
             addFiles.Visible = results.Visible = reddit.Visible = true;
             detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question.";
-            status.Text = (kept ? "Kept your loaded model. " : "") + "All 21 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
+            status.Text = (kept ? "Kept your loaded model. " : "") + "All 23 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
             restore.Visible = false;
             copy.Visible = true;
             folder.Text = "Open my files";

@@ -156,7 +156,7 @@ async def run():
                 await client.initialize()
                 tools = [dict(type="function", function=dict(name=t.name, description=t.description,
                               parameters=t.input_schema)) for t in (await client.list_tools()).tools]
-                assert len(tools) == 21
+                assert len(tools) == (21 if args.tree else 23)
                 for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts")]:
                     with tempfile.TemporaryDirectory() as tmp, requests.Session() as http:
                         http.trust_env = False

@@ -125,15 +125,24 @@ def allowed(url,deadline):
     if cached and cached[0]>time.monotonic():parser,patterns=cached[1:]
     else:
         target=base+'/robots.txt'
-        for _ in range(4):
+        for hop in range(4):
             pace(host(target),1.2,deadline)
             code,kind,data,redir=raw(target,deadline,512000)
             if code not in (301,302,303,307,308):break
-            target=safe(urljoin(target,redir))
-            ensure(host(target)==host(base),'Cannot confirm site crawl policy')
+            if not redir or not redir.strip():
+                raise AccessError('robots_unavailable',f'robots.txt HTTP {code} redirect missing Location')
+            try:
+                target=safe(urljoin(target,redir))
+            except ValueError as exc:
+                raise AccessError('robots_unavailable',f'robots.txt HTTP {code} redirect to disallowed destination') from exc
+            if host(target)!=host(base):
+                raise AccessError('robots_unavailable',f'robots.txt HTTP {code} cross-site redirect')
+        else:
+            raise AccessError('robots_unavailable','robots.txt too many redirects')
         if code not in (200,404,410):raise AccessError('robots_unavailable','robots.txt HTTP '+str(code))
         txt=data.decode('utf8','replace').lstrip('\ufeff') if code==200 else ''
-        ensure(not re.search(r'(?i)<(?:!doctype|html|body)',txt[:1024]),'Site crawl policy unavailable')
+        if re.search(r'(?i)<(?:!doctype|html|body)',txt[:1024]):
+            raise AccessError('robots_unavailable','robots.txt returned HTML instead of policy')
         parser=robotparser.RobotFileParser()
         parser.parse(txt.splitlines())
         # Also honor wildcard disallows that the standard library may miss.
@@ -163,17 +172,24 @@ def get(url,deadline):
         delay=allowed(url,deadline)
         pace(host(url),delay,deadline)
         status,kind,data,target=raw(url,deadline)
-        if status in (301,302,303,307,308) and target:
-            redirected=safe(urljoin(url,target))
-            ensure(host(redirected)==host(url),'Skip cross-site redirect')
-            ensure(urlsplit(redirected).path!='/' or urlsplit(url).path=='/','Skip redirect to storefront')
+        if status in (301,302,303,307,308):
+            if not target or not target.strip():
+                raise AccessError('redirect_missing_location',f'HTTP {status} redirect without Location header')
+            try:
+                redirected=safe(urljoin(url,target))
+            except ValueError as exc:
+                raise AccessError('redirect_blocked',f'HTTP {status} redirect to disallowed destination') from exc
+            if host(redirected)!=host(url):
+                raise AccessError('redirect_blocked',f'HTTP {status} cross-site redirect blocked')
+            if urlsplit(redirected).path=='/' and urlsplit(url).path!='/':
+                raise AccessError('redirect_blocked',f'HTTP {status} redirect to site root blocked')
             url=redirected;continue
         if status in (401,403,429):
             with LOCK:SCHEDULE[host(url)]=max(time.monotonic()+120,SCHEDULE.get(host(url),0))
             raise AccessError('http_denied','HTTP '+str(status))
         if status!=200:raise AccessError('http_error','HTTP '+str(status))
         return url,kind,data
-    raise ValueError('Too many redirects')
+    raise AccessError('redirect_loop','Too many redirects (exceeded 4 hops)')
 def explicit_results(backend,query,mode):
     # DDGS 9.14.4 ignores the mode for Bing and sets only "filter" for Google.
     # Set the provider parameter on one request without changing native clients.
@@ -420,7 +436,8 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
         q=query_ok(q)
         unique.setdefault(q.casefold(),q)
     searches=list(unique.values())
-    deadline=time.monotonic()+32
+    started=time.monotonic()
+    deadline=started+32
     def permitted(url):
         h=host(url)
         return not stores or any(h==s or h.endswith('.'+s) for s in stores)
@@ -436,6 +453,7 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
     for url in urls:add(url)
     with cf.ThreadPoolExecutor(max_workers=4) as pool:
         attempts=[{} for _ in searches]
+        timings=[0 for _ in searches]
         # A provider can return a whole page of unrelated or out-of-store hits.
         # Apply the same admission rules before stopping provider fallback.
         def acceptable(hit,i):
@@ -449,7 +467,10 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
                 if len(overlap)<min(2,len(keys)) or not match_item(heading,keys):return False
                 if len(keys)>=4 and len(terms(heading)&keys)<min(3,len(keys)//2):return False
             return True
-        def search(i):return find(searches[i],mode,attempts[i],lambda hit:acceptable(hit,i))
+        def search(i):
+            t0=time.monotonic()
+            try:return find(searches[i],mode,attempts[i],lambda hit:acceptable(hit,i))
+            finally:timings[i]=round((time.monotonic()-t0)*1000)
         batches=list(pool.map(search,range(len(searches))))
         ranked=[]
         for i,batch in enumerate(batches):
@@ -468,7 +489,7 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
                     if '.pdf' in url.lower() or 'data sheet' in heading.lower():score+=9
                 good.append((score,hit))
             ranked.append([v for score,v in sorted(good,key=lambda x:-x[0])])
-            checks.append({'query':searches[i],'matches':len(good),'backends':attempts[i]})
+            checks.append({'query':searches[i],'matches':len(good),'backends':attempts[i],'elapsed_ms':timings[i]})
         for j in range(10):
             for batch in ranked:
                 if j<len(batch):add(**batch[j])
@@ -498,9 +519,17 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
                     stopped.add(h)
                 pages.append(data);seen.add(data['url'])
                 if shopping or topic:children.extend(dest for _,dest in links[:6] if dest not in seen)
-    summary=dict(checked_utc=stamp(),safe_search_requested=mode if searches else None,searches=checks,pages=pages,leads=[hit for url,hit in leads.items() if hit.get('title') or hit.get('asin')][:14])
-    if searches and not any(check['matches'] for check in checks):
-        summary['search_recovery']='No matching index results. Try a shorter public query or a known source URL. Do not repeat the same search or infer a site block.'
+    matched_queries=sum(1 for check in checks if check['matches'])
+    empty_queries=len(checks)-matched_queries
+    summary=dict(checked_utc=stamp(),elapsed_seconds=round(time.monotonic()-started,2),
+                 safe_search_requested=mode if searches else None,
+                 queries_total=len(checks),queries_with_matches=matched_queries,queries_empty=empty_queries,
+                 searches=checks,pages=pages,
+                 leads=[hit for url,hit in leads.items() if hit.get('title') or hit.get('asin')][:14])
+    if searches and not matched_queries:
+        summary['search_recovery']='No matching index results across all queries. Try a shorter public query or a known source URL. Do not repeat the same search or infer a site block.'
+    elif searches and empty_queries:
+        summary['search_recovery']=f'{empty_queries} of {len(checks)} search phrases returned zero matching links; recovered usable links from the other {matched_queries}.'
     return summary
 def reviewed(w,files):
     ensure(1<=len(files)<=8,'Select up to eight public offer JSON files in Inbox')

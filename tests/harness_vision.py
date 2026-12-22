@@ -1,0 +1,452 @@
+"""Offline unit and real-subprocess integration tests for Option A local vision worker.
+
+Tests deterministic Pillow analysis, blank placeholder fast-path, false-positive protection
+for small icons and explicit pixel queries, resolution/token budgeting, real loopback
+subprocess lifecycle (cold start, warm reuse, overlapped prewarm, idle auto-unload,
+crash recovery, auth header + non-CLI API key), loopback-only endpoint enforcement,
+and Workshop MCP inspect_image + browser_read integration.
+"""
+import base64
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import tempfile
+import textwrap
+import time
+import unittest
+from unittest.mock import patch
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+STUDIO = ROOT / "outputs/Glimmer-Studio"
+sys.path[:0] = [str(ROOT / "tests"), str(STUDIO)]
+
+from harness_v2 import load_workshop_with_stub
+
+
+FAKE_SERVER_CODE = textwrap.dedent("""\
+    import base64, io, json, os, sys, time
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from pathlib import Path
+    from PIL import Image
+
+    args = sys.argv[1:]
+    port = int(args[args.index('--port') + 1])
+    cfg_file = Path(__file__).with_name('fake_config.json')
+    cfg = json.loads(cfg_file.read_text('utf8')) if cfg_file.is_file() else {}
+    log_path = cfg.get('log_path', '')
+    delay = float(cfg.get('start_delay', 0))
+    fail_mode = cfg.get('fail_mode', '')
+    expected_key = os.environ.get('LLAMA_API_KEY', '')
+
+    if log_path:
+        with open(log_path, 'a', encoding='utf8') as fh:
+            fh.write(json.dumps({
+                'event': 'start',
+                'pid': os.getpid(),
+                'argv': args,
+                'has_env_key': bool(expected_key),
+                'key_in_argv': bool(expected_key and expected_key in ' '.join(args)),
+                'leaked_secret': 'CANARY_SECRET' in os.environ,
+            }) + '\\n')
+
+    if delay > 0:
+        time.sleep(delay)
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *a):
+            return
+        def _auth_ok(self):
+            if not expected_key:
+                return True
+            return self.headers.get('Authorization') == 'Bearer ' + expected_key
+        def do_GET(self):
+            if self.path == '/health':
+                if not self._auth_ok():
+                    self.send_response(401); self.end_headers(); return
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(b'{"status":"ok"}')
+                return
+            self.send_response(404); self.end_headers()
+        def do_POST(self):
+            if self.path != '/v1/chat/completions':
+                self.send_response(404); self.end_headers(); return
+            if not self._auth_ok():
+                self.send_response(401); self.end_headers(); return
+            if fail_mode == 'http500':
+                self.send_response(500); self.end_headers(); self.wfile.write(b'boom'); return
+            length = int(self.headers.get('Content-Length', '0'))
+            body = json.loads(self.rfile.read(length).decode('utf8'))
+            user_parts = body['messages'][-1]['content']
+            prompt = user_parts[0]['text']
+            data_uri = user_parts[1]['image_url']['url']
+            raw = base64.b64decode(data_uri.split(',', 1)[1])
+            with Image.open(io.BytesIO(raw)) as im:
+                size = list(im.size)
+                fmt = im.format
+            if log_path:
+                with open(log_path, 'a', encoding='utf8') as fh:
+                    fh.write(json.dumps({
+                        'event': 'infer',
+                        'pid': os.getpid(),
+                        'prompt': prompt,
+                        'size': size,
+                        'format': fmt,
+                        'max_tokens': body.get('max_tokens'),
+                        'enable_thinking': body.get('chat_template_kwargs', {}).get('enable_thinking'),
+                        'reasoning_format': body.get('reasoning_format'),
+                    }) + '\\n')
+            reply = f"Match: observed {size[0]}x{size[1]} {fmt} image for: {prompt}"
+            payload = json.dumps({'choices': [{'message': {'content': reply}}]}).encode('utf8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
+""")
+
+
+def make_png(size, color, mode="RGB"):
+    buf = io.BytesIO()
+    Image.new(mode, size, color).save(buf, "PNG")
+    return buf.getvalue()
+
+
+def make_patterned_png(size=(240, 160)):
+    im = Image.new("RGBA", size, (30, 90, 180, 255))
+    for x in range(0, size[0], 4):
+        for y in range(0, size[1], 4):
+            if (x + y) % 8 == 0:
+                im.putpixel((x, y), (240, 220, 60, 255))
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+class VisionWorkerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.settings_path = self.tmp / "Vision settings.json"
+        self.models_dir = self.tmp / "Models" / "Vision"
+        self.models_dir.mkdir(parents=True)
+        (self.models_dir / "tiny-vlm-q4.gguf").write_bytes(b"fake-gguf")
+        (self.models_dir / "mmproj-tiny-vlm-q8.gguf").write_bytes(b"fake-mmproj")
+        self.log_path = self.tmp / "server.log"
+        self.fake_cfg_path = self.tmp / "fake_config.json"
+
+        self.server_py = self.tmp / "fake_llama_server.py"
+        self.server_py.write_text(FAKE_SERVER_CODE, encoding="utf8")
+        self._set_fake_server()
+
+        if os.name == "nt":
+            self.fake_bin = self.tmp / "llama-server.cmd"
+            self.fake_bin.write_text(f'@echo off\r\n"{sys.executable}" -I -B "{self.server_py}" %*\r\n', encoding="utf8")
+        else:
+            self.fake_bin = self.tmp / "llama-server"
+            self.fake_bin.write_text(f'#!/bin/sh\nexec "{sys.executable}" -I -B "{self.server_py}" "$@"\n', encoding="utf8")
+            self.fake_bin.chmod(self.fake_bin.stat().st_mode | stat.S_IEXEC)
+
+        import vision_worker
+        self.vw = vision_worker
+        self.mgr = vision_worker.VisionManager(settings_path=self.settings_path, models_dir=self.models_dir)
+        self.addCleanup(self.mgr.unload)
+
+    def _set_fake_server(self, start_delay=0.0, fail_mode=""):
+        self.fake_cfg_path.write_text(json.dumps({
+            "log_path": str(self.log_path),
+            "start_delay": start_delay,
+            "fail_mode": fail_mode,
+        }), encoding="utf8")
+
+    def _write_cfg(self, **overrides):
+        cfg = dict(self.vw.DEFAULT_SETTINGS)
+        cfg.update(llama_server_path=str(self.fake_bin), idle_ttl_seconds=30, startup_timeout_seconds=15)
+        cfg.update(overrides)
+        self.vw.save_settings(cfg, self.settings_path)
+        return cfg
+
+    def _events(self):
+        if not self.log_path.is_file():
+            return []
+        return [json.loads(line) for line in self.log_path.read_text("utf8").splitlines() if line.strip()]
+
+    def test_deterministic_analysis_and_placeholders(self):
+        blank = make_png((1, 1), (0, 0, 0, 0), mode="RGBA")
+        stats = self.vw.analyze_image_bytes(blank)
+        self.assertTrue(stats["is_fully_transparent"])
+        self.assertTrue(stats["is_uniform_blank"])
+        self.assertEqual(stats["opaque_pixels"], 0)
+        self.assertEqual((stats["width"], stats["height"]), (1, 1))
+
+        # Small 16x16 valid icon must NOT be flagged as transparent placeholder.
+        icon = make_patterned_png((16, 16))
+        icon_stats = self.vw.analyze_image_bytes(icon)
+        self.assertFalse(icon_stats["is_fully_transparent"])
+        self.assertFalse(icon_stats["is_uniform_blank"])
+        self.assertEqual(icon_stats["opaque_pixels"], 256)
+        self.assertGreater(icon_stats["contrast_stddev"], 10.0)
+
+        with self.assertRaises(ValueError):
+            self.vw.analyze_image_bytes(b"not an image")
+
+    def test_loopback_security_and_settings_validation(self):
+        self.assertEqual(self.vw.parse_loopback_endpoint("http://127.0.0.1:18872/v1"), ("127.0.0.1", 18872, ""))
+        self.assertEqual(self.vw.parse_loopback_endpoint("http://localhost:8090"), ("127.0.0.1", 8090, ""))
+        for bad in (
+            "https://127.0.0.1:8080/v1",
+            "http://example.com:8080/v1",
+            "http://192.168.1.20:8080/v1",
+            "http://user:pass@127.0.0.1:8080/v1",
+            "http://127.0.0.1/v1",
+        ):
+            with self.assertRaises(ValueError):
+                self.vw.parse_loopback_endpoint(bad)
+
+    def test_cold_warm_cached_budget_and_placeholder_fastpath(self):
+        self._write_cfg()
+        photo = make_patterned_png((2000, 1000))
+        blank = make_png((1, 1), (0, 0, 0, 0), mode="RGBA")
+        small_icon = make_patterned_png((16, 16))
+
+        with patch.dict(os.environ, {"CANARY_SECRET": "do-not-leak"}):
+            # 1. Previously failing input: 1x1 transparent PNG skips VLM in <5ms, never spawns worker.
+            blank_res = self.mgr.inspect_bytes(blank, question="Show me a blue wrench", mode="verify")
+            self.assertEqual(blank_res["status"], "blank_placeholder")
+            self.assertEqual(blank_res["verified_by"], "deterministic_pixel_check")
+            self.assertEqual(self._events(), [])
+
+            # 2. Ordinary cold start on 2000x1000 image with fast detail -> resized to 448x224.
+            cold = self.mgr.inspect_bytes(photo, question="What colors appear?", mode="verify", detail="fast")
+            self.assertEqual(cold["status"], "inspected")
+            self.assertTrue(cold["visually_verified"])
+            self.assertTrue(cold["cold_start"])
+            self.assertFalse(cold["cached"])
+            self.assertEqual(cold["resized_to"], [448, 224])
+            self.assertIn("448x224 JPEG", cold["observation"])
+
+            # Verify CPU-only zero-VRAM flags, env-only API key, and secret env stripping.
+            starts = [e for e in self._events() if e["event"] == "start"]
+            self.assertEqual(len(starts), 1)
+            argv = starts[0]["argv"]
+            self.assertIn("--no-mmproj-offload", argv)
+            self.assertEqual(argv[argv.index("-ngl") + 1], "0")
+            self.assertIn("-t", argv)
+            self.assertIn("-tb", argv)
+            self.assertTrue(starts[0]["has_env_key"])
+            self.assertFalse(starts[0]["key_in_argv"])
+            self.assertFalse(starts[0]["leaked_secret"])
+
+            # 3. Warm reuse with different detail (high -> 1280x640) uses same PID, 0 load_ms.
+            warm = self.mgr.inspect_bytes(photo, question="Read fine text", mode="ocr", detail="high")
+            self.assertEqual(warm["status"], "inspected")
+            self.assertFalse(warm["cold_start"])
+            self.assertEqual(warm["load_ms"], 0.0)
+            self.assertEqual(warm["resized_to"], [1280, 640])
+            self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 1)
+
+            # 4. LRU cache hit returns immediately without another HTTP call.
+            before_inf = len([e for e in self._events() if e["event"] == "infer"])
+            cached = self.mgr.inspect_bytes(photo, question="  what   colors appear? ", mode="verify", detail="fast")
+            self.assertTrue(cached["cached"])
+            self.assertEqual(cached["inference_ms"], 0.0)
+            self.assertEqual(len([e for e in self._events() if e["event"] == "infer"]), before_inf)
+
+            # 5. False positive checks: valid 16x16 icon AND explicit transparent-pixel query both inspect cleanly.
+            icon_res = self.mgr.inspect_bytes(small_icon, question="Describe this icon", mode="describe", detail="fast")
+            self.assertEqual(icon_res["status"], "inspected")
+            self.assertEqual(icon_res["resized_to"], [16, 16])
+
+            explicit_blank = self.mgr.inspect_bytes(blank, question="Is this a transparent 1x1 pixel?", mode="verify")
+            self.assertEqual(explicit_blank["status"], "inspected")
+
+            # Verify thinking disabled and max_tokens respected on wire.
+            infers = [e for e in self._events() if e["event"] == "infer"]
+            self.assertTrue(all(e["enable_thinking"] is False and e["reasoning_format"] == "none" for e in infers))
+            self.assertEqual(infers[0]["max_tokens"], 160)
+            self.assertEqual(infers[1]["max_tokens"], 640)
+
+    def test_prewarm_overlap_crash_recovery_and_idle_unload(self):
+        self._write_cfg(idle_ttl_seconds=2)
+        self._set_fake_server(start_delay=0.35)
+        img = make_patterned_png((300, 200))
+
+        self.assertTrue(self.mgr.prewarm_async())
+        time.sleep(0.12)
+        # Concurrent inspect must ride the in-flight prewarm without double-spawning!
+        res = self.mgr.inspect_bytes(img, question="Check overlap", mode="verify")
+        self.assertEqual(res["status"], "inspected")
+        starts = [e for e in self._events() if e["event"] == "start"]
+        self.assertEqual(len(starts), 1, f"Expected single startup, saw {starts}")
+
+        # Simulate unexpected worker crash -> next call recovers automatically.
+        self._set_fake_server(start_delay=0.0)
+        self.mgr._proc.kill()
+        self.mgr._proc.wait(timeout=3)
+        self.mgr.clear_cache()
+        recovered = self.mgr.inspect_bytes(img, question="After crash", mode="verify")
+        self.assertEqual(recovered["status"], "inspected")
+        self.assertTrue(recovered["cold_start"])
+        self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 2)
+
+        # Wait for idle watchdog auto-unload (idle_ttl_seconds=2, watchdog ticks every 2s).
+        deadline = time.monotonic() + 7.0
+        while time.monotonic() < deadline and self.mgr.status()["worker_state"] != "stopped":
+            time.sleep(0.25)
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+
+    def test_unconfigured_disabled_and_http_error(self):
+        img = make_patterned_png((120, 80))
+
+        # Unconfigured (empty models dir)
+        empty_models = self.tmp / "EmptyModels"
+        empty_models.mkdir()
+        mgr_unconf = self.vw.VisionManager(settings_path=self.settings_path, models_dir=empty_models)
+        self._write_cfg(model_path="", mmproj_path="")
+        res = mgr_unconf.inspect_bytes(img, question="Check")
+        self.assertEqual(res["status"], "vision_unavailable")
+        self.assertFalse(res["visually_verified"])
+        self.assertEqual(res["pixel_stats"]["width"], 120)
+
+        # Explicitly disabled
+        self._write_cfg(enabled="off")
+        res_off = self.mgr.inspect_bytes(img, question="Check")
+        self.assertEqual(res_off["status"], "vision_unavailable")
+        self.assertFalse(res_off["visually_verified"])
+        self.assertEqual(self.mgr.status()["enabled"], "off")
+
+        # Worker HTTP 500 error returns honest vision_error
+        self._write_cfg(enabled="auto")
+        self._set_fake_server(fail_mode="http500")
+        err = self.mgr.inspect_bytes(img, question="Check failure")
+        self.assertEqual(err["status"], "vision_error")
+        self.assertFalse(err["visually_verified"])
+        self.assertIn("HTTP 500", err["reason"])
+
+    def test_workshop_tool_and_browser_read_integration(self):
+        from types import ModuleType, SimpleNamespace
+        if "lxml" not in sys.modules:
+            try:
+                import lxml  # noqa: F401
+            except ImportError:
+                lxml_mod = ModuleType("lxml")
+                lxml_mod.html = SimpleNamespace()
+                lxml_mod.etree = SimpleNamespace()
+                sys.modules["lxml"] = lxml_mod
+                sys.modules["lxml.html"] = lxml_mod.html
+                sys.modules["lxml.etree"] = lxml_mod.etree
+
+        w, r = load_workshop_with_stub()
+        self._write_cfg()
+        box = self.tmp / "Inbox"
+        out = self.tmp / "Results"
+        box.mkdir()
+        out.mkdir()
+        (box / "sample.png").write_bytes(make_patterned_png((640, 480)))
+        (box / "blank.png").write_bytes(make_png((1, 1), (0, 0, 0, 0), mode="RGBA"))
+        (box / "token.png").write_bytes(make_patterned_png((64, 64)))
+
+        with patch.object(w, "BOX", box), patch.object(w, "OUT", out), \
+             patch.object(self.vw, "MANAGER", self.mgr):
+            # Tool registered in Workshop alongside existing tools -> 23 total.
+            self.assertEqual(len(w.server.tools), 23)
+            self.assertIn("inspect_image", w.server.tools)
+            self.assertIn("search_project", w.server.tools)
+
+            st = json.loads(w.inspect_image(action="status"))
+            self.assertTrue(st["configured"])
+            self.assertEqual(st["worker_state"], "stopped")
+
+            # Batch inspect of 2 files in one call
+            batch = json.loads(w.inspect_image(files=["Inbox/sample.png", "Inbox/blank.png"], question="Check gear", mode="verify"))
+            self.assertEqual(batch["count"], 2)
+            self.assertEqual(batch["results"][0]["status"], "inspected")
+            self.assertEqual(batch["results"][1]["status"], "blank_placeholder")
+
+            # Security boundaries: sensitive filename & traversal refused
+            with self.assertRaises(ValueError):
+                w.inspect_image(file="Inbox/token.png")
+            with self.assertRaises(ValueError):
+                w.inspect_image(file="../escape.png")
+            with self.assertRaises(ValueError):
+                w.inspect_image(file="Inbox/sample.png", files=["Inbox/sample.png"])
+
+            # browser_read integration: vision_question prewarms and attaches vision verification
+            import browser_reader
+            fake_types = sys.modules["mcp.types"]
+            fake_types.ImageContent = lambda **kw: SimpleNamespace(**kw)
+            fake_types.TextContent = lambda **kw: SimpleNamespace(**kw)
+            sample_bytes = make_patterned_png((500, 300))
+
+            with patch.object(browser_reader, "checked_image", return_value=("image/png", sample_bytes, (500, 300))):
+                blocks = browser_reader.previews(
+                    w, "https://media.example.org/photo.png", "gear", 1,
+                    vision_question="Does it show a blue grid?", vision_detail="fast",
+                )
+            receipt = json.loads(blocks[0].text)
+            self.assertEqual(receipt["attached_count"], 1)
+            self.assertEqual(receipt["visually_verified_count"], 1)
+            self.assertTrue(receipt["vision_prewarmed"])
+            self.assertEqual(receipt["attachments"][0]["vision"]["status"], "inspected")
+            self.assertIn("448x269", receipt["attachments"][0]["vision"]["observation"])
+
+            # Without vision_question, visually_verified_count stays 0 honestly.
+            with patch.object(browser_reader, "checked_image", return_value=("image/png", sample_bytes, (500, 300))):
+                blocks_plain = browser_reader.previews(w, "https://media.example.org/photo.png", "gear", 1)
+            receipt_plain = json.loads(blocks_plain[0].text)
+            self.assertEqual(receipt_plain["attached_count"], 1)
+            self.assertEqual(receipt_plain["visually_verified_count"], 0)
+            self.assertNotIn("vision", receipt_plain["attachments"][0])
+
+            # Unload stops the worker cleanly
+            un = json.loads(w.inspect_image(action="unload"))
+            self.assertTrue(un["unloaded"])
+            self.assertEqual(un["worker_state"], "stopped")
+
+    def test_second_gpu_flags_and_loopback_endpoint_mode(self):
+        cfg = self._write_cfg(device="gpu", gpu_device="CUDA1", gpu_layers=0)
+        target = self.mgr._resolve_target(cfg)
+        cmd = self.mgr._build_command(target, 18872)
+        self.assertEqual(cmd[cmd.index("-ngl") + 1], "99")
+        self.assertEqual(cmd[cmd.index("--device") + 1], "CUDA1")
+        self.assertNotIn("--no-mmproj-offload", cmd)
+
+        # Verify openai_loopback endpoint mode against a live loopback server
+        self._write_cfg(device="cpu", gpu_device="")
+        img = make_patterned_png((160, 120))
+        first = self.mgr.inspect_bytes(img, question="Start local server", mode="describe")
+        self.assertEqual(first["status"], "inspected")
+        port = self.mgr._port
+        api_key = self.mgr._api_key
+        # Start a keyless loopback server by launching a separate process without LLAMA_API_KEY
+        free_port = self.vw._free_loopback_port()
+        import subprocess
+        proc = subprocess.Popen(
+            [sys.executable, "-I", "-B", str(self.server_py), "--port", str(free_port)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        try:
+            self.mgr._wait_ready(free_port, None, proc, 10)
+            ep_settings = self.tmp / "ep.json"
+            self.vw.save_settings({"backend": "openai_loopback", "endpoint_url": f"http://127.0.0.1:{free_port}/v1"}, ep_settings)
+            ep_mgr = self.vw.VisionManager(settings_path=ep_settings, models_dir=self.models_dir)
+            res = ep_mgr.inspect_bytes(img, question="Check endpoint", mode="verify")
+            self.assertEqual(res["status"], "inspected")
+            self.assertFalse(res["cold_start"])
+            self.assertEqual(res["load_ms"], 0.0)
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+        self.assertTrue(port and api_key)
+
+
+if __name__ == "__main__":
+    assert __debug__, "Run without -O"
+    unittest.main(verbosity=2)

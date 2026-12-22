@@ -1,6 +1,22 @@
 # Glimmer Workshop development handoff
 
-## Start here · December 21, 2026
+## Start here · December 22, 2026
+
+Read [AGENTS.md](AGENTS.md), [docs/CAPABILITIES.md](docs/CAPABILITIES.md), [docs/VISION.md](docs/VISION.md), and [docs/RAG.md](docs/RAG.md) before editing or deploying. All six priorities from [HARNESS-DEVELOPMENT.md](docs/HARNESS-DEVELOPMENT.md#next-engineering-work) are now implemented on `codex/harness-v2` and verified with offline suites, bringing the Workshop catalog from 21 to **23 tools** (`inspect_image` + `search_project`). Stable `workshop-v1.6.3` (`f3f0a58`) and the active Muse-Glimmer 1.5 profile (`disable_vision=True`, 49,152 context, Q8_0 KV, Auto speculation, SafeSearch `off`) remain untouched.
+
+**What changed since `61ba146`:**
+- **Option A local vision** ([vision_worker.py](outputs/Glimmer-Studio/vision_worker.py), [Vision settings.cmd](outputs/Glimmer-Studio/Vision%20settings.cmd)): read-only `inspect_image` tool (<5 ms Pillow stats + optional warm-on-demand CPU loopback `llama-server`, 0 MiB main-GPU VRAM, 300 s idle auto-unload, `fast`/`balanced`/`high` detail profiles, thinking suppression, LRU cache) plus overlapped `prewarm_async()` and optional `vision_question`/`vision_detail` verification in `browser_read`.
+- **Browser image stack & diagnostics (Priorities 1–4)** ([browser-read.cjs](outputs/Glimmer-Studio/browser-read.cjs), [browser_reader.py](outputs/Glimmer-Studio/browser_reader.py), [research_tools.py](outputs/Glimmer-Studio/research_tools.py)): per-element lazy/srcset/picture fallback grouping, decoded transparent placeholder detection & recovery (preserving valid 16×16 icons and explicit pixel requests), explicit SVG `unsupported_format`, independent `status` vs `text_status`, separated counts + `omissions`, `image_labels_total`/`next_label_offset` metadata paging, scoped cross-call dedup (`TRAVERSAL_STATE`) with `page_order_changed` & `allow_duplicates`, Chromium phase error reporting, and `research_tools.py` redirect/robots/recovery diagnostics.
+- **Local Hybrid RAG (Priority 6)** ([project_rag.py](outputs/Glimmer-Studio/project_rag.py), [RAG settings.cmd](outputs/Glimmer-Studio/RAG%20settings.cmd)): read-only `search_project` tool over structural AST/JS/Markdown/PDF-DOCX-XLSX chunks, `WORKSHOP.md`, handoffs, and `project_memory` with SQLite FTS5 BM25 + zero-dep subword cosine + optional CPU loopback `llama-server --embedding` 3-way RRF, static `related_files`, SHA-256 zero-staleness sync, strict cross-project isolation, secret screening, and reversible `status`/`rebuild`/`clear` lifecycle under gitignored `outputs/Index/`.
+
+**Windows hardware validation checklist (next):**
+1. Back up your installed `outputs/Glimmer-Studio/` helper files, favorite export, and settings before pulling or copying changes.
+2. Pull `codex/harness-v2` and verify `tests/verify_release.py` passes cleanly.
+3. With Unsloth Studio's Python 3.13 interpreter, run the offline + live Chromium/MCP suites: `tests/harness_vision.py`, `tests/harness_browser_stack.py`, `tests/harness_rag.py`, `tests/browser_images.py`, `tests/registration.py`, `tests/harness_context.py`, `tests/harness_registration.py`, and `tests/harness_regression.py --browser`.
+4. Refresh the Workshop connector (`Enable Workshop.cmd`), confirm **23 tools** are registered, and start a fresh chat to repeat the desktop catalog and user-directed image checks.
+5. *(Optional)* Drop a compact multimodal GGUF + `mmproj` into `Models/Vision/` (benchmark with `vision_worker.py --benchmark` on match, near-miss, and uncertain fixtures) and a compact embedding GGUF into `Models/Embeddings/` (check `project_rag.py --status` and run `search_project` on a large real project).
+
+## Earlier handoff · December 21, 2026
 
 Read [AGENTS.md](AGENTS.md) and the [Harness V2 development record](docs/HARNESS-DEVELOPMENT.md) before editing. The owner wants Glimmer to get as close as practical to Astra's capabilities on local hardware. Prioritize uncensored defaults, user control, independent multi-step work, accurate verification and easy graphical setup. Preserve the working model, all 21 Workshop tools, private state and the owner's custom favorite. Do not reapply the original proposal.
 

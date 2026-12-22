@@ -1,0 +1,14 @@
+{
+  "mode": "auto",
+  "backend": "llama_server",
+  "llama_server_path": "",
+  "embedding_model_path": "",
+  "endpoint_url": "",
+  "device": "cpu",
+  "gpu_device": "",
+  "gpu_layers": 0,
+  "threads": 0,
+  "idle_ttl_seconds": 300,
+  "request_timeout_seconds": 30,
+  "startup_timeout_seconds": 30
+}
