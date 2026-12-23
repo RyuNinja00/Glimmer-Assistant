@@ -4,7 +4,7 @@
 
 | Option | Model download | Starting settings | Evidence |
 | --- | ---: | --- | --- |
-| RTX 5070 Ti desktop | [IQ4_XS](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/blob/main/Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS.gguf), 15.2 GB | 16,384 tokens requested, automatic GPU placement | The [Windows installation test](WINDOWS-TEST.md) downloaded and loaded this model on CPU. The first CPU chat timed out and the repeat lost its local connection. GPU placement, speed and fit still need a 5070 Ti trial. |
+| RTX 5070 Ti desktop | [IQ4_XS](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/blob/main/Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS.gguf), 15.2 GB | 16,384 tokens requested (32,768 in RC3 with a fallback to 16,384), automatic GPU placement | The [Windows installation test](WINDOWS-TEST.md) downloaded and loaded this model on CPU. The first CPU chat timed out and the repeat lost its local connection. GPU placement, speed and fit still need a 5070 Ti trial. |
 | Lighter download | [IQ3_XXS](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/blob/main/Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf), 11.1 GB | Same automatic placement and context request | [Windows installation and CPU load](WINDOWS-TEST.md) checked. The [existing 4070 Ti installation](RECOMMENDED.md) uses a separately tuned 49,152-token profile. The publisher's files may differ from those earlier weights. |
 | Use my loaded model | None | Existing settings unchanged | Choose a local GGUF model that supports tools. Check the sample result. |
 

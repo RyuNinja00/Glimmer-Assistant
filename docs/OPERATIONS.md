@@ -21,7 +21,9 @@ $workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
 | Add files.cmd | Copies up to 25 selected files into Inbox. For a whole project, put a trusted copy in a named Inbox subfolder. |
 | Pi project advice.cmd | Optional. Ask a single question about one named project using the same local model. See [Pi setup](LEARNING.md) for the separate dependency. |
 | Disable Workshop.cmd | Disconnects this connector and stops its verified helper. Use while Unsloth Studio is idle. |
-| Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the 21 tools. |
+| Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the tools (21 in 1.6.3, 27 in RC3). |
+| Link project.cmd | RC3. Connects a real project folder. Glimmer works on a copy and updates the folder only when you ask it to apply a change. |
+| Run settings.json | RC3. Turns `run_project` on or off and sets its longest allowed run. |
 
 The [source verification update](EDIT-CHECKS.md) adds editing guidance to `project_map` in `workshop.py`. It takes effect when the helper starts with that version. An existing favorite needs no prompt update. This change does not restart a running helper. Keep a backup of the previous helper source and any local changes before deployment. To undo this specific update, restore the prior `workshop.py` and restart the helper when idle. Leave the registration and projects intact.
 
@@ -43,14 +45,14 @@ These commands display status on a registered instance. To change settings use t
 
 - Copies go in `outputs/Glimmer-Studio/Inbox`. Results, revisions, checks and handoffs go into separate folders under `outputs/Glimmer-Studio/Results`. Keep hidden receipts and manifests with each result. Resume uses these records to distinguish a newer revision from a previously tested copy.
 - Keep stable project conventions in `Inbox/ProjectName/WORKSHOP.md` using the [template](../outputs/Glimmer-Studio/Project%20notes%20template.md). Ask Glimmer to save decisions, blockers and next steps under the project name. Use “Resume ProjectName” in the next chat.
-- File copies are limited to 2 MB for ordinary text, 16 MB for supported documents and 25 MB for supported CAD. Project bundles allow 120 text files under 1,200,000 combined characters, 32 image assets totaling up to 8 MB and four relative path components. Read the omission list. See [daily examples](../outputs/Glimmer-Studio/Start%20here.md). See [large project guidance](LARGE-PROJECTS.md) if the chat cuts off the listing.
+- File copies are limited to 2 MB for ordinary text, 16 MB for supported documents and 25 MB for supported CAD. In RC3 project bundles allow 400 text files up to 4,000,000 combined characters, 120 image assets totaling up to 24 MB and 12 folder levels. Earlier versions allowed 120, 1,200,000, 32, 8 MB and four. Read the omission list. See [daily examples](../outputs/Glimmer-Studio/Start%20here.md). See [large project guidance](LARGE-PROJECTS.md) if the chat cuts off the listing.
 - The candidate stores optional Reddit app credentials under the current Windows account in <code>work/studio-install/reddit.bin</code>. Use the [optional settings dialog](HARNESS-V2.md#optional-reddit-access) to remove them. Keep local backups private.
 - Local inference can still invoke online tools. Public research queries, web requests, repository lookups and shopping terms can leave the PC. Keep private project contents out of searches. A connector may be visible to other MCP-enabled chats. Review Unsloth Studio approvals and use trusted local models. The testing allowlists live in test harnesses.
 - The loopback helper uses a Windows-protected key. Keep `work/studio-install`, Unsloth Studio data, the exported card, local projects, raw trials and recovery packs private. Do not expose the helper port or share its credentials.
 
 ## Safe upgrades and rollback
 
-Stable 1.6.3 installs into an unused folder and reopens the same build. The [2.0.0-rc.2 update and restore controls](HARNESS-V2.md#update-and-restore) support the signed 1.6.3 installation only. Source installations remain separate. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
+Stable 1.6.3 installs into an unused folder and reopens the same build. The [2.0.0-rc.2 update and restore controls](HARNESS-V2.md#update-and-restore) support the signed 1.6.3 installation only. For a source installation use [Update Glimmer.cmd](RC3.md#update-an-existing-installation) from the new download. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
 
 1. Record the current revision and profile. Save a private export of the actual Unsloth Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Unsloth Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate an Unsloth Studio database.
 2. Validate the candidate in another directory with [the offline tests](MANUAL.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.

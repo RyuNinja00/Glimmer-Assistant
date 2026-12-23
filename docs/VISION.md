@@ -28,7 +28,7 @@ No extra inference runtime is required—Workshop auto-discovers Unsloth Studio'
    - **Recommended compact CPU sidecars (~1.5–2.5 GB total):** `Qwen3-VL-2B-Instruct` (Q4_K_M + Q8_0/F16 mmproj), `Qwen3.5-2B`, or `Gemma-4-E2B`.
    - **Sharper OCR / UI detail (~2.8–4.0 GB total):** `Qwen3-VL-4B`, `Qwen3.5-4B`, or `Gemma-4-E4B` (benchmark CPU latency vs the 60 s timeout or run on a second GPU).
 2. Drop the single model `.gguf` and matching `mmproj*.gguf` into `Models/Vision/` inside your Glimmer Workshop root—**or** double-click `outputs/Glimmer-Studio/Vision settings.cmd` to point to existing files or a separate local GPU (`device: "gpu"`, `gpu_device: "CUDA1"`).
-3. Refresh the Workshop connector in Unsloth Studio (`Enable Workshop.cmd` or connector refresh) so Unsloth Studio discovers all **23** tools (including `inspect_image`, `search_project`, and the updated `browser_read` schema) and start a fresh chat.
+3. Refresh the Workshop connector in Unsloth Studio (`Enable Workshop.cmd` or connector refresh) so Unsloth Studio discovers all tools (27 in RC3) (including `inspect_image`, `search_project`, and the updated `browser_read` schema) and start a fresh chat.
 
 ## Benchmarking on physical hardware
 
@@ -55,5 +55,5 @@ Before relying on visual verification for a new model, test three known local fi
 
 ## Rollback
 
-- **Disable without reverting code:** Set `"enabled": "off"` in `outputs/Glimmer-Studio/Vision settings.json` (or via `Vision settings.cmd`)—zero worker processes will spawn, while all 23 tools remain registered and `inspect_image` falls back to <5 ms Pillow stats.
+- **Disable without reverting code:** Set `"enabled": "off"` in `outputs/Glimmer-Studio/Vision settings.json` (or via `Vision settings.cmd`)—zero worker processes will spawn, while every tool remains registered and `inspect_image` falls back to <5 ms Pillow stats.
 - **Full rollback to 21-tool `61ba146`:** Restore your pre-update backup of `outputs/Glimmer-Studio/` (`workshop.py`, `browser_reader.py`, `health.py`, `controls.py`, `Instructions.txt`) and remove `vision_worker.py`, `Vision settings.json`, and `Vision settings.cmd`, then refresh the Workshop connector in Unsloth Studio.

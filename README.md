@@ -2,13 +2,11 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
-**2.0.0-rc.2 is a test build.** The download below is stable 1.6.3. [Candidate installation, changes and measured results](docs/HARNESS-V2.md)
+**`main` holds 2.0.0-rc.3, a source release.** The download below is the signed stable 1.6.3 and does not include it. [What RC3 adds, how to update and what is untested](docs/RC3.md)
 
-RC2 adds [shorter project responses and map paging](docs/PROJECT-CONTEXT.md). New installations request SafeSearch off for Workshop web searches and shopping. [Search settings and limits](docs/CAPABILITIES.md#search-defaults-in-rc2)
+RC3 lets Glimmer run a project's tests and fix what fails, apply an approved change to your real folder with undo, keep a plan across chats and work on public GitHub projects. It stays local and uncensored.
 
-The development branch also supports [web images in Workshop tool results](docs/CAPABILITIES.md#browser-images-and-search-recovery). This change came after the RC2 installer. The [Harness V2 development record](docs/HARNESS-DEVELOPMENT.md) covers the goal of Astra-like capabilities with uncensored local defaults, measured improvements, known image issues and next steps.
-
-The [23-tool development branch audit](docs/WINDOWS-AUDIT.md) covers project search, optional local vision, desktop testing and performance versus the previous harness. The stable download and RC2 predate those changes.
+Earlier records: [RC1 and RC2](docs/HARNESS-V2.md) · [owner goals and history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
 ## Start here
 
@@ -34,7 +32,7 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 ## What gets installed
 
-- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools. Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
+- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 in RC3). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
 - **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
 - **Optional in the candidate** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
 - **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)

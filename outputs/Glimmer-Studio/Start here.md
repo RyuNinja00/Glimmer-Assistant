@@ -2,7 +2,7 @@
 
 On a new PC, follow [Windows setup](../../docs/SETUP.md). For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
 
-Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 23 tools and eight conversation starters. No version selection or JSON import is needed.
+Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 27 tools and eight conversation starters. No version selection or JSON import is needed.
 
 ## Daily use
 
@@ -10,6 +10,15 @@ Open the saved assistant or choose **More → Assistants → Glimmer Workshop** 
 2. For individual files, click **Add files** in the app (or **Add files.cmd** for a source install), select up to 25 files and use the names shown. Duplicate files receive new names. For whole projects put trusted copies in **Inbox**. Use a named subfolder such as Inbox/MySite for related files. Chat attachments are separate. Keep unrelated projects, passwords, tokens and private material out of this shared folder.
 3. Ask for the result you need. For a behavior test give an example input and expected result. Ask for a handoff by project name before ending a work session.
 4. Click **View results** or look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
+
+## New in RC3
+
+- “Run the tests in Inbox/MyTool and fix whatever fails.” Glimmer runs the project in a temporary copy, reads the output, edits a copy in Results and runs it again.
+- “Apply that to my real project.” It shows the changes, backs up and writes them. “Undo it” reverses the last one. Use **Link project.cmd** once to connect a folder outside Inbox.
+- “Plan this out and keep going until it works.” The plan is saved. In a new chat say “Resume MyTool.”
+- “Import owner/repo from GitHub and explain how it starts.” Public repositories only.
+
+Running a project starts real programs with your Windows permissions. Read the approval request first. **Run settings.json** can turn this off. See [the RC3 record](../../docs/RC3.md).
 
 ## What happens automatically
 
@@ -38,9 +47,9 @@ Documents must be trusted, unlocked and at most 16 MB. Extraction is capped at 2
 
 ## What the tools check
 
-- Small text projects support up to 120 text files, under 1,200,000 decoded characters and four relative path components. Code copies are normalized to UTF-8. Up to 32 local PNG, JPEG, WebP, GIF or ICO files totaling 8 MB can accompany the text. Workshop carries package.json, requirements.txt and setup.py as text without executing package scripts. It can omit unsupported assets, hidden or generated folders and interpreter startup files. Check the omission list. Use your normal environment for package builds, backends and larger applications.
-- Browser checks use temporary Chromium contexts with restricted networking at 360, 390 and 1280 pixels. Layout tests default to JavaScript off. Requested interactive tests run the staged site's JavaScript. Use only trusted sites. Tests cover loaded content, horizontal overflow, errors and up to ten requested steps using simple element IDs. They can fill, click, select, check, uncheck or compare exact visible text. A pass covers only the measured conditions.
-- The staging tools check Python, JSON, JS and HTML where supported. They do not run Python programs or shell commands. Individual text inputs are limited to 2 MB. CAD inputs are limited to 25 MB. STL coordinates are assumed to be mm. A fit check compares aligned bounding boxes and cannot establish strength, printability or mechanical tolerances.
+- Text projects support up to 400 text files, 4,000,000 decoded characters and 12 folder levels. Code copies are normalized to UTF-8. Up to 120 local PNG, JPEG, WebP, GIF or ICO files totaling 24 MB can accompany the text. Workshop carries package.json, requirements.txt and setup.py as text without executing package scripts. It can omit unsupported assets, hidden or generated folders and interpreter startup files. Check the omission list. run_project can install packages and run builds and backends for the length of one run.
+- Browser checks use temporary Chromium contexts with restricted networking at 360, 390 and 1280 pixels. Layout tests default to JavaScript off. Requested interactive tests run the staged site's JavaScript. Use only trusted sites. Tests cover loaded content, horizontal overflow, errors and up to twenty requested steps using simple element IDs. They can fill, click, select, check, uncheck or compare exact visible text. A pass covers only the measured conditions.
+- The staging tools check Python, JSON, JS and HTML where supported. Staging does not run programs. Use run_project for that. Individual text inputs are limited to 2 MB. CAD inputs are limited to 25 MB. STL coordinates are assumed to be mm. A fit check compares aligned bounding boxes and cannot establish strength, printability or mechanical tolerances.
 - Unsloth Studio can offer an enabled connector to other chats with MCP selected. Use it with a trusted local model. The helper uses 127.0.0.1 port 18871, checks a local credential and runs until disabled or Windows signs out. No startup task is required.
 
 ## Web research and shopping

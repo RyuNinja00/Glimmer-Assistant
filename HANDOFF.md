@@ -1,6 +1,30 @@
 # Glimmer Workshop development handoff
 
-## Start here · December 22, 2026
+## Start here · RC3 · December 22, 2026
+
+`main` now holds **2.0.0-rc.3** as source. Read [AGENTS.md](AGENTS.md), then [the RC3 record](docs/RC3.md). It lists every change, limit and untested path. The signed stable download is still 1.6.3. The owner's installed copy has not been updated.
+
+RC3 gives Glimmer a work loop: map, edit, **run**, read the failure, fix, **apply with undo**, and a saved plan. It also makes tool errors readable. Uncensored defaults, permissions, sampling and the tuned model profile are unchanged. Keep them that way.
+
+**Next, in order**
+
+1. On the owner's PC run `tests/run_all.py`, then **Update Glimmer.cmd**. Check the approval prompts for `run_project` and `apply_project` in a desktop chat, and how long Unsloth Studio waits for a slow run.
+2. Run `tests/harness_hard.py --repeat 3` for a first competence score. Then compare `--effort high`. Change a default only if the pass rate improves beyond its 95% range.
+3. Work on the weakest tasks first. Look at which tool result misled the model before adding prompt text. The prompt is at its 10,000-character budget, so replace wording rather than append.
+4. Measure 32,768 context on a 12 GB card, then build, sign and test an RC3 installer.
+
+| Area | Files |
+| --- | --- |
+| Running code | [project_run.py](outputs/Glimmer-Studio/project_run.py), [Run settings.json](outputs/Glimmer-Studio/Run%20settings.json) |
+| Apply, undo, linked folders, GitHub import | [project_apply.py](outputs/Glimmer-Studio/project_apply.py), [link_project.py](outputs/Glimmer-Studio/link_project.py) |
+| Saved plans | [project_tasks.py](outputs/Glimmer-Studio/project_tasks.py) |
+| Error text, file rules, redaction, edits | [workshop.py](outputs/Glimmer-Studio/workshop.py): `explain`, `filename`, `redact`, `_near_match` |
+| Updating a source install | [source_update.py](work/source_update.py), [Update Glimmer.cmd](Update%20Glimmer.cmd) |
+| Tests | [harness_rc3.py](tests/harness_rc3.py), [harness_hard.py](tests/harness_hard.py), [run_all.py](tests/run_all.py), [manual Windows workflow](.github/workflows/source-checks.yml) |
+
+A new tool must be added to the lists in `health.py`, `controls.py`, `work/install.py`, `work/deferral/catalog.py`, `work/deferral/check.py`, the launcher text in `work/windows/Glimmer.cs` and the count assertions in `tests`.
+
+## Before RC3 · December 22, 2026
 
 The latest [Windows timing and vision study](docs/WINDOWS-PROMPT-REUSE.md) follows the [first visual validation](docs/WINDOWS-VISUAL-VALIDATION.md). Read [AGENTS.md](AGENTS.md) and the [capability record](docs/CAPABILITIES.md) before editing. The installed 21-tool profile and the 23-tool development source are still separate. Keep the owner's customized favorite, model, permissions and search preferences intact.
 

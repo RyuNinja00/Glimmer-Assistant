@@ -147,7 +147,7 @@ def view(file):
 HIDDEN='[redacted]'
 _PEM=re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)',re.S)
 _TOKEN=re.compile(r'\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,})')
-_ASSIGNED=re.compile(r"""(?i)((?:api[_-]?key|access_token|password|secret)\w*["']?[ \t]*[:=][ \t]*)(?:(["'])([^"'\n]{6,})\2|([^\s"']{6,}))""")
+_ASSIGNED=re.compile(r"""(?i)((?:api[_-]?key|access_token|password|secret)(?:s|_?key|_?token|_?hash)?["']?[ \t]*[:=][ \t]*)(?:(["'])([^"'\n]{6,})\2|([^\s"']{6,}))""")
 def redact(text,ext=''):
     """Hide credential values without hiding the file. Line numbers stay the same."""
     code=ext.lower() in CODE
@@ -156,6 +156,8 @@ def redact(text,ext=''):
         value=quoted or bare
         if re.match(r'\$\{|\$\(|\{\{|<|%|\[redacted|process\.env|os\.(?:environ|getenv)|import\.meta',value):return m[0]
         # In source code an unquoted value is a type, variable or call, not a secret.
+        # A sentence is a label or message.
+        if quoted and len(quoted.split())>=3:return m[0]
         if bare and (code or re.match(r'[A-Za-z_][\w.]*\(',bare)):return m[0]
         return head+(quote+HIDDEN+quote if quote else HIDDEN)
     text=_PEM.sub(lambda m:'\n'.join(HIDDEN for _ in m[0].split('\n')),text)

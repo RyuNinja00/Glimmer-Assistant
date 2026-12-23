@@ -328,6 +328,11 @@ def register(w):
                     log.flush()
                     try:
                         real = resolve(args, cwd, w)
+                        # Scripts that call python or an installed tool find the project's own first.
+                        tools = Path(project_python()).parent if (WORK/'run-env').is_dir() else None
+                        path = next((k for k in env if k.upper() == 'PATH'), 'PATH')
+                        if tools and not env.get(path, '').startswith(str(tools)):
+                            env[path] = str(tools)+os.pathsep+env.get(path, '')
                         row, offset = execute(real, cwd, {**env, **extra}, input_text, max(1, deadline-time.monotonic()), log)
                     except (ValueError, OSError) as exc:
                         offset = log.tell()

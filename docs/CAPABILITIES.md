@@ -1,5 +1,16 @@
 # Workshop capability changes and verification
 
+## RC3 competence tools and visible errors · December 22, 2026
+
+**Approval.** The owner asked for everything needed to make RC3 a competent assistant, without changing its uncensored nature or adding blocks. The [RC3 record](RC3.md) covers behavior, tests and gaps.
+
+- **Added.** `run_project`, `apply_project`, `track_task` and `import_github`. File creation, rewriting and deletion in `revise_project`. Owner-only **Link project.cmd** and **Update Glimmer.cmd**. No tool or parameter was removed.
+- **Loosened.** Project size limits, file names and types, the 500-folder limit, whole-file refusals over a possible credential and the plate edge rule.
+- **Side effects.** `run_project` executes programs with the owner's Windows permissions and can use the network. `apply_project` changes files in Inbox and in folders the owner linked. `track_task` and tool results write short activity notes to a private Tasks folder. Chats are never read.
+- **Protections kept.** Credential values stay out of chat, index and logs. Sensitive file names, links, private network addresses, site decisions and account actions are handled as before.
+- **False positives.** Redaction can hide a harmless value such as `password: required` in a text file. The file itself is unaffected. An edit that includes the `[redacted]` marker is refused so it cannot overwrite the real value.
+- **Reverse it.** Set `"enabled": "off"` in Run settings.json to stop project runs. Restore the previous version with `Update Glimmer.cmd --restore`, or check out `c1f81de`.
+
 ## Windows prompt reuse and visual accuracy · December 22, 2026
 
 The owner requested follow-up work on caching, turns and visual accuracy. See the [timings, unsuccessful attempts and recovery](WINDOWS-PROMPT-REUSE.md). Fixed-seed benchmarks remain the default. The optional unseeded comparison allows prompt reuse. The assistant guidance distinguishes file recovery, operands and CAD measurement from design checks. Batch reads can return 300 lines within the existing character budget. Individual reads retain their cursor at 180. Resume results cite the full action source, preserve multiline bullets and flag clipped lists. A continued Markdown paragraph may now appear with its preceding bullet.

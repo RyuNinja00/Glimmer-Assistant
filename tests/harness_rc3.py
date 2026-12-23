@@ -151,6 +151,9 @@ class Projects(Workspace):
         self.assertIn("5: after", first[2]["lines"])
         copy = w.OUT.parent/outputs[-1]["relative_folder"]
         self.assertIn(SECRET, (copy/"conf.py").read_text())
+        for harmless in ('secretary = "Anna Smithson"', 'password_label = "Choose one"', 'password = "Enter your new password"', "password: str = Field()"):
+            self.assertEqual(w.redact(harmless, ".py"), harmless)
+        self.assertNotIn(SECRET, w.redact(f'{{"client_secret_key": "{SECRET}"}}', ".json"))
         self.fails("revise_project", "hidden credential", folder="Inbox/Keys",
                    edits=[dict(file="conf.py", content='password = "[redacted]"\nport = 82\n')][:1]+[dict(file="conf.py", old='"[redacted]"', new='"x"')])
         for p in (DESK/"Index").glob("*") if (DESK/"Index").is_dir() else ():
