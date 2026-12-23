@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import ast, csv, difflib, hashlib, io, json, math, operator, os, re, secrets
 import statistics, subprocess, sys, time
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -133,16 +133,22 @@ def list_files(folder:str="Inbox",offset:int=0)->str:
     rows.sort(key=lambda x:(-x[0],x[1].casefold()))
     return js(dict(folder=str(directory),entries=[r[1] for r in rows[offset:offset+80]],
                    total=len(rows),limit=80,next_offset=offset+80 if len(rows)>offset+80 else None))
-@tool()
-def read_file(file:str,first_line:int=1,contains:str="",first_column:int=1,end_line:int=0,context_lines:int=0)->str:
-    """Read numbered text, PDF pages, DOCX paragraphs or stored XLSX cells. No OCR. Resume clipped lines/files with next (first_line, first_column). Repeat literal contains, context_lines (0-10) and inclusive end_line if used."""
+def _parse_read_spec(spec,default_first,default_end):
+    m=re.match(r'^(.+\.[A-Za-z0-9]{1,8}):([1-9][0-9]*)-([1-9][0-9]*)$',spec.strip())
+    if m:
+        return m.group(1),int(m.group(2)),int(m.group(3))
+    return spec,default_first,default_end
+
+def _load_readable(file):
     if Path(file).suffix.lower() in DOCS:
         path=locate(file,DOCS)
         proc=subprocess.run([sys.executable,'-I','-B',str(Path(__file__).with_name('document_text.py')),path.suffix.lower()],
             input=path.read_bytes(),capture_output=True,timeout=24,creationflags=NO_WINDOW)
         check(proc.returncode==0,'Document extraction failed. '+proc.stderr.decode('utf8','replace')[-225:])
-        body=screen(proc.stdout.decode('utf8'))
-    else:body=read(file)
+        return screen(proc.stdout.decode('utf8'))
+    return read(file)
+
+def _slice_body(file,body,first_line,contains,first_column,end_line,context_lines,char_limit=10500,hard_limit=12500,line_limit=180):
     check(first_line>=1 and first_column>=1 and len(contains)<=120 and end_line>=0 and (end_line==0 or end_line>=first_line) and 0<=context_lines<=10,'Invalid read position or filter')
     lines=body.splitlines()
     stop=min(len(lines),end_line) if end_line else len(lines)
@@ -168,21 +174,57 @@ def read_file(file:str,first_line:int=1,contains:str="",first_column:int=1,end_l
         piece=t[start:start+2400]
         chunk=f'{i}: '+piece
         cost=len(js(chunk))+2
-        if out and size+cost>12500:
+        if out and size+cost>hard_limit:
             resume=dict(first_line=i,first_column=start+1)
             break
-        if cost>12500:
-            piece=preview(piece,12000)
+        if cost>hard_limit:
+            piece=preview(piece,max(200,hard_limit-500))
             chunk=f'{i}: '+piece
         out.append(chunk);size+=cost
         if len(t)>start+len(piece):
             resume=dict(first_line=i,first_column=start+len(piece)+1)
             break
-        if size>=10500 or len(out)>=180:
+        if size>=char_limit or len(out)>=line_limit:
             more=next(indices,None)
             if more is not None:resume=dict(first_line=more,first_column=1)
             break
-    return js(dict(file=file,normalized_sha256=digest(body.encode()),total_lines=len(lines),lines=out,next=resume))
+    return dict(file=file,normalized_sha256=digest(body.encode()),total_lines=len(lines),lines=out,next=resume)
+
+@tool()
+def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,end_line:int=0,context_lines:int=0,files:list[str]=[])->str:
+    """Read numbered text, PDF pages, DOCX paragraphs or stored XLSX cells (no OCR). Pass file for one target, or files (1-6 paths, optional path:start-end) to batch reads in one turn. Resume clipped output with next; repeat literal contains, context_lines (0-10) and inclusive end_line if used."""
+    if file and files:
+        raise Feedback('Provide either file or files, not both.')
+    if not file and not files:
+        raise Feedback('Provide file or 1 to 6 paths in files.')
+    if files:
+        if not (1<=len(files)<=6) or any(not isinstance(item,str) or not item.strip() for item in files):
+            raise Feedback('Provide 1 to 6 non-empty file paths in files.')
+        specs=[]
+        for raw in files:
+            target,fl,el=_parse_read_spec(raw,first_line,end_line)
+            check(fl>=1 and el>=0 and (el==0 or el>=fl),'Invalid read position or filter')
+            locate(target,DOCS if Path(target).suffix.lower() in DOCS else TEXT)
+            specs.append((target,fl,el))
+        results=[];unread=[];used=0;total_budget=13200
+        for idx,(target,fl,el) in enumerate(specs):
+            remaining=total_budget-used
+            left_count=len(specs)-idx
+            if results and remaining<700:
+                unread=[t for t,_,_ in specs[idx:]]
+                break
+            share=remaining//left_count
+            per_soft=max(600,min(10500,share-250))
+            per_hard=max(700,min(12500,share-100))
+            entry=_slice_body(target,_load_readable(target),fl,contains,first_column,el,context_lines,
+                              char_limit=per_soft,hard_limit=per_hard,line_limit=180)
+            used+=len(js(entry))+2
+            results.append(entry)
+        payload=dict(batch=True,count=len(results),files=results)
+        if unread:payload['unread_files']=unread
+        return js(payload)
+    target,fl,el=_parse_read_spec(file,first_line,end_line)
+    return js(_slice_body(target,_load_readable(target),fl,contains,first_column,el,context_lines))
 
 @tool()
 def summarize_csv(file:str)->str:
@@ -346,7 +388,7 @@ def validate(name,text):
 def stage_code(files:dict[str,str],project:str='')->str:
     """Create one or more new complete code or document files in a fresh Results folder. Supply a mapping of relative names to full text. Checks Python, JSON, JS and HTML syntax where supported. Does not execute generated code or change originals."""
     return stage(files,{},project=project)
-def edit_hint(body,old,name):
+def edit_hint(body,old,name,line_offset=0):
     count=body.count(old) if old else 0
     if not old:return 'Empty old text in '+name
     if count>1:
@@ -354,8 +396,8 @@ def edit_hint(body,old,name):
         while len(starts)<8:
             idx=body.find(old,pos)
             if idx<0:break
-            starts.append(body.count('\n',0,idx)+1);pos=idx+1
-        return f'Found {count} occurrences in {name} at lines {starts}. Include 1-2 surrounding lines to make old unique.'
+            starts.append(body.count('\n',0,idx)+1+line_offset);pos=idx+1
+        return f'Found {count} occurrences in {name} at lines {starts}. Include 1-2 surrounding lines or pass start_line/end_line.'
     lines=body.splitlines()
     probe=next((x.strip() for x in old.splitlines() if x.strip()),old.strip())
     near=difflib.get_close_matches(probe[:160],dict.fromkeys(x.strip()[:160] for x in lines),n=3,cutoff=0.45)
@@ -363,8 +405,28 @@ def edit_hint(body,old,name):
     for cand in near:
         for i,line in enumerate(lines,1):
             if line.strip()[:160]==cand:
-                hits.append(f'line {i}: {line.strip()[:90]}');break
+                hits.append(f'line {i+line_offset}: {line.strip()[:90]}');break
     return ('No exact match in '+name+('. Closest lines: '+'; '.join(hits) if hits else '. Call read_file to inspect exact text.'))
+
+def _apply_unique_edit(src,old,new,label,start_line=0,end_line=0,prefix_msg='Replacement must match once and change text in '):
+    check(isinstance(old,str) and isinstance(new,str) and old and old!=new,prefix_msg+label)
+    check(isinstance(start_line,int) and not isinstance(start_line,bool) and start_line>=0
+          and isinstance(end_line,int) and not isinstance(end_line,bool) and end_line>=0,'Invalid line range')
+    if not start_line and not end_line:
+        if src.count(old)!=1:raise Feedback(prefix_msg+label+'. '+edit_hint(src,old,label))
+        return src.replace(old,new)
+    lines=src.splitlines(keepends=True)
+    total=len(lines)
+    first=start_line or 1
+    stop=min(total,end_line) if end_line else total
+    if not (1<=first<=total and (end_line==0 or end_line>=first)):
+        raise Feedback(f'Invalid line range {first}-{end_line} for {label} (total {total} lines)')
+    prefix=''.join(lines[:first-1])
+    window=''.join(lines[first-1:stop])
+    suffix=''.join(lines[stop:])
+    if window.count(old)!=1:
+        raise Feedback(f'Expected exactly one occurrence in lines {first}-{stop} of {label}. '+edit_hint(window,old,label,line_offset=first-1))
+    return prefix+window.replace(old,new)+suffix
 
 def cross_check(parsed,assets,links=None):
     """Check references, or collect a bounded sample of local links without running DOM checks."""
@@ -473,13 +535,12 @@ def preview(text,budget):
     return text[:end]
 
 @tool(write=True)
-def patch_copy(file:str,old_text:str,new_text:str,project:str='')->str:
-    """Apply a unique exact replacement in a staged copy of one Inbox or Results text file. Read the original first. Returns a diff and syntax checks. Never edits the source."""
+def patch_copy(file:str,old_text:str,new_text:str,project:str='',start_line:int=0,end_line:int=0)->str:
+    """Apply a unique exact replacement in a staged copy of one Inbox or Results text file (optional start_line/end_line to disambiguate). Read first. Returns diff and syntax checks. Never edits source."""
     src=read(file)
-    check(old_text and old_text!=new_text,'Expected exactly one occurrence and a change')
-    if src.count(old_text)!=1:raise Feedback('Expected exactly one occurrence and a change. '+edit_hint(src,old_text,file))
+    updated=_apply_unique_edit(src,old_text,new_text,file,start_line,end_line,prefix_msg='Expected exactly one occurrence and a change in ')
     name=locate(file).name
-    return stage({name:src.replace(old_text,new_text)},{name:src},project=project,source=rel(locate(file)))
+    return stage({name:updated},{name:src},project=project,source=rel(locate(file)))
 def stage(files,originals,assets=None,project='',source='',omitted=()):
     assets=assets or {}
     check(0<len(files)<=120 and sum(len(x) for x in files.values())<1200000,'Need 1-120 files within 1200k characters')
@@ -721,21 +782,19 @@ def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool
                 files=rows[start:stop],images=images[max(0,start-len(rows)):max(0,stop-len(rows))])
     return compact(data)
 
-def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
-    """Stage a whole small text project into a NEW Results folder. folder is Inbox/Name or Results/Code-... . edits is a list of {file,old,new} with exact unique text, filenames relative to folder. Use [] for unchanged copy. Keeps supported text and local raster images, verifies syntax and records diff. No edits in place."""
+def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
+    """Stage a whole small text project into a NEW Results folder. folder is Inbox/Name or Results/Code-... . edits is a list of {file,old,new} (optional start_line, end_line) with exact unique text, filenames relative to folder. Use [] for unchanged copy. Keeps supported text and local raster images, verifies syntax and records diff. No edits in place."""
     files,skipped,assets=bundle(folder)
     check(len(edits)<=24 and len(js(edits))<100000,'Use fewer or smaller edits')
     result=files.copy()
     for edit in edits:
-        check(set(edit)=={'file','old','new'},'Each edit needs file, old, new')
+        check(isinstance(edit,dict) and {'file','old','new'}<=set(edit)<= {'file','old','new','start_line','end_line'},'Each edit needs file, old, new (optional start_line, end_line)')
+        check(isinstance(edit['file'],str),'Each edit needs file, old, new')
         name=edit['file'].replace('\\','/')
         prefix=folder.replace('\\','/').rstrip('/')+'/'
         if name.startswith(prefix):name=name[len(prefix):]
         check(name in files,'Use a filename from project_map')
-        old,new=edit['old'],edit['new']
-        check(old and old!=new,'Replacement must match once and change text in '+name)
-        if result[name].count(old)!=1:raise Feedback('Replacement must match once and change text in '+name+'. '+edit_hint(result[name],old,name))
-        result[name]=result[name].replace(old,new)
+        result[name]=_apply_unique_edit(result[name],edit['old'],edit['new'],name,edit.get('start_line',0),edit.get('end_line',0))
     check(not edits or result!=files,'Edits canceled out')
     r=json.loads(stage(result,files,assets,project=project,source=folder,omitted=skipped))
     manifest=r.pop('files')
@@ -750,8 +809,8 @@ def revise_project(folder:str,edits:list[dict[str,str]],project:str='')->str:
     return js(r)
 
 @tool(write=True,name='revise_project')
-def chat_revision(folder:str,edits:list[dict[str,str]],project:str='',full:bool=False)->str:
-    """Stage a NEW Results copy with local images. Read targets first. edits: [{file,old,new}] with relative paths and exact unique text, or [] to copy. Full hashes on disk or inline with full=true."""
+def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=False)->str:
+    """Stage a NEW Results copy with local images. Read targets first. edits: [{file,old,new}] (optional start_line, end_line) with relative paths and exact unique text, or [] to copy. Full hashes on disk or inline with full=true."""
     raw=revise_project(folder,edits,project)
     if full or len(raw)<=6000:return raw
     result=json.loads(raw)

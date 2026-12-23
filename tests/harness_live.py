@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--tree", type=Path, default=ROOT)
 parser.add_argument("--cases", nargs="+")
+parser.add_argument("--stream", action="store_true", help="Use stream=True + thread_id + stream_options.include_usage to measure real KV prefix caching.")
+parser.add_argument("--keep-reasoning", action="store_true", help="Preserve reasoning_content across assistant tool-call turns.")
 args = parser.parse_args()
 desk = args.tree.resolve() / "outputs/Glimmer-Studio"
 sys.path[:0] = list(map(str, [desk, ROOT/"work", ROOT/"work/deferral"]))
@@ -100,27 +102,78 @@ async def trial(case, client, http, model, tools):
                 dict(role="user", content=TASKS[case])]
     row = dict(case=case, events=[], usage=[], stop="turn limit")
     start = time.monotonic()
+    thread_id = f"live-{case}-{time.time_ns()}"
     for turn in range(12):
+        body = dict(model=model, tools=tools, messages=messages, temperature=0.15,
+                    seed=42, reasoning_effort="medium", enable_tools=False,
+                    stream=bool(args.stream), max_tokens=2048)
+        if args.stream:
+            body["thread_id"] = thread_id
+            body["stream_options"] = {"include_usage": True}
         response = http.post(local.base+"/v1/chat/completions", timeout=200, allow_redirects=False,
                              headers={"Authorization": "Bearer "+local.key},
-                             json=dict(model=model, tools=tools, messages=messages, temperature=0.15,
-                                       seed=42, reasoning_effort="medium", enable_tools=False,
-                                       stream=False, max_tokens=2048))
+                             json=body, stream=bool(args.stream))
         if response.status_code != 200:
             row["stop"] = "HTTP "+str(response.status_code)
             break
-        reply = response.json()
-        u = reply["usage"]
-        row["usage"].append([u["prompt_tokens"], u["completion_tokens"],
+        if args.stream:
+            u = {}
+            timings = {}
+            content_parts = []
+            reason_parts = []
+            tc_map = {}
+            finish_reason = "stop"
+            for line in response.iter_lines(chunk_size=1):
+                if not line or not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
+                    continue
+                frame = json.loads(line[5:])
+                if frame.get("usage"):
+                    u = frame["usage"]
+                if frame.get("timings"):
+                    timings = frame["timings"]
+                for ch in frame.get("choices") or []:
+                    if ch.get("finish_reason"):
+                        finish_reason = ch["finish_reason"]
+                    delta = ch.get("delta") or {}
+                    if delta.get("content"):
+                        content_parts.append(delta["content"])
+                    if delta.get("reasoning_content"):
+                        reason_parts.append(delta["reasoning_content"])
+                    for tc in delta.get("tool_calls") or []:
+                        idx = tc.get("index", 0)
+                        slot = tc_map.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
+                        if tc.get("id"):
+                            slot["id"] = tc["id"]
+                        fn_d = tc.get("function") or {}
+                        if fn_d.get("name"):
+                            slot["function"]["name"] += fn_d["name"]
+                        if fn_d.get("arguments"):
+                            slot["function"]["arguments"] += fn_d["arguments"]
+            calls = [tc_map[k] for k in sorted(tc_map)]
+            msg = {"role": "assistant", "content": "".join(content_parts) or None}
+            if calls:
+                msg["tool_calls"] = calls
+            if reason_parts:
+                msg["reasoning_content"] = "".join(reason_parts)
+            choice = {"finish_reason": finish_reason, "message": msg}
+        else:
+            reply = response.json()
+            u = reply.get("usage") or {}
+            timings = reply.get("timings") or {}
+            choice = reply["choices"][0]
+            msg = choice["message"]
+            calls = msg.get("tool_calls") or []
+        cached_val = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
+        if not cached_val and timings.get("cache_n") is not None:
+            cached_val = timings.get("cache_n")
+        row["usage"].append([u.get("prompt_tokens", 0), u.get("completion_tokens", 0),
                              (u.get("completion_tokens_details") or {}).get("reasoning_tokens"),
-                             (u.get("prompt_tokens_details") or {}).get("cached_tokens")])
-        choice = reply["choices"][0]
-        msg = choice["message"]
-        calls = msg.get("tool_calls") or []
+                             cached_val])
         if not calls or choice["finish_reason"] == "length":
             row.update(stop=choice["finish_reason"], answer=(msg.get("content") or "")[:900])
             break
-        messages.append({k: msg[k] for k in ("role", "content", "tool_calls")})
+        keep_keys = ("role", "content", "tool_calls", "reasoning_content") if args.keep_reasoning else ("role", "content", "tool_calls")
+        messages.append({k: msg[k] for k in keep_keys if k in msg})
         for call in calls:
             fn = call["function"]
             name = fn["name"]
@@ -134,7 +187,8 @@ async def trial(case, client, http, model, tools):
             except (TypeError, ValueError):
                 text, error = "Invalid arguments or outside synthetic trial", True
                 data = {}
-            row["events"].append([name, data.get("file", ""), error, len(text), data.get("first_line", 1)])
+            target_label = data.get("file", "") or ",".join(data.get("files") or [])
+            row["events"].append([name, target_label, error, len(text), data.get("first_line", 1)])
             messages.append(dict(role="tool", tool_call_id=call["id"], content=text[:16000]))
     row["seconds"] = round(time.monotonic()-start, 2)
     scale.verify_source(w.BOX, original)

@@ -1,5 +1,15 @@
 # Workshop capability changes and verification
 
+## Turn-reduction upgrades & KV-cache investigation
+
+Following the [Windows audit](WINDOWS-AUDIT.md), investigation of `"cached": 0` in [evidence/windows-audit.json](../evidence/windows-audit.json) showed that real Unsloth Studio registered sessions ([evidence/map-checks.json](../evidence/map-checks.json), using `stream=True` + `thread_id`) already achieve **96.9–99.2% KV prefix cache hits** with static prompts and tool schemas, whereas `tests/harness_live.py` sent non-streaming `stream=False` requests without `thread_id`/`stream_options` and stripped `reasoning_content` across turns. To reduce multi-turn round-trips and measure KV prefix reuse cleanly without adding new tools (catalog remains **23 tools**):
+
+- **Batch `read_file`:** [workshop.py](../outputs/Glimmer-Studio/workshop.py) `read_file` now accepts optional `files: list[str]` (1–6 paths, optional `path:start-end` suffix) with fair-share per-file budgeting inside a 13,200-char MCP cap, up-front `locate` + `screen` checks, and `unread_files` overflow reporting. Existing single-file calls remain byte-compatible.
+- **Line-scoped edits:** `patch_copy` (`start_line`/`end_line`) and `revise_project` (optional `start_line`/`end_line` per edit dict) now share `_apply_unique_edit`, allowing first-try disambiguation of repeated lines while still requiring exactly one exact match inside the target range and returning file-adjusted line numbers on failure. [work/install.py](../work/install.py) `current_project_tools` and [tests/registration.py](../tests/registration.py) check the new parameters before reusing cached connectors.
+- **KV-cache benchmark flags:** [tests/harness_live.py](../tests/harness_live.py) adds opt-in `--stream` (`stream=True`, `thread_id`, `stream_options={"include_usage": True}`) and `--keep-reasoning` flags plus `timings.cache_n` fallback while keeping its default mode apples-to-apples with earlier runs.
+- **Tests run & remaining check:** `tests/harness_turn_savings.py` (3/3), `tests/harness_vision.py` (9/9), `tests/harness_browser_stack.py` (5/5), `tests/harness_rag.py` (5/5), and `tests/verify_release.py` passed offline (`Instructions.txt` at 8,785 chars). Live Windows runs of `tests/harness_live.py` (both default and `--stream`), `tests/harness_v2.py`, and `tests/registration.py` under Unsloth Studio Python remain to be measured on hardware.
+- **Rollback:** Restore `outputs/Glimmer-Studio/workshop.py`, `Instructions.txt`, `work/install.py`, and `tests/harness_live.py` from `9b372b8` and refresh the Workshop connector.
+
 ## Prompt & schema overhead optimization and CPU vision size guidance
 
 Following the [Windows audit](WINDOWS-AUDIT.md) (which measured +1,012 prompt tokens/turn on `f471f03` relative to the 21-tool baseline `c3d6a82`), `codex/harness-v2` deduplicates [Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt) and tightens only the three new/expanded tool descriptions (`browser_read`, `inspect_image`, `search_project`), leaving all 20 original tool descriptions, all parameter schemas, all section headings (`work/deferral/catalog.py`), and all safety/capability rules intact.

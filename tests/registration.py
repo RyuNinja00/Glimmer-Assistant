@@ -221,6 +221,12 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
             next(t for t in tools if t["name"] == "inspect_image")["inputSchema"]["properties"].pop("detail")
             attempt("older tools")
             tools[:] = deepcopy(current)
+            next(t for t in tools if t["name"] == "read_file")["inputSchema"]["properties"].pop("files")
+            attempt("older tools")
+            tools[:] = deepcopy(current)
+            next(t for t in tools if t["name"] == "patch_copy")["inputSchema"]["properties"].pop("start_line")
+            attempt("older tools")
+            tools[:] = deepcopy(current)
             next(t for t in tools if t["name"] == "search_project")["inputSchema"]["properties"].pop("mode")
             attempt("older tools")
             tools[:] = current
