@@ -34,7 +34,7 @@ def check():
     if assistant['description']!=(D/'Instructions.txt').read_text('utf8').strip():print('Note: instructions differ from saved defaults.')
     check_tools(get('/api/mcp/servers/'+sid+'/tools'))
     require(not matches[0].get('disabled_tools'),'Some tools are individually disabled in Unsloth Studio.')
-    for item in (D/'workshop.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'project_memory.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'vision_worker.py',D/'Vision settings.json',D/'project_rag.py',D/'RAG settings.json',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
+    for item in (D/'workshop.py',D/'cad_preview.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'project_memory.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'vision_worker.py',D/'Vision settings.json',D/'project_rag.py',D/'RAG settings.json',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
         require(item.is_file(),'Missing dependency '+str(item))
     require(any((Path.home()/'AppData/Local/ms-playwright').glob('chromium_headless_shell-*/**/chrome-headless-shell.exe')),'Local Chromium installation not found')
     for path,sha in json.loads((D/'dependencies.json').read_bytes()).items():

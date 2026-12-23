@@ -1,6 +1,6 @@
 # On-demand local vision (Option A)
 
-Glimmer Workshop supports an optional, decoupled local vision worker (`outputs/Glimmer-Studio/vision_worker.py`) exposed through the read-only `inspect_image` tool and optional `vision_question` verification on `browser_read`.
+Glimmer Workshop supports an optional, decoupled local vision worker (`outputs/Glimmer-Studio/vision_worker.py`) exposed through the read-only `inspect_image` tool and optional `vision_question` verification on `browser_read`, `test_page`, `inspect_cad`, and `build_cad`.
 
 It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070 Ti / RTX 5070 Ti) where loading Muse-Glimmer 1.5's own 2.06–3.85 GB vision projector into VRAM would evict LLM layers or KV cache and slow down text generation.
 
@@ -8,15 +8,15 @@ It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070
 
 1. **CPU by default.** Workshop hides CUDA devices from the CPU child and requests `-ngl 0 --no-mmproj-offload`. It leaves the main text model settings alone. The two processes still share host RAM, CPU and memory bandwidth. Check actual GPU usage on your hardware.
 2. **Warm-on-demand sidecar with idle auto-unload:** The worker stays stopped (0 bytes RAM, 0% CPU) until the first vision request. Once started, it remains warm in system RAM across follow-up calls for `idle_ttl_seconds` (default `300` seconds = 5 minutes), then terminates automatically to reclaim RAM.
-3. **Overlapped background prewarm in `browser_read`:** Passing `vision_question` alongside `image_count` starts `prewarm_async()` *before* Chromium renders the page or downloads image bytes, hiding cold-start load time behind network/browser I/O. Concurrent callers ride the same startup cleanly without double-spawning.
+3. **Overlapped background prewarm:** Passing `vision_question` on `browser_read` (with `image_count`), `test_page`, `inspect_cad` (for `.stl`), or `build_cad` starts `prewarm_async()` *before* Chromium or CadQuery finishes, hiding cold-start load time behind browser/CAD work. Concurrent callers ride the same startup cleanly without double-spawning.
 4. **Resolution & token budgeting (`detail` profiles):** Pillow normalizes, strips EXIF, composites alpha on neutral gray, and resizes before base64 encoding:
    - `fast` *(default)*: 448 px max edge, JPEG q82, 160 max tokens — lowest CPU patch-encoding latency for photo checks and verification.
-   - `balanced`: 768 px max edge, JPEG q88, 320 max tokens — UI layouts, charts, diagrams, CAD renders.
+   - `balanced`: 768 px max edge, JPEG q88, 320 max tokens — UI layouts, charts, diagrams, 4-view CAD renders (`cad_preview.py`).
    - `high`: 1280 px max edge, JPEG q92, 640 max tokens — dense OCR, screenshots, fine labels.
 5. **Answer handling.** The worker requests direct answers. Muse-Glimmer image requests also ask for low reasoning effort because its template can ignore the thinking switch. This only affects the image worker. A timeout, truncated answer or missing final response produces an error. A model may still be wrong. Only a `match` verdict counts toward `vision_matches`.
 6. **CPU threads & model-size guidance.** The default tries to leave capacity for the main model. Running a 30B model on CPU took 88–118 s per uncached image in the Windows audit and exceeded the 60 s default timeout; `vision_worker.py --status` now reports `model_size_gb` and adds a non-blocking `latency_warning` when a CPU model+mmproj pair exceeds 6 GB.
 7. **Pixel checks and cache.** Pillow examines transparency first, including PNG color keys. Invisible placeholders can be identified without inference. Explicit pixel questions and small visible icons still work. Repeated inspections can reuse a cache entry. OCR and UI text retain case. Time varies with image size and hardware.
-8. **Single-call batching:** `inspect_image(files=[...])` inspects up to 4 local images in one tool turn, avoiding extra 30B main-model round-trips.
+8. **Single-call batching & built-in visual checks:** `inspect_image(files=[...])` inspects up to 4 local images in one turn. `test_page(..., screenshots=true, vision_question=...)` saves 390/1280px PNGs in `Results/Check-.../` and checks UI layout. `build_cad(..., preview=true)` and `inspect_cad(..., vision_question=...)` use `cad_preview.py` (pure Python + Pillow) to render 4-view shaded STL PNGs (Front, Right, Top, Isometric).
 
 ## Setup on Windows
 

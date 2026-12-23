@@ -100,6 +100,10 @@ const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src
    let extraRow={};
    if(overflowElements.length)extraRow.overflow_elements=overflowElements;
    if(availableIds.length)extraRow.available_ids=availableIds;
+   if(input.capture_screenshots&&(width===390||width===1280)){
+    const shot=await page.screenshot({type:'png',fullPage:false}).catch(()=>null);
+    if(shot&&shot.length<=1500000)extraRow._screenshot_b64=shot.toString('base64');
+   }
    await context.close();
    rows.push({width,passed:!errors.size,overflow_px:overflow,visible_chars:textLength,stepsDone,observed,errors:[...errors],...extraRow});
   }

@@ -194,12 +194,15 @@ def check_port(a):
 
 
 def current_project_tools(tools):
-    """Check cached map, read, patch, receipt, browser, vision and RAG descriptors before reusing a connector."""
+    """Check cached map, read, patch, receipt, CAD, page, browser, vision and RAG descriptors before reusing a connector."""
     schemas = {t["name"]: (t.get("inputSchema") or {}).get("properties", {}) for t in tools}
     return ("files" in schemas.get("read_file", {})
               and {"start_line", "end_line"} <= schemas.get("patch_copy", {}).keys()
               and {"any_of", "cursor", "full"} <= schemas.get("project_map", {}).keys()
               and "full" in schemas.get("revise_project", {})
+              and {"screenshots", "vision_question"} <= schemas.get("test_page", {}).keys()
+              and "vision_question" in schemas.get("inspect_cad", {})
+              and {"preview", "vision_question"} <= schemas.get("build_cad", {}).keys()
               and {"image_count", "start_image", "vision_question", "vision_detail", "allow_duplicates", "load_page_images"} <= schemas.get("browser_read", {}).keys()
               and {"file", "files", "question", "mode", "detail", "action"} <= schemas.get("inspect_image", {}).keys()
               and {"folder", "query", "project", "mode", "action"} <= schemas.get("search_project", {}).keys())

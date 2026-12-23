@@ -315,11 +315,27 @@ def cad(mode,source,dest=None):
             raise Feedback('CAD verification failed. '+msg[-1][:210])
         raise ValueError('CAD verification failed. '+(msg[-1][:210] if msg else 'No valid result'))
     return json.loads(p.stdout)
+def _vision_args(vision_question:str='',vision_detail:str='')->tuple[str,str]:
+    if vision_detail not in ('','fast','balanced','high'):
+        raise Feedback('vision_detail must be fast, balanced or high.')
+    q=' '.join(str(vision_question or '').split())
+    if len(q)>250:
+        raise Feedback('Shorten vision_question to 250 characters or fewer.')
+    return q,vision_detail
+
+def _trim_vision(vr:dict)->dict:
+    return {k:vr[k] for k in ('status','verdict','visually_verified','verified_by','observation','reason',
+            'cached','cold_start','load_ms','inference_ms') if k in vr}
+
 @tool()
-def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0)->str:
-    """Measure and optionally check fit in a space_mm XYZ box with clearance_per_side_mm. Includes saved design comparison automatically for tray_lid. Measure STL or STEP files from Inbox or Results, or an original sample named bracket, plate, tray_body, tray_lid or tray_assembly. XYZ and volume in mm and mm^3, assuming STL coordinates in mm."""
+def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0,vision_question:str='',vision_detail:str='')->str:
+    """Measure and optionally check fit in a space_mm XYZ box with clearance_per_side_mm. Includes saved design comparison automatically for tray_lid. Measure STL or STEP files from Inbox or Results, or an original sample named bracket, plate, tray_body, tray_lid or tray_assembly. Optional vision_question (vision_detail fast/balanced/high) inspects a read-only 4-view STL preview locally. XYZ and volume in mm and mm^3, assuming STL coordinates in mm."""
+    vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     samples={'bracket':'Bracket/part.stl','plate':'Plate/plate.stl','tray_body':'DryBox-Tray/body.stl','tray_lid':'DryBox-Tray/lid.stl','tray_assembly':'DryBox-Tray/assembled.step'}
     path=dep(samples[file]) if file in samples else locate(file,SHAPES)
+    prewarmed=False
+    if vision_question and path.suffix.lower()=='.stl':
+        prewarmed=vision_worker.prewarm_async()
     measured=cad('inspect',path)
     result=dict(file=file,units='mm, mm^3',measurements=measured)
     if space_mm is not None:
@@ -333,6 +349,23 @@ def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:fl
         result['saved_comparison']=dict(source=saved['source'],assembly_height_mm=asm['extents'][2],clearance_per_side_mm=asm['nominal_clearance_per_side_mm'],
             cover_mm=spec['cover'],skirt_mm=spec['skirt'],assembly_minus_lid_mm=round(asm['extents'][2]-measured['extents'][2],6),
             design_body_height_mm=round(spec['height']-spec['cover'],6),fit_note='Skirt seats inside the body. Clearance is lateral.')
+    if vision_question:
+        if path.suffix.lower()=='.stl':
+            try:
+                png_bytes,meta=cad_preview.render_stl_file(path,title=file)
+                vr=vision_worker.inspect_bytes(png_bytes,question=vision_question,mode='verify',detail=vision_detail)
+                result['visual_check']=dict(
+                    views=meta['views'],extents_mm=meta['extents_mm'],
+                    triangles_total=meta['triangles_total'],triangles_rendered=meta['triangles_rendered'],
+                    vision=_trim_vision(vr),
+                    visually_verified=bool(vr.get('status')=='inspected' and vr.get('visually_verified')),
+                    vision_prewarmed=prewarmed,
+                )
+            except (ValueError,OSError) as exc:
+                result['visual_check']=dict(status='preview_error',visually_verified=False,reason=str(exc)[:180])
+        else:
+            result['visual_check']=dict(status='stl_required',visually_verified=False,
+                reason='4-view visual preview supports STL meshes; pass an .stl file for visual inspection.')
     return js(result)
 @tool()
 def tray_report()->str:
@@ -340,21 +373,51 @@ def tray_report()->str:
     d=json.loads(dep('DryBox-Tray/checks.json').read_bytes())
     return js(dict(source='DryBox-Tray/checks.json',assembled=d['assembled'],parameters=d['parameters'],units=d['units']))
 @tool(write=True)
-def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str='')->str:
-    """Generate new STEP and STL in Results. Units mm. Plate requires width, depth, height (thickness), radius, holes as lists [centerX,centerY,diameter] relative to center. Tray uses original DryBox defaults with optional overrides width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops as ordered lists [add or cut, box or cylX/Y/Z, centerX,centerY,centerZ,sizeX,sizeY,sizeZ] using diameter,length,0 for cylinders. Each operation must leave one solid. Check reports before claiming success."""
+def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str='',preview:bool=False,vision_question:str='',vision_detail:str='')->str:
+    """Generate new STEP and STL in Results. Units mm. Plate requires width, depth, height (thickness), radius, holes as lists [centerX,centerY,diameter] relative to center. Tray uses original DryBox defaults with optional overrides width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops as ordered lists [add or cut, box or cylX/Y/Z, centerX,centerY,centerZ,sizeX,sizeY,sizeZ] using diameter,length,0 for cylinders. Each operation must leave one solid. Optional preview=true saves 4-view STL PNGs; vision_question (vision_detail fast/balanced/high) inspects them locally. Check reports before claiming success."""
+    vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     check(len(js(parameters))<11000,'Too many parameters')
     if kind=='tray':
         parameters={**json.loads(dep('DryBox-Tray/checks.json').read_bytes())['parameters'],**parameters}
     if kind=='plate':
         check(set(parameters)=={'width','depth','height','radius','holes'},'Plate needs width depth height radius holes')
+    want_preview=bool(preview or vision_question)
+    prewarmed=vision_worker.prewarm_async() if vision_question else False
     with pending('CAD') as (tmp,out):
         src=tmp/'spec.json';src.write_text(js(parameters),encoding='utf8')
         data=cad(kind,src,tmp/'parts')
         for name,sha in data['sha256'].items():
             check(digest((tmp/'parts'/name).read_bytes())==sha,'File hash mismatch')
         key=track(tmp,project or ('DryBox' if kind=='tray' else kind),'','parts/checks.json','CAD')
-    dest=out/'parts' 
-    return js(dict(project=key,folder=str(dest),files=[rel(p) for p in dest.iterdir()],verified={k:v for k,v in data.items() if k not in ('sha256','parameters')},parameters=parameters))
+    dest=out/'parts'
+    result=dict(project=key,folder=str(dest),files=[rel(p) for p in dest.iterdir()],verified={k:v for k,v in data.items() if k not in ('sha256','parameters')},parameters=parameters)
+    if want_preview:
+        preview_images=[];visual_checks=[];visually_verified=0;vision_matches=0
+        for stl in sorted(p for p in dest.iterdir() if p.is_file() and p.suffix.lower()=='.stl'):
+            preview_path=out/f'preview-{stl.stem}.png'
+            try:
+                png_bytes,meta=cad_preview.render_stl_file(stl,preview_path,title=f'{key} / {stl.name}')
+            except (ValueError,OSError) as exc:
+                visual_checks.append(dict(file=rel(stl),status='preview_error',visually_verified=False,reason=str(exc)[:180]))
+                continue
+            preview_rel=rel(preview_path)
+            preview_images.append(preview_rel)
+            if vision_question:
+                vr=vision_worker.inspect_bytes(png_bytes,question=vision_question,mode='verify',detail=vision_detail)
+                trimmed=_trim_vision(vr)
+                if vr.get('status')=='inspected' and vr.get('visually_verified'):
+                    visually_verified+=1
+                    if vr.get('verdict')=='match':
+                        vision_matches+=1
+                visual_checks.append(dict(file=rel(stl),preview=preview_rel,extents_mm=meta['extents_mm'],vision=trimmed))
+        result['preview_images']=preview_images
+        if visual_checks:
+            result['visual_checks']=visual_checks
+        if vision_question:
+            result['visually_verified_count']=visually_verified
+            result['vision_matches']=vision_matches
+            result['vision_prewarmed']=prewarmed
+    return js(result)
 def jscheck(value,module=False):
     check(NODE.is_file(),'Node parser unavailable')
     p=subprocess.run([str(NODE),'--input-type='+('module' if module else 'commonjs'),'--check','-'],input=value.encode(),capture_output=True,timeout=8,cwd=ROOT,env={'SystemRoot':os.environ['SystemRoot']},creationflags=NO_WINDOW)
@@ -825,10 +888,11 @@ def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=
     return compact(result)
 
 @tool(write=True)
-def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[])->str:
-    """Check verified staged HTML only (Results/Code-.../index.html) at 360/390/1280px. JS off unless the user requests browser behavior tests. Then set interactive=true. Optional steps are [fill,id,value], [click,id], [expect,id,exact visible text]. Also [select,id,value], [check,id] and [uncheck,id]. Plain element IDs. Returns real overflow, errors and observed values. No external resources or arbitrary scripts accepted as steps."""
+def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screenshots:bool=False,vision_question:str='',vision_detail:str='')->str:
+    """Check verified staged HTML only (Results/Code-.../index.html) at 360/390/1280px. JS off unless interactive=true. Optional steps: [fill/select/expect,id,val] or [click/check/uncheck,id]. Optional screenshots=true saves 390/1280px PNGs; vision_question (vision_detail fast/balanced/high) inspects them locally. No external resources."""
     path=parts(file)
     check(len(path)>=3 and path[0]=='Results' and file.lower().endswith('.html'),'Choose a staged Results/Code-... HTML file')
+    vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     folder='/'.join(path[:2]);entry='/'.join(path[2:])
     files,skipped,assets=bundle(folder)
     manifest=json.loads(read(folder+'/verification.json'))
@@ -849,16 +913,41 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[])->str:
         check(step and step[0] in ('click','fill','expect','select','check','uncheck') and len(step)==(2 if step[0] in ('click','check','uncheck') else 3),'Use fill/select/expect with ID and value, or click/check/uncheck with ID')
         step[1]=step[1].removeprefix('#')
         check(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,72}',step[1]) and len(step[-1])<=160,'Use simple IDs and short values')
-    payload=js(dict(files=served,entry=entry,steps=steps,interactive=interactive))
+    capture=bool(screenshots or vision_question)
+    prewarmed=vision_worker.prewarm_async() if vision_question else False
+    payload=js(dict(files=served,entry=entry,steps=steps,interactive=interactive,capture_screenshots=capture))
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
     env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'AppData/Local/ms-playwright')
     proc=subprocess.run([str(NODE),str(Path(__file__).with_name('browser-check.cjs'))],cwd=ROOT,env=env,input=payload.encode(),capture_output=True,timeout=65,creationflags=NO_WINDOW)
     check(proc.returncode==0,'Browser test unavailable. '+proc.stderr.decode('utf8','replace')[:270])
     rows=json.loads(proc.stdout)
     check([r['width'] for r in rows]==[360,390,1280],'Incomplete run')
+    check_dir=fresh('Check')
+    saved_shots=[];visually_verified=0
+    for row in rows:
+        b64=row.pop('_screenshot_b64',None)
+        if not (capture and isinstance(b64,str) and b64):continue
+        try:raw_png=base64.b64decode(b64,validate=True)
+        except ValueError:continue
+        if not raw_png.startswith(b'\x89PNG\r\n\x1a\n') or len(raw_png)>1_500_000:continue
+        shot_path=check_dir/f"screen-{row['width']}.png"
+        shot_path.write_bytes(raw_png)
+        shot_rel=rel(shot_path)
+        row['screenshot']=shot_rel
+        saved_shots.append(shot_rel)
+        if vision_question:
+            vr=vision_worker.inspect_bytes(raw_png,question=vision_question,mode='ui',detail=vision_detail)
+            row['vision']=_trim_vision(vr)
+            if vr.get('status')=='inspected' and vr.get('visually_verified'):
+                visually_verified+=1
     report=dict(file=file,interactive=interactive,steps=steps,passed=all(x['passed'] for x in rows),screens=rows,
                 omitted=skipped[:12],scope='Layout and listed steps only. No remote assets. Browser script execution '+('enabled' if interactive else 'disabled'))
-    dst=fresh('Check')/'browser.json'
+    if capture:
+        report['screenshots']=saved_shots
+        report['visually_verified_count']=visually_verified
+    if vision_question:
+        report['vision_prewarmed']=prewarmed
+    dst=check_dir/'browser.json'
     dst.write_text(js(dict(**report,manifest=manifest)),encoding='utf8')
     report['report']=rel(dst)
     return js(report)
@@ -1031,6 +1120,7 @@ research_tools.register(sys.modules[__name__])
 import browser_reader
 browser_reader.register(sys.modules[__name__])
 
+import cad_preview
 import vision_worker
 inspect_image=vision_worker.register(sys.modules[__name__])
 
