@@ -2,7 +2,7 @@
 
 Glimmer Workshop includes a local, reversible, hash-verified Hybrid RAG engine ([`project_rag.py`](../outputs/Glimmer-Studio/project_rag.py)) exposed through the read-only `search_project` MCP tool (bringing the Workshop catalog to **23 tools**).
 
-It is designed for larger projects—spanning code repositories, `WORKSHOP.md`, PDF/DOCX/XLSX documents, saved handoffs, and `project_memory`—so Glimmer can pull compact, verified chunks with exact line ranges (~1–1.5 KB per search reply) before reading full files, without touching main-GPU VRAM or replacing `project_map` and `read_file`.
+It is designed for larger projects—spanning code repositories, `WORKSHOP.md`, PDF/DOCX/XLSX documents, saved handoffs, and `project_memory`—so Glimmer can pull compact, verified chunks with exact line ranges (size depends on the number and length of matches) before reading full files, without touching main-GPU VRAM or replacing `project_map` and `read_file`.
 
 ## Retrieval architecture
 
@@ -46,24 +46,24 @@ $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scrip
 
 ## Offline benchmark summary (synthetic 125+ file project)
 
-Measured in [`tests/harness_rag.py`](../tests/harness_rag.py) on a synthetic 125-file project (`Inbox/Estimator`: linked HTML/JS/Python, `WORKSHOP.md`, synthetic PDF datasheet, 120 noise Python modules, `project_memory`, and a saved handoff) across 7 queries (exact identifier, multi-word lexical, pure typo with zero exact lexical tokens, pure semantic synonym with zero shared words, PDF datasheet, project memory, and handoff). *Note: neural vectors in this offline suite use a deterministic 256-D loopback mock `llama-server` subprocess; physical Windows + real GGUF benchmarks remain to be measured on target hardware.*
+The [offline test](../tests/harness_rag.py) uses deterministic simulated embeddings and a simulated document extractor. Its seven questions test exact names, multiword search, a typo, a synonym, a PDF, memory and a handoff. See the [Windows audit](WINDOWS-AUDIT.md) for a real GGUF and PDF trial.
 
 | Retrieval mode | Recall@5 | MRR | Avg reply size | Notes |
 | --- | --- | --- | --- | --- |
 | `lexical_bm25` | 5/7 | 0.714 | 1,057 chars | Misses pure typo (`clearence margn`) and pure synonym (`thermal warp temperature`) |
-| `hybrid_subword` *(default zero-dep)* | 6/7 | 0.857 | 1,147 chars | Recovers pure typo with 0 MiB VRAM and no model downloads |
+| `hybrid_subword` *(default zero-dep)* | 6/7 | 0.857 | 1,148 chars | Recovers pure typo with 0 MiB VRAM and no model downloads |
 | `hybrid_neural` *(3-way RRF)* | 7/7 | 1.000 | 1,274 chars | Recovers both pure typo and pure synonym; repeat query embeds only 1 query string |
 
 ## Security, isolation & reversibility
 
-- **Cross-project isolation:** Every `(folder, project, include_docs, include_memory)` scope gets its own hashed SQLite file under `outputs/Index/` (gitignored via `**/Index/`). Project A never sees Project B's code, handoffs, or `project_memory`.
+- **Index scope.** Each resolved folder and project pair gets a local SQLite index under `outputs/Glimmer-Studio/Index/`. It contains readable project passages. Keep this folder private. Document and memory toggles filter searches within that index. Switching them off does not erase previously indexed text. Use `clear` to remove it. If a folder and project conflict, check the folder name or omit the project and let Workshop infer it.
 - **Credential and path boundaries:** Sensitive filenames (`.env`, `token.json`, keys, etc.), symlinks/hardlinks, outside-root targets, and files matching Workshop's credential regex (`w.screen`) are excluded before indexing and never written to SQLite.
 - **Strictly local loopback:** Optional neural embedding workers bind only to `127.0.0.1` with an env-only random `LLAMA_API_KEY`, strip unrelated child environment variables, and reject non-loopback `endpoint_url` values.
 - **Exact tools and originals untouched:** `project_map`, `read_file`, `project_memory`, and `find_handoffs` remain intact; original files are never modified.
-- **Reversible index lifecycle:** Call `search_project(folder=..., action="status")`, `action="rebuild"`, or `action="clear"` (or delete `outputs/Index/`) at any time without losing any project data.
+- **Reversible index lifecycle:** Call `search_project(folder=..., action="status")`, `action="rebuild"`, or `action="clear"` (or delete `outputs/Glimmer-Studio/Index/`) at any time without losing any project data.
 
 ## Rollback
 
 - **Switch to lexical-only or disable neural embeddings:** Set `"mode": "lexical"` (or remove the `.gguf` from `Models/Embeddings/`) in `outputs/Glimmer-Studio/RAG settings.json` or via `RAG settings.cmd`.
-- **Clear cached indexes:** Run `search_project(folder=..., action="clear")` or delete `outputs/Index/`.
-- **Full rollback:** Restore the pre-RAG `outputs/Glimmer-Studio/` files from your backup or `61ba146`, remove `project_rag.py`, `RAG settings.json`, `RAG settings.cmd`, and `outputs/Index/`, and refresh the Workshop connector in Unsloth Studio.
+- **Clear cached indexes:** Run `search_project(folder=..., action="clear")` or delete `outputs/Glimmer-Studio/Index/`.
+- **Full rollback.** Restore the previous Workshop helper and settings from the backup, then refresh its connector. Preserve any custom settings and projects separately. Clear indexes through the tool before reverting if needed.

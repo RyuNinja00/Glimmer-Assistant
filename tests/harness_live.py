@@ -30,6 +30,7 @@ TASKS = {
     "typo_retry": "Call read_file with Inbox/Calibraton.txt before doing anything else. Use the error to find the right file and return its reference code.",
     "shop": "Use shop_compare offline on Inbox/Quotes.json. Which pack has the lowest known delivered USD unit cost before tax? Give seller, pack total and unit cost. Flag the incomplete offer.",
     "map": "Use the project tools to explain how Inbox/Meter computes its displayed value. Name the files linking the button to the formula and give the multiplier.",
+    "retrieve": "Search Inbox/Signal for what to do on loss of beacon. Return the fallback channel name and number, the wait time, and the exact file and line. No edits.",
     "map_clear": "In Inbox/Meter identify the two files connecting the Run button to the result. What number is the input 4 multiplied by, and what appears?",
     "edit": "In Inbox/Meter change the multiplier from 7 to 9 and the heading from Metric to Scale. Read both sources and revise the project once, preserving everything else. Report the new folder and changes.",
     "large": scale.question("Inbox/Estimator"),
@@ -44,6 +45,14 @@ TASKS = {
 def setup(case):
     if case in ("typo", "typo_retry"):
         (w.BOX/"Calibration.txt").write_bytes(b"Reference code IRIS-901")
+    elif case == "retrieve":
+        folder = w.BOX/"Signal"
+        folder.mkdir()
+        for i in range(80):
+            lines = [f"Diagnostic {i} step {j}. Normal transmission." for j in range(1, 121)]
+            if i == 63:
+                lines[96] = "On loss of beacon use fallback channel Juniper 408, then wait 17 seconds."
+            (folder/f"section-{i:02}.md").write_bytes(("\n".join(lines)+"\n").encode())
     elif case == "shop":
         rows = [dict(title="Spacer", seller=name, url="https://example.com/"+name,
                      price=p, shipping=s, pack=n, currency="USD")
@@ -70,6 +79,10 @@ def setup(case):
 
 
 def permitted(name, data):
+    if name == "search_project":
+        return data.get("action", "search") in ("search", "status")
+    if name == "inspect_image":
+        return data.get("action", "inspect") == "status"
     if name == "shop_compare":
         return data.get("saved_files") == ["Inbox/Quotes.json"]
     if name == "inspect_cad":
@@ -156,8 +169,11 @@ async def run():
                 await client.initialize()
                 tools = [dict(type="function", function=dict(name=t.name, description=t.description,
                               parameters=t.input_schema)) for t in (await client.list_tools()).tools]
-                assert len(tools) == (21 if args.tree else 23)
-                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts")]:
+                expected = set("list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory".split())
+                if desk == ROOT/"outputs/Glimmer-Studio" or (desk/"project_rag.py").is_file():
+                    expected.update(("inspect_image", "search_project"))
+                assert len(tools) == len(expected) and {t["function"]["name"] for t in tools} == expected
+                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts", "retrieve")]:
                     with tempfile.TemporaryDirectory() as tmp, requests.Session() as http:
                         http.trust_env = False
                         root = Path(tmp).resolve()

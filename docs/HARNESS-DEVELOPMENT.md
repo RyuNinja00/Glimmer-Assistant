@@ -1,8 +1,8 @@
 # Glimmer Assistant · Harness V2 development record
 
-Updated December 21, 2026 · Development branch [codex/harness-v2](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/harness-v2) · Last runtime change [61ba146](https://github.com/RyuNinja00/Glimmer-Assistant/commit/61ba1462ffded3ee5a143c1e902319b0ee4d8f21)
+Updated December 22, 2026 on [codex/harness-v2](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/harness-v2). See the [Windows audit and comparison](WINDOWS-AUDIT.md).
 
-**Keep 1.6.3 stable.** The latest source is installed on the development PC with the owner's customizations. The image delivery path works, but the [owner's desktop retest](#what-the-owner-retest-exposed) found false successes. Fix picture selection and reporting before packaging another candidate. This update records evidence and direction. It changes no runtime defaults.
+**Keep 1.6.3 stable.** The development PC has the customized 21-tool installation. The 23-tool source was evaluated using separate projects and a temporary assistant. The [desktop retest](#what-the-owner-retest-exposed) is the reason for the image changes. The historical results below describe earlier builds.
 
 ## What the owner wants
 

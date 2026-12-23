@@ -158,6 +158,13 @@ class VisionWorkerTests(unittest.TestCase):
         self.vw = vision_worker
         self.mgr = vision_worker.VisionManager(settings_path=self.settings_path, models_dir=self.models_dir)
         self.addCleanup(self.mgr.unload)
+        if os.name == "nt":
+            # Terminate the actual fixture server, not a cmd wrapper that orphans Python.
+            manager = self.mgr
+            original_command = manager._build_command
+            manager._build_command = lambda target, port: [
+                sys.executable, "-I", "-B", str(self.server_py), *original_command(target, port)[1:]]
+
 
     def _set_fake_server(self, start_delay=0.0, fail_mode=""):
         self.fake_cfg_path.write_text(json.dumps({
@@ -210,6 +217,28 @@ class VisionWorkerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.vw.parse_loopback_endpoint(bad)
 
+    def test_timeout_and_partial_answers_never_verify_or_retry(self):
+        self._write_cfg()
+        img = make_patterned_png((120, 100))
+        with patch.object(self.mgr, "_ensure_worker", return_value=("127.0.0.1", 1, "", None, False, 0)):
+            for failure in (TimeoutError(), (200, b'{"choices":[{"finish_reason":"length","message":{"content":"MATCH"}}]}')):
+                with patch.object(self.mgr, "_http_json", side_effect=[failure]) as post:
+                    res = self.mgr.inspect_bytes(img, "Is it red?", "verify")
+                    self.assertEqual(post.call_count, 1)
+                    self.assertEqual(res["status"], "vision_error")
+                    self.assertFalse(res["visually_verified"])
+            for content in ("to=self<|message|>hidden", "<think>hidden", "to=self<|message|>hidden<|eom|><|start|>assistant to=user<|message|>Match<|eot|>"):
+                body = json.dumps({"choices":[{"message":{"content":content}}]}).encode()
+                with patch.object(self.mgr, "_http_json", return_value=(200,body)):
+                    res = self.mgr.inspect_bytes(img, "Header " + str(len(content)), "verify")
+                    self.assertNotIn("hidden", str(res))
+                    self.assertEqual(res.get("observation"), "Match" if "to=user" in content else None)
+            for word, verdict in (("MATCH", "match"), ("MISMATCH", "mismatch"), ("maybe", "uncertain")):
+                body = json.dumps({"choices":[{"message":{"content":word}}]}).encode()
+                with patch.object(self.mgr, "_http_json", return_value=(200,body)):
+                    res = self.mgr.inspect_bytes(img, "Test " + word, "verify")
+                    self.assertEqual(res["verdict"], verdict)
+
     def test_cold_warm_cached_budget_and_placeholder_fastpath(self):
         self._write_cfg()
         photo = make_patterned_png((2000, 1000))
@@ -258,6 +287,11 @@ class VisionWorkerTests(unittest.TestCase):
             self.assertTrue(cached["cached"])
             self.assertEqual(cached["inference_ms"], 0.0)
             self.assertEqual(len([e for e in self._events() if e["event"] == "infer"]), before_inf)
+
+            for word in ("ABc", "ABC"):
+                res = self.mgr.inspect_bytes(small_icon, question="Read " + word, mode="ocr")
+                self.assertEqual(res["status"], "inspected")
+                self.assertFalse(res["cached"])
 
             # 5. False positive checks: valid 16x16 icon AND explicit transparent-pixel query both inspect cleanly.
             icon_res = self.mgr.inspect_bytes(small_icon, question="Describe this icon", mode="describe", detail="fast")

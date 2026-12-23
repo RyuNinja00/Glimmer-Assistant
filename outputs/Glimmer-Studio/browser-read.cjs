@@ -39,7 +39,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     if(req.method()!=='GET'||req.frame()!==page.mainFrame())return abort();
     // Preview requests fetch selected files through the checked transport after
     // the page challenge check. Avoid downloading a whole gallery beforehand.
-    if(input.preview&&req.resourceType()==='image')return abort();
+    if(!input.loadPageImages&&req.resourceType()==='image')return abort();
     if(nav){
      const cleanUrl=stripHash(url);
      if(!expected||!(typeof expected==='string'?cleanUrl===stripHash(expected):expected(url)))return abort();

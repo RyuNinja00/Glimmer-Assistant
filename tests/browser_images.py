@@ -48,6 +48,7 @@ async def exercise(client):
         history.append(url)
         path=urlsplit(url).path
         if path=="/robots.txt":return 200,"text/plain",b"User-agent: *\nDisallow: /restricted", ""
+        if url=="https://example.com/birch.png":return 200,"image/png",files[path],""
         if url==URL:return 200,"text/html",PAGE.encode(),""
         assert url.startswith(CDN+"/") and "image/png" in asset_types and limit<=1_800_000
         if path=="/timeout.png":raise TimeoutError
@@ -75,6 +76,14 @@ async def exercise(client):
         assert page["images_found"]==4 and page["links"][0]["url"].endswith("/article")
         assert page["image_labels_in_page_order"]==["Birch","Duplicate","Maple"] and page["next_image"]==3
         assert all(not u.startswith(CDN) for u in history)
+        same = "https://example.com/birch.png"
+        with patch.object(r,"get",return_value=(URL,"text/html",b'<main><img alt="Birch" src="/birch.png"></main>')):
+            assert (await call(URL))["images_found"]==1 and same not in history
+            await call(URL, load_page_images=True)
+            assert same in history
+            history.clear()
+            assert (await call(URL, image_count=1, load_page_images=True))["attached_count"]==1
+            assert history.count(same)==2  # page load event and bounded attachment fetch
         first=await call(URL,image_count=1,focus="Birch")
         assert first["next_image"]==1 and first["attachments"][0]["label"]=="Birch"
         second=await call(URL,image_count=1,focus="Birch",start_image=first["next_image"])

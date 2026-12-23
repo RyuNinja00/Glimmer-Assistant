@@ -28,6 +28,17 @@ sys.path[:0] = [str(STUDIO), str(ROOT / "tests")]
 from harness_browser_stack import _install_offline_stubs
 
 
+RETRIEVAL_CASES = [
+    ("calcFreightSurcharge", "src/rate.js"),
+    ("freight surcharge delivery", "src/rate.js"),
+    ("clearence margn", "src/enclosure.py"),                     # pure typo (zero exact lexical matches)
+    ("thermal warp temperature", "src/enclosure.py"),            # pure synonym ("heat_swelling_allowance")
+    ("M3 bolt torque datasheet", "docs/hardware_spec.pdf"),      # extracted PDF page
+    ("lid_gap 0.58", "project_memory:Estimator"),                # project_memory
+    ("recheck fastener handoff", "Results/Notes-"),              # saved handoff
+]
+
+
 FAKE_EMBED_SERVER = textwrap.dedent("""\
     import json, os, sys
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -155,6 +166,13 @@ class HybridRAGTests(unittest.TestCase):
             models_dir=self.models_dir,
         )
         self.addCleanup(self.embedder_neural.unload)
+        if os.name == "nt":
+            # Terminate the actual fixture server, not a cmd wrapper that orphans Python.
+            manager = self.embedder_neural
+            original_command = manager._build_command
+            manager._build_command = lambda target, port: [
+                sys.executable, "-I", "-B", str(self.server_py), *original_command(target, port)[1:]]
+
 
     def _populate_large_project(self, name="Estimator"):
         proj = self.box / name
@@ -237,15 +255,7 @@ class HybridRAGTests(unittest.TestCase):
 
         # Evaluation benchmark covering exact code, multi-word lexical, pure typo (zero exact words),
         # pure semantic synonym (zero shared words/stems), PDF doc, project memory, and handoff.
-        eval_cases = [
-            ("calcFreightSurcharge", "src/rate.js"),
-            ("freight surcharge delivery", "src/rate.js"),
-            ("clearence margn", "src/enclosure.py"),                     # pure typo (zero exact lexical matches)
-            ("thermal warp temperature", "src/enclosure.py"),            # pure synonym ("heat_swelling_allowance")
-            ("M3 bolt torque datasheet", "docs/hardware_spec.pdf"),      # extracted PDF page
-            ("lid_gap 0.58", "project_memory:Estimator"),                # project_memory
-            ("recheck fastener handoff", "Results/Notes-"),              # saved handoff
-        ]
+        eval_cases = RETRIEVAL_CASES
 
         summary = {}
         with patch.object(self.rag, "_extract_doc_text", return_value=fake_pdf_text), \

@@ -289,7 +289,7 @@ def chunk_document(rel_path, text, source_kind='code'):
 
 def _pack_vector(vec):
     norm = math.sqrt(sum(v * v for v in vec))
-    if norm <= 1e-12:
+    if not math.isfinite(norm) or norm <= 1e-12:
         return b''
     arr = array.array('f', (v / norm for v in vec))
     return arr.tobytes()
@@ -358,7 +358,7 @@ class EmbeddingManager:
                         reason='No local embedding GGUF configured; using fast zero-VRAM BM25 + subword hybrid.')
         t_dec, _ = vw.default_threads()
         threads = cfg['threads'] or t_dec
-        fp = '|'.join((str(binary), str(model), cfg['device'], cfg['gpu_device'], str(cfg['gpu_layers']), str(threads)))
+        fp = '|'.join((vw.file_identity(binary), vw.file_identity(model), cfg['device'], cfg['gpu_device'], str(cfg['gpu_layers']), str(threads)))
         return dict(ready=True, kind='llama_server', binary=binary, model=model, device=cfg['device'],
                     gpu_device=cfg['gpu_device'], gpu_layers=cfg['gpu_layers'], threads=threads,
                     fingerprint=fp, model_label=model.name)
@@ -478,6 +478,8 @@ class EmbeddingManager:
                 env = {k: v for k, v in os.environ.items()
                        if k.upper() in ('PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE',
                                         'HOME', 'LOCALAPPDATA', 'APPDATA', 'CUDA_PATH', 'LD_LIBRARY_PATH')}
+                if target['device'] == 'cpu':
+                    env['CUDA_VISIBLE_DEVICES'] = '-1'
                 env['LLAMA_API_KEY'] = api_key
                 ready_ev = threading.Event()
                 proc = subprocess.Popen(
@@ -497,7 +499,7 @@ class EmbeddingManager:
             if not wait_event.wait(timeout=cfg['startup_timeout_seconds']):
                 raise RuntimeError('Timed out waiting for warming embedding worker')
             with self._lock:
-                if self._start_error or self._proc is None or self._proc.poll() is not None:
+                if self._ready_event is not wait_event or self._start_error or self._proc is None or self._proc.poll() is not None:
                     raise RuntimeError(self._start_error or 'Warming embedding worker failed to start')
                 self._last_used = time.monotonic()
                 return '127.0.0.1', self._port, '', self._api_key
@@ -559,7 +561,8 @@ class EmbeddingManager:
                     raise RuntimeError(f'Embedding HTTP {status}')
                 data = json.loads(raw.decode('utf8')).get('data') or []
                 data.sort(key=lambda row: row.get('index', 0))
-                if len(data) != len(batch):
+                if (len(data) != len(batch) or
+                        [row.get('index', i) for i, row in enumerate(data)] != list(range(len(batch)))):
                     raise RuntimeError('Embedding count mismatch')
                 for row in data:
                     blobs.append(_pack_vector(row['embedding']))
@@ -582,7 +585,7 @@ class EmbeddingManager:
                 'mode': cfg['mode'],
                 'neural_configured': bool(target.get('ready')),
                 'neural_state': 'warm' if alive else ('ready' if target.get('ready') else target.get('state')),
-                'model': target.get('model_label', ''),
+                'model': 'local endpoint' if target.get('kind') == 'endpoint' else target.get('model_label', ''),
                 'device': cfg['device'],
                 'models_dir': str(self.models_dir),
                 'last_error': self._last_error or None,
@@ -604,8 +607,10 @@ def _scope_db_path(w, scope_key):
     folder.mkdir(exist_ok=True)
     w.owned(folder)
     p = folder / (hashlib.sha256(scope_key.encode('utf8')).hexdigest()[:32] + '.sqlite3')
-    if p.exists() or p.is_symlink():
-        w.check(p.is_file() and p.resolve() == p and p.stat().st_nlink == 1, 'Invalid index file')
+    for suffix in ('', '-wal', '-shm', '-journal'):
+        item = Path(str(p) + suffix)
+        if item.exists() or item.is_symlink():
+            w.check(item.is_file() and not item.is_symlink() and item.resolve() == item and item.stat().st_nlink == 1, 'Invalid index file')
     return p
 
 
@@ -673,8 +678,10 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
             w.check(len(comps) == 2 and re.fullmatch('Code-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}', comps[1]), 'Select a staged Code folder')
         for item in comps[1:]:
             base = w.owned(base / item)
-        if not resolved_project:
-            resolved_project, _ = w.identity(resolved_folder, '')
+        inferred, _ = w.identity(resolved_folder, '')
+        if inferred and resolved_project and inferred.casefold() != resolved_project.casefold():
+            raise w.Feedback('Folder and project refer to different projects. Use the matching name or search each separately.')
+        resolved_project = resolved_project or inferred
     else:
         w.check(bool(resolved_project), 'Supply folder or project')
         w.clean(resolved_project)
@@ -793,7 +800,7 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
             mem_data = w.memory.load(w, resolved_project)
             if mem_data.get('notes'):
                 lines = [f"{row['key']}: {row['value']}" for row in sorted(mem_data['notes'].values(), key=lambda x: x['key'])]
-                mem_text = '\n'.join(lines)
+                mem_text = w.screen('\n'.join(lines))
                 mem_key = f'project_memory:{resolved_project}'
                 sources[mem_key] = {
                     'kind': 'memory',
@@ -896,7 +903,7 @@ def _is_single_identifier(query):
     return len(parts) == 1 and bool(re.search(r'[_./-]|[A-Z][a-z]|[0-9]', parts[0]))
 
 
-def _fts_query_ranks(conn, query):
+def _fts_query_ranks(conn, query, active_kinds):
     tokens = word_tokens(query)
     if not tokens:
         return {}
@@ -912,12 +919,15 @@ def _fts_query_ranks(conn, query):
             queries.append((' AND '.join(safe_terms), 1.0))
         queries.append((' OR '.join(safe_terms), 0.85))
     rank_pos = 0
+    marks = ','.join('?' for _ in active_kinds)
     for fts_q, weight in queries:
         try:
             rows = conn.execute(
                 'SELECT rowid, bm25(chunks_fts, 4.0, 2.5, 1.0) AS score '
-                'FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY score LIMIT 60',
-                (fts_q,),
+                'FROM chunks_fts WHERE chunks_fts MATCH ? '
+                f'AND rowid IN (SELECT id FROM chunks WHERE source_kind IN ({marks})) '
+                'ORDER BY score, rowid LIMIT 60',
+                (fts_q, *sorted(active_kinds)),
             ).fetchall()
         except sqlite3.OperationalError:
             continue
@@ -959,7 +969,10 @@ def _subword_ranks(rows, query):
 
 def _neural_ranks(conn, rows, query, embedder, cfg, target):
     """Compute or load cached neural embeddings for all chunks and score query cosine similarity."""
-    fp = target['fingerprint']
+    # Embeddings include path and symbol. Equal bodies in different files are distinct inputs.
+    rows = [dict(row, content_sha256=hashlib.sha256(
+        f"{row['rel_path']} {row['symbol']}\n{row['content']}".encode('utf8')).hexdigest()) for row in rows]
+    fp = hashlib.sha256(target['fingerprint'].encode('utf8')).hexdigest()
     existing = {
         r[0]: r[1]
         for r in conn.execute('SELECT content_sha256, vec FROM embeddings WHERE model_fp=?', (fp,))
@@ -976,7 +989,7 @@ def _neural_ranks(conn, rows, query, embedder, cfg, target):
             [f"{r['rel_path']} {r['symbol']}\n{r['content']}" for r in missing_rows],
             cfg=cfg, target=target,
         )
-        if blobs is None:
+        if not blobs or len(blobs) != len(missing_rows) or not all(blobs):
             return None
         with conn:
             for row, blob in zip(missing_rows, blobs):
@@ -1083,21 +1096,22 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
         if not (1 <= len(query) <= MAX_QUERY_CHARS):
             raise w.Feedback(f'Supply a query of 1 to {MAX_QUERY_CHARS} characters')
 
-    scope_key, resolved_folder, resolved_project, sources, text_files, assets, omitted = _collect_sources(
-        w, folder=folder, project=project, include_docs=include_docs, include_memory=include_memory,
-    )
     active_kinds = {'code', 'notes'}
     if include_docs:
         active_kinds.add('document')
     if include_memory:
         active_kinds.update(('handoff', 'memory'))
 
+    # Serialize the snapshot with indexing so a queued older snapshot cannot overwrite a newer search.
     with INDEX_LOCK:
+        scope_key, resolved_folder, resolved_project, sources, text_files, assets, omitted = _collect_sources(
+            w, folder=folder, project=project, include_docs=include_docs, include_memory=include_memory,
+        )
         db_path = _scope_db_path(w, scope_key)
 
         if action == 'clear':
             removed = db_path.exists()
-            for suffix in ('', '-wal', '-shm'):
+            for suffix in ('', '-wal', '-shm', '-journal'):
                 Path(str(db_path) + suffix).unlink(missing_ok=True)
             return {
                 'action': 'clear',
@@ -1108,7 +1122,7 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
             }
 
         if action == 'rebuild':
-            for suffix in ('', '-wal', '-shm'):
+            for suffix in ('', '-wal', '-shm', '-journal'):
                 Path(str(db_path) + suffix).unlink(missing_ok=True)
 
         conn = sqlite3.connect(str(db_path))
@@ -1140,7 +1154,7 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
             ]
             by_id = {r['id']: r for r in rows}
 
-            lex_ranks = {cid: val for cid, val in _fts_query_ranks(conn, query).items() if cid in by_id}
+            lex_ranks = {cid: val for cid, val in _fts_query_ranks(conn, query, active_kinds).items() if cid in by_id}
             cfg = embedder._cfg()
             effective_mode = cfg['mode'] if mode == 'auto' else mode
             neural_ranks = {}
@@ -1225,7 +1239,12 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
     for score, row, signals in selected:
         snippet = row['content'].strip()
         if len(snippet) > 460:
-            snippet = snippet[:457] + '...'
+            found = snippet.casefold().find(q_lower)
+            if found < 0:
+                found = min((pos for word in word_tokens(query)
+                             if (pos := snippet.casefold().find(word)) >= 0), default=0)
+            start = max(0, min(found - 90, len(snippet) - 454))
+            snippet = ('...' if start else '') + snippet[start:start+454] + ('...' if start+454 < len(snippet) else '')
         item = {
             'file': row['rel_path'],
             'source_kind': row['source_kind'],
@@ -1278,7 +1297,7 @@ def register(w):
         include_memory: bool = True,
         action: Literal['search', 'status', 'rebuild', 'clear'] = 'search',
     ) -> str:
-        """Hybrid local RAG across one project (code, PDF/DOCX/XLSX, WORKSHOP.md, handoffs and project_memory) with SHA-256 staleness verification and linked dependency hints. Zero main-GPU VRAM. Supply folder (e.g. Inbox/Name or Results/Code-...) and/or exact project name with query. Returns cited file:line passages for read_file. Actions: search, status, rebuild, clear."""
+        """Hybrid local RAG across one project (code, PDF/DOCX/XLSX, WORKSHOP.md, handoffs and project_memory) with SHA-256 staleness verification and linked dependency hints. CPU by default. Supply folder (e.g. Inbox/Name or Results/Code-...) and/or exact project name with query. Returns cited file:line passages for read_file. Actions: search, status, rebuild, clear."""
         return w.js(search(
             w, folder=folder, query=query, project=project, limit=limit,
             mode=mode, include_docs=include_docs, include_memory=include_memory, action=action,

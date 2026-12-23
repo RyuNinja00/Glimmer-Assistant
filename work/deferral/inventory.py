@@ -1,4 +1,4 @@
-"""Exercise all 21 handlers over MCP, with synthetic files and offline network fixtures."""
+"""Exercise all 23 handlers over MCP, with synthetic files and offline network fixtures."""
 import asyncio
 import json
 import logging
@@ -18,7 +18,7 @@ import research_tools
 async def exercise(session, mode):
     await session.initialize()
     tools = (await session.list_tools()).tools
-    assert {t.name for t in tools} == SHORT.keys() and len(tools) == 21
+    assert {t.name for t in tools} == SHORT.keys() and len(tools) == 23
     if mode != "full":
         expected = REVISED if mode == "revised" else SHORT
         assert all(t.description == expected[t.name] for t in tools)
@@ -100,6 +100,12 @@ async def exercise(session, mode):
             reply([])]) as get:
         snap = await call("github_snapshot", repository="example/demo")
         assert snap["commits"] == [[url,"Fixture"]] and snap["open"] == [] and get.call_count == 3
+    found = await call("search_project", folder="Inbox/RateDemo", query="rate", mode="lexical")
+    assert found["results"][0]["file"] == "Inbox/RateDemo/index.html"
+    from PIL import Image
+    Image.new("RGBA", (1, 1), (0, 0, 0, 0)).save(w.BOX/"Blank.png")
+    blank = await call("inspect_image", file="Inbox/Blank.png")
+    assert blank["status"] == "blank_placeholder" and blank["pixel_stats"]["is_fully_transparent"]
     assert done == SHORT.keys()
     print("PASS", mode, len(done), "tools and failed reads followed by recovery")
     return tools

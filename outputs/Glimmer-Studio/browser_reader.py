@@ -36,7 +36,7 @@ def _is_fully_transparent(data):
     from PIL import Image
     try:
         with Image.open(io.BytesIO(data)) as im:
-            if 'A' not in im.mode and im.mode not in ('P','LA','PA'):
+            if 'A' not in im.mode and 'transparency' not in im.info:
                 return False
             if im.mode=='P' and 'transparency' not in im.info:
                 return False
@@ -149,11 +149,10 @@ def image_candidates(rows,keys):
         if re.search(r'(?i)\.svg$',urlsplit(url).path):score-=15
         order=row.get('order',idx)
         entry=dict(url=url,label=label,relevance=rel_score,_fallbacks=fallbacks,_order=order)
-        if url not in ranked or score>ranked[url][0]:
-            if url in ranked:
-                merged=list(dict.fromkeys(fallbacks+ranked[url][1].get('_fallbacks',[])))[:3]
-                entry['_fallbacks']=merged
-            ranked[url]=(score,entry)
+        # Two elements can share the same placeholder but have different real sources.
+        group=(url,tuple(fallbacks))
+        if group not in ranked or score>ranked[group][0]:
+            ranked[group]=(score,entry)
     ordered=sorted(ranked.values(),key=lambda pair:(-pair[0],pair[1]['_order']))
     return [item for _,item in ordered]
 
@@ -163,7 +162,7 @@ def _public_candidate(item):
     if item.get('_fallbacks'):out['has_fallback']=True
     return out
 
-def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',expand_replies=True,preview=False,start_image=0,preview_window=12):
+def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',expand_replies=True,preview=False,start_image=0,preview_window=12,load_page_images=False):
     local=bool(source)
     if local:
         r.ensure(source.startswith('Inbox/') and source.lower().endswith(('.html','.txt','.md')),'Use a redacted UTF-8 Inbox HTML, TXT or MD copy')
@@ -173,7 +172,7 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
         url='https://workshop.invalid/thread'
     else:url=r.safe(url)
     session=Session(url,local,deadline)
-    config=dict(entry=url,local=local,html=text if local else '',follow=follow_text,search=search_text,expand=expand_replies,preview=preview)
+    config=dict(entry=url,local=local,html=text if local else '',follow=follow_text,search=search_text,expand=expand_replies,preview=preview,loadPageImages=load_page_images)
     try:raw=render(w,config,session)
     except Exception as exc:
         status,msg=r.failure(exc);raw=dict(error=status,reason=msg)
@@ -263,11 +262,11 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
                     out['image_hint']='Labels and URLs are page metadata (not visually verified). Use labels for titles or ranking. Only request image_count when the user wants pictures.'
     return out
 
-def browse(w,url='',focus='',follow_text='',saved_file='',start_comment=0,search_text='',expand_replies=True,start_image=0):
+def browse(w,url='',focus='',follow_text='',saved_file='',start_comment=0,search_text='',expand_replies=True,start_image=0,load_page_images=False):
     r.ensure(bool(url)!=bool(saved_file),'Supply either one public URL or one saved_file')
     r.ensure(not (saved_file and (follow_text or search_text)) and not (follow_text and search_text) and len(focus)<=250 and len(follow_text)<=130 and 0<=start_comment<=350,'Choose one link or search action for a public page')
     if search_text:search_text=r.query_ok(search_text)
-    page=read_one(w,url,saved_file,r.terms(focus),start_comment,time.monotonic()+39,follow_text,search_text,expand_replies,start_image=start_image)
+    page=read_one(w,url,saved_file,r.terms(focus),start_comment,time.monotonic()+39,follow_text,search_text,expand_replies,start_image=start_image,load_page_images=load_page_images)
     page.pop('_order_hash',None)
     if page.get('images_found',0)>start_image+3:page['next_image']=start_image+3
     if 'links' in page:page['links']=page['links'][:12]
@@ -296,7 +295,7 @@ def checked_image(url,deadline):
     except (OSError,ValueError,SyntaxError,Image.DecompressionBombError) as exc:
         raise r.AccessError('invalid_image','Invalid or unsupported image, size or MIME type') from exc
 
-def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,vision_question='',vision_detail='fast',allow_duplicates=False):
+def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,vision_question='',vision_detail='fast',allow_duplicates=False,load_page_images=False):
     from mcp.types import ImageContent,TextContent
     import vision_worker
     url=r.safe(url)
@@ -314,7 +313,7 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
                   image_candidates=[dict(url=url,label='',_fallbacks=[])])
     else:
         page=read_one(w,url,'',r.terms(focus),0,start+22,follow_text,search_text,False,
-                      preview=True,start_image=start_image,preview_window=window)
+                      preview=True,start_image=start_image,preview_window=window,load_page_images=load_page_images)
     candidates=page.pop('image_candidates',[])
     order_hash=page.pop('_order_hash','')
     page_status=page.get('status','')
@@ -329,7 +328,7 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
         _prune_traversals(start)
         existing=TRAVERSAL_STATE.get(state_key)
         if start_image==0:
-            if not is_direct:
+            if not is_direct and page_status not in ERROR_STATUSES:
                 TRAVERSAL_STATE[state_key]=dict(seen=set(),order_hash=order_hash,updated=start)
                 TRAVERSAL_STATE.move_to_end(state_key)
         else:
@@ -343,6 +342,9 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
                 TRAVERSAL_STATE.move_to_end(state_key)
             else:
                 TRAVERSAL_STATE[state_key]=dict(seen=set(),order_hash=order_hash,updated=start)
+
+        active_traversal=TRAVERSAL_STATE.get(state_key)
+        _prune_traversals(start)
 
     # Keep a receipt in model context. Binary data belongs only in native MCP blocks.
     result={k:page[k] for k in ('source','title','reason','phase','error_name','navigation','next_step',
@@ -370,7 +372,6 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
         consumed+=1
         urls_to_try=[item['url']]+list(item.get('_fallbacks') or [])
         label=item.get('label','')
-        attached_this=False
         for idx_url,target in enumerate(urls_to_try):
             if attempted>=max_attempts:break
             if time.monotonic()>=deadline:
@@ -407,34 +408,37 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
                 duplicate_count+=1
                 why='duplicate_in_batch' if digest in seen else 'duplicate_across_calls'
                 omissions.append(dict(url=target,label=label,reason=why))
-                attached_this=True
-                break
+                continue
             seen.add(digest)
             images.append(ImageContent(type='image',mime_type=mime,data=base64.b64encode(data).decode('ascii')))
             entry=dict(url=target,label=label,width=width,height=height,mime=mime,bytes=len(data))
             if idx_url>0:entry['used_fallback']=True
-            if vision_question:
-                vr=vision_worker.inspect_bytes(data,question=vision_question,mode='verify',detail=vision_detail)
-                compact_vr={k:vr[k] for k in ('status','visually_verified','verified_by','observation','reason',
-                            'cached','cold_start','load_ms','inference_ms') if k in vr}
-                entry['vision']=compact_vr
-                if vr.get('status')=='inspected' and vr.get('visually_verified'):
-                    visually_verified+=1
             attached.append(entry)
-            attached_this=True
             break
-        if attached_this:
-            continue
+
+    # Finish the bounded network batch before CPU inference can consume the page deadline.
+    if vision_question:
+        for entry, block in zip(attached,images,strict=True):
+            data=base64.b64decode(block.data)
+            try:
+                vr=vision_worker.inspect_bytes(data,question=vision_question,mode='verify',detail=vision_detail)
+            except (ValueError, OSError, RuntimeError) as exc:
+                vr=dict(status='vision_error', visually_verified=False, reason=type(exc).__name__)
+            compact_vr={k:vr[k] for k in ('status','visually_verified','verified_by','observation','reason','verdict',
+                        'cached','cold_start','load_ms','inference_ms') if k in vr}
+            entry['vision']=compact_vr
+            if vr.get('status')=='inspected' and vr.get('visually_verified'):
+                visually_verified+=1
 
     if seen and not is_direct:
         with TRAVERSAL_LOCK:
             rec=TRAVERSAL_STATE.get(state_key)
-            if rec is not None:
+            if rec is not None and rec is active_traversal:
                 rec['seen'].update(seen)
                 rec['updated']=time.monotonic()
 
-    exhausted=(start_image+consumed)>=total_candidates
-    if consumed and not exhausted:
+    exhausted=page_status not in ERROR_STATUSES and (start_image+consumed)>=total_candidates
+    if consumed and not exhausted and page_status not in ERROR_STATUSES:
         result['next_image']=start_image+consumed
     if page_status in ERROR_STATUSES:
         image_status=page_status
@@ -469,17 +473,18 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
         result['page_order_changed']=True
     if vision_question:
         result['vision_prewarmed']=prewarmed
+        result['vision_matches']=sum(item['vision'].get('verdict')=='match' for item in attached)
         result['vision_detail']=vision_detail
     result['delivery']=('Images returned in the tool result. Cite the source with ordinary links. '
         'Client display is unconfirmed.' if images else
         'No image attached. Explain the reported failure, skipped placeholders, unsupported formats or missing images. Offer the source or try a different public page.')
-    result['guidance']='Remote Markdown images are blocked in chat. Report attached_count, visually_verified_count, skipped placeholders and failures separately. Never count text labels as visual matches.'
+    result['guidance']='Remote Markdown images are blocked in chat. Report attached_count, visually_verified_count, skipped placeholders and failures separately. Inspection counts do not imply a match. Never count text labels as visual matches.'
     return [TextContent(type='text',text=w.js(result)),*images]
 
 def register(w):
     @w.tool(online=True)
-    def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True,image_count:int=0,start_image:int=0,vision_question:str='',vision_detail:str='fast',allow_duplicates:bool=False):
-        """Browse public HTTPS. To SHOW pictures set image_count=1 to 4 with a page or direct image URL. Returns native attachments and a receipt with separated candidate, attempted, attached, duplicate, placeholder, unsupported and visually verified counts. Optionally pass vision_question (and vision_detail: fast/balanced/high) with image_count to visually verify fetched images via the on-demand local vision worker in the same call. For more use next_image as start_image with the same focus (pass allow_duplicates=true for an intentional repeat). For titles or text omit image_count. Returns image labels, passages, links and comments. Page comments with start_comment, optionally follow_text for a visible same-site link or search_text for a public GET form. Offline copies use saved_file alone."""
+    def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True,image_count:int=0,start_image:int=0,vision_question:str='',vision_detail:str='fast',allow_duplicates:bool=False,load_page_images:bool=False):
+        """Browse public HTTPS. To SHOW pictures set image_count=1 to 4 with a page or direct image URL. Returns native attachments and a receipt with separated candidate, attempted, attached, duplicate, placeholder, unsupported and visually verified counts. Optionally pass vision_question (and vision_detail: fast/balanced/high) with image_count to visually verify fetched images via the on-demand local vision worker in the same call. For more use next_image as start_image with the same focus (pass allow_duplicates=true for an intentional repeat). For titles or text omit image_count. Set load_page_images=true only for pages needing image load events. Returns image labels, passages, links and comments. Page comments with start_comment, optionally follow_text for a visible same-site link or search_text for a public GET form. Offline copies use saved_file alone."""
         if not 0<=start_image<=200 or (start_image and saved_file):
             raise w.Feedback('Use start_image from next_image on a public page.')
         if vision_detail not in ('fast','balanced','high'):
@@ -492,5 +497,5 @@ def register(w):
             if not (1<=image_count<=4 and url and not saved_file and not start_comment and
                     not (follow_text and search_text) and len(follow_text)<=130 and len(focus)<=250):
                 raise w.Feedback('Use image_count 1 to 4 with a public URL, optional focus and one navigation action. Saved copies stay offline.')
-            return previews(w,url,focus,image_count,follow_text,search_text,start_image,vision_question,vision_detail,allow_duplicates)
-        return browse(w,url,focus,follow_text,saved_file,start_comment,search_text,expand_replies,start_image)
+            return previews(w,url,focus,image_count,follow_text,search_text,start_image,vision_question,vision_detail,allow_duplicates,load_page_images)
+        return browse(w,url,focus,follow_text,saved_file,start_comment,search_text,expand_replies,start_image,load_page_images)

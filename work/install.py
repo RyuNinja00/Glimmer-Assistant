@@ -198,7 +198,7 @@ def current_project_tools(tools):
     schemas = {t["name"]: (t.get("inputSchema") or {}).get("properties", {}) for t in tools}
     return ({"any_of", "cursor", "full"} <= schemas.get("project_map", {}).keys()
               and "full" in schemas.get("revise_project", {})
-              and {"image_count", "start_image", "vision_question", "vision_detail", "allow_duplicates"} <= schemas.get("browser_read", {}).keys()
+              and {"image_count", "start_image", "vision_question", "vision_detail", "allow_duplicates", "load_page_images"} <= schemas.get("browser_read", {}).keys()
               and {"file", "files", "question", "mode", "detail", "action"} <= schemas.get("inspect_image", {}).keys()
               and {"folder", "query", "project", "mode", "action"} <= schemas.get("search_project", {}).keys())
 

@@ -8,6 +8,8 @@ RC2 adds [shorter project responses and map paging](docs/PROJECT-CONTEXT.md). Ne
 
 The development branch also supports [web images in Workshop tool results](docs/CAPABILITIES.md#browser-images-and-search-recovery). This change came after the RC2 installer. The [Harness V2 development record](docs/HARNESS-DEVELOPMENT.md) covers the goal of Astra-like capabilities with uncensored local defaults, measured improvements, known image issues and next steps.
 
+The [23-tool development branch audit](docs/WINDOWS-AUDIT.md) covers project search, optional local vision, desktop testing and performance versus the previous harness. The stable download and RC2 predate those changes.
+
 ## Start here
 
 **[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Help](docs/SETUP.md#if-setup-stops)

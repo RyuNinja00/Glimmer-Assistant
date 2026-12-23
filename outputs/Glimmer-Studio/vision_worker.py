@@ -1,7 +1,7 @@
 """Low-latency on-demand local vision worker for Glimmer Workshop.
 
 Runs an isolated, loopback-only local vision backend (default: CPU-only llama-server
-with 0 MiB VRAM used on the primary GPU) that starts lazily on first request, stays
+with GPU offload disabled) that starts lazily on first request, stays
 warm across follow-up calls, overlaps startup with browser image fetches via
 prewarm_async(), and unloads automatically after an idle TTL.
 
@@ -94,7 +94,7 @@ PROVENANCE_NOTE = (
 
 UNAVAILABLE_GUIDANCE = (
     'Local vision model is not configured yet. Deterministic pixel stats were returned without visual inspection. '
-    'To enable fast on-demand CPU vision (0 MiB GPU VRAM), place a small multimodal GGUF and its mmproj GGUF '
+    'To enable on-demand CPU vision, place a small multimodal GGUF and its mmproj GGUF '
     '(e.g., Qwen3.5-2B, Qwen3-VL-2B, or Gemma-4-E2B) in Models/Vision or run Vision settings.cmd.'
 )
 
@@ -185,6 +185,11 @@ def parse_loopback_endpoint(url):
     return '127.0.0.1', u.port, base_path
 
 
+def file_identity(path):
+    stat = path.stat()
+    return f"{path}:{stat.st_size}:{stat.st_mtime_ns}"
+
+
 def find_llama_server(cfg):
     explicit = cfg.get('llama_server_path', '').strip()
     if explicit:
@@ -236,7 +241,7 @@ def discover_model_pair(cfg, models_dir=None):
 
 
 def analyze_image_bytes(data):
-    """Deterministic <5ms Pillow analysis: format, dimensions, transparency, blank detection."""
+    """Deterministic Pillow analysis: format, dimensions, transparency, blank detection."""
     if not isinstance(data, (bytes, bytearray)) or not data:
         raise ValueError('Empty image data')
     raw = bytes(data)
@@ -287,7 +292,7 @@ def analyze_image_bytes(data):
         'aspect_ratio': round(width / height, 3),
         'animated': frames > 1,
         'frames': frames,
-        'has_alpha': 'A' in mode or mode in ('P', 'LA', 'PA'),
+        'has_alpha': 'A' in mode or 'transparency' in im.info,
         'transparent_ratio': transparent_ratio,
         'opaque_pixels': opaque_px,
         'is_fully_transparent': is_fully_transparent,
@@ -384,7 +389,7 @@ class VisionManager:
         threads = cfg['threads'] or t_dec
         batch_threads = cfg['batch_threads'] or t_bat
         fp = '|'.join((
-            str(binary), str(model_path), str(mmproj_path), cfg['device'],
+            file_identity(binary), file_identity(model_path), file_identity(mmproj_path), cfg['device'],
             cfg['gpu_device'], str(cfg['gpu_layers']), str(threads),
             str(batch_threads), str(cfg['ctx_size']),
         ))
@@ -520,6 +525,8 @@ class VisionManager:
                 env = {k: v for k, v in os.environ.items()
                        if k.upper() in ('PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'USERPROFILE',
                                         'HOME', 'LOCALAPPDATA', 'APPDATA', 'CUDA_PATH', 'LD_LIBRARY_PATH')}
+                if target['device'] == 'cpu':
+                    env['CUDA_VISIBLE_DEVICES'] = '-1'
                 env['LLAMA_API_KEY'] = api_key
                 ready_ev = threading.Event()
                 t0 = time.monotonic()
@@ -545,7 +552,7 @@ class VisionManager:
             if not wait_event.wait(timeout=cfg['startup_timeout_seconds']):
                 raise RuntimeError('Timed out waiting for warming local vision worker')
             with self._lock:
-                if self._start_error or self._proc is None or self._proc.poll() is not None:
+                if self._ready_event is not wait_event or self._start_error or self._proc is None or self._proc.poll() is not None:
                     raise RuntimeError(self._start_error or 'Warming local vision worker failed to start')
                 self._last_used = time.monotonic()
                 waited_ms = round((time.monotonic() - t_wait_start) * 1000, 1)
@@ -626,14 +633,17 @@ class VisionManager:
             idle_for = round(time.monotonic() - self._last_used, 1) if alive and self._last_used else None
             ttl = cfg['idle_ttl_seconds']
             ttl_remaining = round(max(0.0, ttl - idle_for), 1) if (alive and idle_for is not None and ttl > 0) else None
-            state = 'warm' if alive else ('warming' if self._warming else 'stopped')
+            starting = self._ready_event is not None and not self._ready_event.is_set()
+            state = 'warming' if starting or self._warming else ('warm' if alive else 'stopped')
             out = {
                 'enabled': cfg['enabled'],
                 'configured': bool(target.get('ready')),
                 'worker_state': state,
                 'backend': target.get('kind', cfg['backend']),
                 'device': cfg['device'],
-                'vram_impact_main_gpu': '0 MiB (CPU-only worker)' if cfg['device'] == 'cpu' else f"Separate GPU ({cfg['gpu_device'] or 'configured'})",
+                'vram_impact_main_gpu': ('CPU worker, no GPU offload requested' if cfg['device'] == 'cpu'
+                                         else f"GPU worker ({cfg['gpu_device'] or 'default device'})")
+                                         if target.get('kind') != 'endpoint' else 'Endpoint allocation unknown',
                 'idle_ttl_seconds': ttl,
                 'idle_seconds': idle_for,
                 'ttl_remaining_seconds': ttl_remaining,
@@ -644,7 +654,7 @@ class VisionManager:
                 'models_dir': str(self.models_dir),
             }
             if target.get('ready'):
-                out['model'] = target['model_label']
+                out['model'] = 'local endpoint' if target['kind'] == 'endpoint' else target['model_label']
                 if target['kind'] == 'llama_server':
                     out['binary'] = str(target['binary'])
                     out['threads'] = target['threads']
@@ -655,7 +665,7 @@ class VisionManager:
             return out
 
     def inspect_bytes(self, data, question='', mode='describe', detail='', allow_blank=False):
-        """Inspect raw image bytes with <5ms pixel stats + cached, warm-on-demand local VLM."""
+        """Inspect raw image bytes with pixel stats + cached, warm-on-demand local VLM."""
         t_start = time.monotonic()
         if mode not in SYSTEM_PROMPTS:
             raise ValueError('mode must be describe, verify, ocr, or ui')
@@ -669,7 +679,7 @@ class VisionManager:
 
         stats = analyze_image_bytes(data)
 
-        # Fast-path invisible/blank placeholders in <5ms instead of burning CPU inference.
+        # Fast-path invisible/blank placeholders without CPU inference.
         if stats['is_fully_transparent'] and not allow_blank and not _wants_blank_inspection(question):
             return {
                 'status': 'blank_placeholder',
@@ -702,7 +712,11 @@ class VisionManager:
                 'total_ms': round((time.monotonic() - t_start) * 1000, 2),
             }
 
-        cache_key = (stats['sha256'], mode, chosen_detail, question.casefold(), target['fingerprint'])
+        # Normalize sentence-initial question words, preserving case in quoted identifiers and OCR.
+        cache_question = question
+        if mode in ('verify', 'describe'):
+            cache_question = re.sub(r'^(What|Where|How|Which|Is|Are|Does|Do|Can) ', lambda m: m[0].lower(), question)
+        cache_key = (stats['sha256'], mode, chosen_detail, cache_question, target['fingerprint'])
         with self._lock:
             hit = self._cache.get(cache_key)
             if hit is not None:
@@ -736,6 +750,12 @@ class VisionManager:
             ],
         }
 
+        # The Muse-Glimmer template defaults to xhigh even when enable_thinking is false.
+        # Limit only the separate image worker, never the main assistant.
+        if 'muse-glimmer' in target['model_label'].casefold():
+            payload['reasoning_effort'] = 'low'
+            payload['chat_template_kwargs']['reasoning_effort'] = 'low'
+
         with self._lock:
             self._active_requests += 1
         try:
@@ -750,16 +770,32 @@ class VisionManager:
                     )
                     inference_ms = round((time.monotonic() - t_inf) * 1000, 1)
                     if status_code != 200:
-                        err = RuntimeError(f'Vision worker HTTP {status_code}: {raw_resp.decode("utf8", "replace")[:180]}')
+                        err = RuntimeError(f'Vision worker HTTP {status_code}')
                         err._no_retry = 400 <= status_code < 500
                         raise err
                     body = json.loads(raw_resp.decode('utf8'))
                     choices = body.get('choices') or []
                     msg = choices[0].get('message', {}) if choices else {}
                     text = (msg.get('content') or '').strip()
+                    if choices and choices[0].get('finish_reason') == 'length':
+                        err = RuntimeError('Vision worker reached the token limit before completing the answer')
+                        err._no_retry = True
+                        raise err
+                    # Some llama.cpp builds return raw recipient headers in content.
+                    # Cache and forward only the final user-facing response.
+                    if re.match(r'^(?:<\|start\|>assistant\s*)?to=\w+<\|message\|>', text):
+                        text = text.rpartition('to=user<|message|>')[2] if 'to=user<|message|>' in text else ''
+                        text = text.split('<|eot|>')[0].split('<|eom|>')[0].strip()
+                    if text.startswith('<think>'):
+                        text = text.partition('</think>')[2].strip()
                     if not text:
-                        raise RuntimeError('Vision worker returned an empty response')
+                        err = RuntimeError('Vision worker returned an empty response or no final answer')
+                        err._no_retry = True
+                        raise err
                     break
+                except TimeoutError as exc:
+                    # Restarting a slow model immediately repeats the whole timeout.
+                    raise RuntimeError("Vision request timed out. Try fast detail, a smaller model or a longer timeout.") from exc
                 except (OSError, http.client.HTTPException, RuntimeError) as exc:
                     attempt_error = exc
                     if target['kind'] == 'llama_server' and attempt == 0 and not getattr(exc, '_no_retry', False):
@@ -790,7 +826,7 @@ class VisionManager:
             'status': 'inspected',
             'visually_verified': True,
             'verified_by': 'local_vision_worker',
-            'backend_model': target['model_label'],
+            'backend_model': 'local endpoint' if target['kind'] == 'endpoint' else target['model_label'],
             'device': cfg['device'],
             'mode': mode,
             'detail': chosen_detail,
@@ -805,6 +841,9 @@ class VisionManager:
             'total_ms': round((time.monotonic() - t_start) * 1000, 1),
             'provenance': PROVENANCE_NOTE,
         }
+        if mode == 'verify':
+            match = re.match(r'^(match|mismatch|uncertain)\b', text.lstrip('* ').casefold())
+            result['verdict'] = match[1] if match else 'uncertain'
         with self._lock:
             self._cache[cache_key] = dict(result)
             self._cache.move_to_end(cache_key)
@@ -831,10 +870,10 @@ def register(w):
         files: list[str] = [],
         question: str = '',
         mode: Literal['describe', 'verify', 'ocr', 'ui'] = 'describe',
-        detail: Literal['fast', 'balanced', 'high'] = 'fast',
+        detail: Literal['fast', 'balanced', 'high', ''] = '',
         action: Literal['inspect', 'status', 'warm', 'unload'] = 'inspect',
     ) -> str:
-        """Inspect 1 to 4 local images in Inbox or Results using an on-demand local vision worker (0 MiB main GPU VRAM by default, warm reuse, idle auto-unload). Fast pixel/blank checks always run. Modes: describe, verify, ocr, ui. Detail: fast (448px, lowest latency), balanced (768px), high (1280px for dense OCR). Actions: inspect, status, warm, unload."""
+        """Inspect 1 to 4 local images in Inbox or Results using an on-demand local vision worker (CPU by default, warm reuse, idle auto-unload). Fast pixel/blank checks always run. Modes: describe, verify, ocr, ui. Detail: fast (448px, lowest latency), balanced (768px), high (1280px for dense OCR). Actions: inspect, status, warm, unload."""
         if action == 'status':
             return w.js(MANAGER.status())
         if action == 'unload':
@@ -912,7 +951,7 @@ def main():
     parser.add_argument('--benchmark', metavar='IMAGE', help='Measure cold, warm, and cached latency on a local image.')
     parser.add_argument('--question', default='Describe what is clearly visible.', help='Question for --test or --benchmark.')
     parser.add_argument('--mode', choices=tuple(SYSTEM_PROMPTS), default='describe')
-    parser.add_argument('--detail', choices=tuple(DETAIL_PROFILES), default='fast')
+    parser.add_argument('--detail', choices=tuple(DETAIL_PROFILES), default='')
     args = parser.parse_args()
 
     if args.interactive:
@@ -936,18 +975,24 @@ def main():
         MANAGER.clear_cache()
         cold = MANAGER.inspect_bytes(data, question=args.question, mode=args.mode, detail=args.detail)
         MANAGER.clear_cache()
-        warm = MANAGER.inspect_bytes(data, question=args.question, mode=args.mode, detail=args.detail)
-        cached = MANAGER.inspect_bytes(data, question=args.question, mode=args.mode, detail=args.detail)
+        warm, cached = {}, {}
+        if cold['status'] == 'inspected':
+            warm = MANAGER.inspect_bytes(data, question=args.question, mode=args.mode, detail=args.detail)
+        if warm.get('status') == 'inspected':
+            cached = MANAGER.inspect_bytes(data, question=args.question, mode=args.mode, detail=args.detail)
         summary = {
             'status': cold['status'],
             'model': cold.get('backend_model'),
-            'detail': args.detail,
+            'detail': cold.get('detail', args.detail or MANAGER._cfg()['default_detail']),
+            'warm_status': warm.get('status'),
+            'cached_status': cached.get('status'),
+            'cache_hit': cached.get('cached', False),
             'cold_total_ms': cold.get('total_ms'),
             'cold_load_ms': cold.get('load_ms'),
             'cold_inference_ms': cold.get('inference_ms'),
             'warm_total_ms': warm.get('total_ms'),
             'warm_inference_ms': warm.get('inference_ms'),
-            'cached_total_ms': cached.get('total_ms'),
+            'cached_total_ms': cached.get('total_ms') if cached.get('cached') else None,
             'observation': cold.get('observation', cold.get('reason')),
         }
         print(json.dumps(summary, indent=2))
