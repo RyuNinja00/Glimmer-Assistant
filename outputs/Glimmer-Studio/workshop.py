@@ -216,8 +216,10 @@ def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,en
             share=remaining//left_count
             per_soft=max(600,min(10500,share-250))
             per_hard=max(700,min(12500,share-100))
+            # Batch reads already share a hard character budget. Allow short
+            # lines to use that share without forcing another tool round trip.
             entry=_slice_body(target,_load_readable(target),fl,contains,first_column,el,context_lines,
-                              char_limit=per_soft,hard_limit=per_hard,line_limit=180)
+                              char_limit=per_soft,hard_limit=per_hard,line_limit=300)
             used+=len(js(entry))+2
             results.append(entry)
         payload=dict(batch=True,count=len(results),files=results)
@@ -323,13 +325,41 @@ def _vision_args(vision_question:str='',vision_detail:str='')->tuple[str,str]:
         raise Feedback('Shorten vision_question to 250 characters or fewer.')
     return q,vision_detail
 
+_OCR_NOTE = ' If no label is visible write UNLABELED.'
+
+def _screenshot_mode(question):
+    # Direct requests to read text need the transcription prompt. Keep layout
+    # inspection for mixed questions and preserve the complete original request.
+    if (re.match(r'^(?:please\s+)?(?:read|transcribe|ocr)\b',question,re.I) and
+            not re.search(r'\b(?:layout|align\w*|misalign\w*|clip\w*|overlap\w*|overflow\w*|'
+                          r'color\w*|colour\w*|contrast|readab\w*|position\w*|spacing)\b',question,re.I)):
+        return 'ocr'
+    return 'ui'
+
 def _trim_vision(vr:dict)->dict:
-    return {k:vr[k] for k in ('status','verdict','visually_verified','verified_by','observation','reason',
+    return {k:vr[k] for k in ('status','verdict','panel_read','visually_verified','verified_by','observation','reason',
             'cached','cold_start','load_ms','inference_ms') if k in vr}
+
+def _cad_vision(png,meta,question,detail):
+    layout=meta['view_layout']
+    identity=cad_preview.panel_identity(question,layout)
+    # Keep the model observation intact, including contradictory verdicts.
+    vr=vision_worker.inspect_bytes(png,question=question,mode='verify',detail=detail,cad_layout=layout)
+    evidence=dict(view_layout=layout,extents_mm=meta['extents_mm'],triangles_total=meta['triangles_total'],
+                  triangles_rendered=meta['triangles_rendered'])
+    if identity:
+        evidence['panel_identity']=identity
+        if vr.get('verdict') in ('match','mismatch'):
+            identity['model_agrees']=vr['verdict']==identity['verdict']
+            if vr.get('panel_read'):
+                identity['model_agrees']=vr['panel_read']==identity['label'].split()[0].casefold()
+    evidence['vision']=_trim_vision(vr)
+    evidence['visually_verified']=vr.get('status')=='inspected' and bool(vr.get('visually_verified'))
+    return evidence
 
 @tool()
 def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0,vision_question:str='',vision_detail:str='')->str:
-    """Measure and optionally check fit in a space_mm XYZ box with clearance_per_side_mm. Includes saved design comparison automatically for tray_lid. Measure STL or STEP files from Inbox or Results, or an original sample named bracket, plate, tray_body, tray_lid or tray_assembly. Optional vision_question (vision_detail fast/balanced/high) inspects a read-only 4-view STL preview locally. XYZ and volume in mm and mm^3, assuming STL coordinates in mm."""
+    """Measure XYZ extents (including height) of STL or STEP in Inbox/Results or a sample: bracket, plate, tray_body, tray_lid (DryBox lid plus saved comparison), tray_assembly. Optional fit via space_mm XYZ and clearance_per_side_mm. Optional vision_question (vision_detail fast/balanced/high) inspects a read-only 4-view STL preview locally. XYZ and volume in mm and mm^3, assuming STL coordinates in mm."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     samples={'bracket':'Bracket/part.stl','plate':'Plate/plate.stl','tray_body':'DryBox-Tray/body.stl','tray_lid':'DryBox-Tray/lid.stl','tray_assembly':'DryBox-Tray/assembled.step'}
     path=dep(samples[file]) if file in samples else locate(file,SHAPES)
@@ -353,14 +383,8 @@ def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:fl
         if path.suffix.lower()=='.stl':
             try:
                 png_bytes,meta=cad_preview.render_stl_file(path,title=file)
-                vr=vision_worker.inspect_bytes(png_bytes,question=vision_question,mode='verify',detail=vision_detail)
-                result['visual_check']=dict(
-                    views=meta['views'],extents_mm=meta['extents_mm'],
-                    triangles_total=meta['triangles_total'],triangles_rendered=meta['triangles_rendered'],
-                    vision=_trim_vision(vr),
-                    visually_verified=bool(vr.get('status')=='inspected' and vr.get('visually_verified')),
-                    vision_prewarmed=prewarmed,
-                )
+                result['visual_check']=dict(views=meta['views'],vision_prewarmed=prewarmed,
+                                            **_cad_vision(png_bytes,meta,vision_question,vision_detail))
             except (ValueError,OSError) as exc:
                 result['visual_check']=dict(status='preview_error',visually_verified=False,reason=str(exc)[:180])
         else:
@@ -369,7 +393,7 @@ def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:fl
     return js(result)
 @tool()
 def tray_report()->str:
-    """Read saved original DryBox tray design checks, nominal clearance per side, vent count, overlap, STEP assembly dimensions and design parameters."""
+    """Saved DryBox assembly dimensions, design settings, clearance per side, vents and overlap. For individual part measurements use inspect_cad."""
     d=json.loads(dep('DryBox-Tray/checks.json').read_bytes())
     return js(dict(source='DryBox-Tray/checks.json',assembled=d['assembled'],parameters=d['parameters'],units=d['units']))
 @tool(write=True)
@@ -403,13 +427,13 @@ def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str=''
             preview_rel=rel(preview_path)
             preview_images.append(preview_rel)
             if vision_question:
-                vr=vision_worker.inspect_bytes(png_bytes,question=vision_question,mode='verify',detail=vision_detail)
-                trimmed=_trim_vision(vr)
-                if vr.get('status')=='inspected' and vr.get('visually_verified'):
+                evidence=_cad_vision(png_bytes,meta,vision_question,vision_detail)
+                if evidence['visually_verified']:
                     visually_verified+=1
-                    if vr.get('verdict')=='match':
+                    if (evidence['vision'].get('verdict')=='match' and
+                            evidence.get('panel_identity',{}).get('verdict')!='mismatch'):
                         vision_matches+=1
-                visual_checks.append(dict(file=rel(stl),preview=preview_rel,extents_mm=meta['extents_mm'],vision=trimmed))
+                visual_checks.append(dict(file=rel(stl),preview=preview_rel,**evidence))
         result['preview_images']=preview_images
         if visual_checks:
             result['visual_checks']=visual_checks
@@ -793,7 +817,7 @@ def map_data(folder,query,any_of):
             while len(compact(sample))>1200:sample.pop()
             references=dict(local_links=sample,links_truncated=len(links)>len(sample))
     return dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
-                before_edit="Previews are incomplete. Use read_file on each edit target, following next to the end. "
+                before_edit="Previews are incomplete. Batch targets with read_file(files=[...]), following next to the end. "
                             "Read all targets before one revise_project call. Verify staged changes. Skip for an unchanged copy.",
                 **references,omitted=skipped[:12],project_context=brief(folder),project_memory=hints,files=rows,images=list(assets))
 
@@ -936,8 +960,12 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
         row['screenshot']=shot_rel
         saved_shots.append(shot_rel)
         if vision_question:
-            vr=vision_worker.inspect_bytes(raw_png,question=vision_question,mode='ui',detail=vision_detail)
-            row['vision']=_trim_vision(vr)
+            mode=_screenshot_mode(vision_question)
+            prompt=vision_question
+            if mode=='ocr':
+                prompt+=_OCR_NOTE
+            vr=vision_worker.inspect_bytes(raw_png,question=prompt,mode=mode,detail=vision_detail)
+            row['vision']=dict(mode=mode,**_trim_vision(vr))
             if vr.get('status')=='inspected' and vr.get('visually_verified'):
                 visually_verified+=1
     report=dict(file=file,interactive=interactive,steps=steps,passed=all(x['passed'] for x in rows),screens=rows,
@@ -1082,8 +1110,13 @@ def resume_project(project:str='')->str:
         if not full:return []
         _,marker,tail=full[0][1].rpartition('\n## '+heading+'\n')
         if not marker:return []
-        lines=tail.partition('\n## ')[0].splitlines()
-        return [line[2:].strip() for line in lines if line.startswith('- ')]
+        # save_handoff writes Markdown bullets and preserves embedded newlines.
+        # Retain continuation lines when extracting from the complete note.
+        items=[]
+        for line in tail.partition('\n## ')[0].splitlines():
+            if line.startswith('- '):items.append(line[2:])
+            elif items:items[-1]+='\n'+line
+        return [item.strip() for item in items]
     steps=section_items('Next steps')
     blockers=section_items('Blockers')
     answer=dict(project=query,inbox=source,latest=None,
@@ -1091,6 +1124,11 @@ def resume_project(project:str='')->str:
                 actions_truncated=any(len(items)>6 or any(len(v)>300 for v in items) for items in (steps,blockers)),
                 previous_folders=[rel(p) for _,p,_ in records[1:4]],
                 handoffs=notes[:2],project_context=brief(source) if source else None)
+    if full and (steps or blockers):
+        answer['actions_source']=full[0][0]
+        answer['actions_scope']=('Latest full note, shortened actions. Read the file for omitted details.'
+            if answer['actions_truncated'] else
+            'Extracted from the latest full note. Use these actions directly even when the preview is clipped.')
     if records:
         _,p,rec=records[0]
         answer['latest']=latest_summary(p,rec)

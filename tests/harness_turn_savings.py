@@ -74,6 +74,28 @@ class TurnSavingToolTests(unittest.TestCase):
             self.w.read_file(files=["Inbox/Meter/index.html", "Inbox/Meter/clac.js"])
         self.assertIn("calc.js", str(typo_ctx.exception))
 
+    def test_batch_short_lines_finish_and_resume_within_budget(self):
+        paths = ["Inbox/rates.js", "Inbox/title.js"]
+        (self.box / "title.js").write_bytes(b"const label = 'Shipping';")
+        rates = self.box / "rates.js"
+        lines = ["// reserved"] * 181 + ["const rate = 17;"]
+        rates.write_bytes("\n".join(lines).encode())
+        # The established single-file cursor remains stable.
+        self.assertEqual(json.loads(self.w.read_file(paths[0]))["next"]["first_line"], 181)
+        for order in (paths, paths[::-1]):
+            rows = json.loads(self.w.read_file(files=order))["files"]
+            self.assertEqual([row["file"] for row in rows], order)
+            self.assertTrue(all(row["next"] is None for row in rows))
+            self.assertEqual(rows[order.index(paths[0])]["lines"][-1], "182: const rate = 17;")
+        # Going past the new limit must return a lossless, usable cursor.
+        lines = ["x"] * 330
+        rates.write_bytes("\n".join(lines).encode())
+        row = json.loads(self.w.read_file(files=paths))["files"][0]
+        self.assertEqual(row["next"], {"first_line": 301, "first_column": 1})
+        tail = json.loads(self.w.read_file(paths[0], **row["next"]))
+        self.assertEqual(row["lines"] + tail["lines"], [f"{i}: x" for i in range(1, 331)])
+        self.assertIsNone(tail["next"])
+
     def test_line_scoped_patch_copy_and_revise_project(self):
         # Ambiguous file matching the live "recover" task
         colors = self.box / "Colors.txt"

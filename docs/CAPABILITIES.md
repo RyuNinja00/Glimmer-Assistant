@@ -1,5 +1,11 @@
 # Workshop capability changes and verification
 
+## Windows prompt reuse and visual accuracy · December 22, 2026
+
+The owner requested follow-up work on caching, turns and visual accuracy. See the [timings, unsuccessful attempts and recovery](WINDOWS-PROMPT-REUSE.md). Fixed-seed benchmarks remain the default. The optional unseeded comparison allows prompt reuse. The assistant guidance distinguishes file recovery, operands and CAD measurement from design checks. Batch reads can return 300 lines within the existing character budget. Individual reads retain their cursor at 180. Resume results cite the full action source, preserve multiline bullets and flag clipped lists. A continued Markdown paragraph may now appear with its preceding bullet.
+
+Generated CAD previews supply deterministic panel names alongside model observations. Repeated contradictory answers prompted a change from temperature 0.05 to greedy decoding for generated CAD views alone. An incorrect answer can repeat. Verify geometry independently. Explicit screenshot reading requests use the transcription prompt with a missing-label instruction. Mixed visual checks can require a separate layout or transcription question. All 23 tools and existing settings remain available. No installation, model, search, browser permissions or content defaults changed. Export `29538b4` separately to return to the previous code and instructions.
+
 ## Windows visual validation · December 22, 2026
 
 The owner requested Windows validation and correction of observed errors. The [benchmark and recovery notes](WINDOWS-VISUAL-VALIDATION.md) cover the exact GitHub revision and subsequent fixes. Browser guidance now distinguishes titles from pictures and resets pagination when ranking changes. The optional vision worker records evidence before its final verdict to reduce false matches. Unrecognized verdicts can yield uncertainty. Legacy labels remain supported. All 23 tools, search behavior, user permissions, model settings and installer defaults are unchanged. The installed assistant was left intact. Use a separate export of `fa2bf5d` to reproduce the earlier behavior.

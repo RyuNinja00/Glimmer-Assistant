@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import math
 import os
+import re
 import struct
 import tempfile
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Any
 
 from PIL import Image, ImageDraw, ImageFont
 
+HEADER_HEIGHT = 36
 MAX_STL_BYTES = 50_000_000
 MAX_TRIANGLES = 250_000
 MAX_RENDER_TRIANGLES = 25_000
@@ -39,6 +41,38 @@ _VIEWS = (
         True,
     ),
 )
+
+def panel_identity(question, layout):
+    """Check only an unqualified identity claim about a generated panel."""
+    match = re.fullmatch(
+        r"is (?:the )?(upper|lower|top|bottom)[ -](left|right)(?: panel)? "
+        r"(?:the |an? )?(front|right|top|isometric|iso)(?: view)?[?.]?",
+        " ".join(question.casefold().split()),
+    )
+    if not match:
+        return None
+    vertical, side, claimed = match.groups()
+    position = ("upper" if vertical in ("top", "upper") else "lower") + " " + side
+    label = layout[position]
+    actual = label.split()[0].casefold()
+    expected = "isometric" if claimed == "iso" else claimed
+    return dict(position=position, label=label, claimed_view=expected,
+                verdict="match" if actual == expected else "mismatch",
+                verified_by="cad_renderer_layout")
+
+
+def panel_crop(data, position):
+    """Isolate one generated panel, including its actual printed label."""
+    with Image.open(io.BytesIO(data)) as image:
+        width, height = image.size
+        middle = HEADER_HEIGHT + (height - HEADER_HEIGHT) // 2
+        vertical, side = position.split()
+        left, right = (0, width // 2) if side == "left" else (width // 2, width)
+        top, bottom = (HEADER_HEIGHT, middle) if vertical == "upper" else (middle, height)
+        buf = io.BytesIO()
+        image.crop((left, top, right, bottom)).save(buf, format="PNG")
+        return buf.getvalue()
+
 
 # Normalized key + fill light vectors in view space (camera sits on +Z).
 def _norm3(x: float, y: float, z: float) -> tuple[float, float, float]:
@@ -388,7 +422,7 @@ def render_stl_views(
     """
     mesh = load_stl_triangles(source)
     size = max(400, min(1600, int(size)))
-    header_h = 36
+    header_h = HEADER_HEIGHT
     img = Image.new("RGB", (size, size), (244, 246, 249))
     draw = ImageDraw.Draw(img)
     title_font = _load_font(14)
@@ -457,6 +491,10 @@ def render_stl_views(
     png_bytes = buf.getvalue()
     meta = {
         "views": [v[0] for v in _VIEWS],
+        "view_layout": dict(zip(
+            ("upper left", "upper right", "lower left", "lower right"),
+            (v[1] for v in _VIEWS), strict=True,
+        )),
         "size": [size, size],
         "bytes": len(png_bytes),
         "extents_mm": ext,

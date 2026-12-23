@@ -96,6 +96,8 @@ FAKE_SERVER_CODE = textwrap.dedent("""\
                         'event': 'infer',
                         'pid': os.getpid(),
                         'prompt': prompt,
+                        'system': body['messages'][0]['content'],
+                        'temperature': body['temperature'],
                         'size': size,
                         'format': fmt,
                         'max_tokens': body.get('max_tokens'),
@@ -226,6 +228,10 @@ class VisionWorkerTests(unittest.TestCase):
             ("Answer: Yes\nAnswer: No", "uncertain"),
             ("Answer: Yes\nMore text", "uncertain"),
             ("Answer: Yesterday", "uncertain"),
+            ("Four holes.\nVerdict: Answer: Yes", "match"),
+            ("Three holes.\n**Verdict:** Answer: No", "mismatch"),
+            ("Verdict: Answer: No\nAnswer: Yes", "uncertain"),
+            ("Verdict: Answer: Yes, maybe", "uncertain"),
             ("Match. Answer printed on label.", "match"),
             ("Mismatch: blue", "mismatch"),
         ):
@@ -301,6 +307,27 @@ class VisionWorkerTests(unittest.TestCase):
             self.assertTrue(cached["cached"])
             self.assertEqual(cached["inference_ms"], 0.0)
             self.assertEqual(len([e for e in self._events() if e["event"] == "infer"]), before_inf)
+
+            layout = {"lower left": "TOP (X-Y)"}
+            specific = self.mgr.inspect_bytes(photo, "What colors appear?", "verify", "fast", cad_layout=layout)
+            self.assertFalse(specific["cached"])
+            self.assertTrue(self.mgr.inspect_bytes(photo, "What colors appear?", "verify", "fast",
+                                                   cad_layout=layout)["cached"])
+            inferred = [e for e in self._events() if e["event"] == "infer"]
+            self.assertEqual(len(inferred), before_inf + 1)
+            self.assertEqual(inferred[0]["temperature"], 0.05)
+            self.assertEqual(inferred[-1]["temperature"], 0)
+            self.assertIn("lower left = TOP (X-Y)", inferred[-1]["system"])
+            self.assertNotIn("Panel positions", inferred[0]["system"])
+            question = "Is the bottom-left panel the isometric view?"
+            panel = self.mgr.inspect_bytes(photo, question, "verify", "fast", cad_layout=layout)
+            inference = [e for e in self._events() if e["event"] == "infer"][-1]
+            self.assertNotIn("TOP (X-Y)", inference["system"])
+            self.assertNotIn("isometric", inference["prompt"].lower())
+            self.assertNotIn("Panel positions", inference["system"])
+            self.assertIsNone(panel["panel_read"])  # Fake server only echoes prose.
+            self.assertEqual(panel["verdict"], "uncertain")
+            self.assertTrue(self.mgr.inspect_bytes(photo, "What colors appear?", "verify", "fast")["cached"])
 
             for word in ("ABc", "ABC"):
                 res = self.mgr.inspect_bytes(small_icon, question="Read " + word, mode="ocr")

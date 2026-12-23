@@ -17,7 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--tree", type=Path, default=ROOT)
 parser.add_argument("--cases", nargs="+")
-parser.add_argument("--stream", action="store_true", help="Use stream=True + thread_id + stream_options.include_usage to measure real KV prefix caching.")
+parser.add_argument("--stream", action="store_true", help="Stream responses with a per-case thread ID and usage counters.")
+parser.add_argument("--unseeded", action="store_true",
+                    help="Omit seed 42 to allow prompt reuse on Unsloth Studio. Sampling may vary.")
 parser.add_argument("--keep-reasoning", action="store_true", help="Preserve reasoning_content across assistant tool-call turns.")
 args = parser.parse_args()
 desk = args.tree.resolve() / "outputs/Glimmer-Studio"
@@ -108,8 +110,12 @@ async def trial(case, client, http, model, tools):
     thread_id = f"live-{case}-{time.time_ns()}"
     for turn in range(12):
         body = dict(model=model, tools=tools, messages=messages, temperature=0.15,
-                    seed=42, reasoning_effort="medium", enable_tools=False,
+                    reasoning_effort="medium", enable_tools=False,
                     stream=bool(args.stream), max_tokens=2048)
+        # Unsloth Studio can turn off prompt caching for an explicit fixed
+        # seed on each independent completion. Keep seeded trials comparable.
+        if not args.unseeded:
+            body["seed"] = 42
         if args.stream:
             body["thread_id"] = thread_id
             body["stream_options"] = {"include_usage": True}
@@ -169,7 +175,7 @@ async def trial(case, client, http, model, tools):
         cached_val = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
         if not cached_val and timings.get("cache_n") is not None:
             cached_val = timings.get("cache_n")
-        row["usage"].append([u.get("prompt_tokens", 0), u.get("completion_tokens", 0),
+        row["usage"].append([u.get("prompt_tokens"), u.get("completion_tokens"),
                              (u.get("completion_tokens_details") or {}).get("reasoning_tokens"),
                              cached_val])
         if not calls or choice["finish_reason"] == "length":
@@ -194,6 +200,11 @@ async def trial(case, client, http, model, tools):
             row["events"].append([name, target_label, error, len(text), data.get("first_line", 1)])
             messages.append(dict(role="tool", tool_call_id=call["id"], content=text[:16000]))
     row["seconds"] = round(time.monotonic()-start, 2)
+    # A first request can reuse a prior task's shared system/tool prefix.
+    # Keep this separate from reuse observed on subsequent requests.
+    counts = [turn[3] for turn in row["usage"]]
+    row["initial_cached"] = counts[0] if counts else None
+    row["continuation_cached"] = sum(counts[1:]) if None not in counts[1:] else None
     scale.verify_source(w.BOX, original)
     row["originals"] = True
     if case in ("edit", "large", "large_counts", "recover"):
@@ -214,8 +225,10 @@ async def run():
     assert __debug__ and local.base == "http://127.0.0.1:8888"
     profile = local.status()
     model = profile["active_model"]
-    print(json.dumps({k: profile[k] for k in ["active_model", "gpu_layers", "context_length",
-                                              "cache_type_kv", "parallel_slots", "disable_vision"]}), flush=True)
+    settings = {k: profile[k] for k in ("active_model", "gpu_layers", "context_length",
+                                        "cache_type_kv", "parallel_slots", "disable_vision")}
+    settings.update(stream=args.stream, seed=None if args.unseeded else 42, keep_reasoning=args.keep_reasoning)
+    print(json.dumps(settings), flush=True)
     logging.disable(logging.CRITICAL)
     backend = w.server._lowlevel_server
     w.CAD = ROOT/"work/cad-env/Scripts/python.exe"

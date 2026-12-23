@@ -1,5 +1,7 @@
 # On-demand local vision (Option A)
 
+[Integrated Windows checks](WINDOWS-PROMPT-REUSE.md) exercise the CPU model through the actual screenshot and CAD tools. For screenshots, direct transcription requests such as “Read the headings” use OCR and ask the worker to mark absent labels. For a layout review, ask about alignment, clipping or overlap. Check `vision.mode` and verify important text independently. For generated CAD previews, `view_layout` lists the four panel positions. A simple question such as “Is the lower-left panel isometric?” also returns `panel_identity` from the renderer. The model reads the printed name from that panel alone. Code compares the transcribed name in `vision.panel_read` with the claim. Use the renderer’s label if they disagree.
+
 Glimmer Workshop supports an optional, decoupled local vision worker (`outputs/Glimmer-Studio/vision_worker.py`) exposed through the read-only `inspect_image` tool and optional `vision_question` verification on `browser_read`, `test_page`, `inspect_cad`, and `build_cad`.
 
 It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070 Ti / RTX 5070 Ti) where loading Muse-Glimmer 1.5's own 2.06–3.85 GB vision projector into VRAM would evict LLM layers or KV cache and slow down text generation.

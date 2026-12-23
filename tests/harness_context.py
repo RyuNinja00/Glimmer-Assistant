@@ -45,6 +45,16 @@ async def exercise(client):
     assert {scale.RATE, scale.LABEL, "index.html", "app.js"} <= {row["file"] for row in first["files"]}
     assert ["index.html",scale.RATE] in first["local_links"] and not first["links_truncated"]
     assert (first["file_count"], first["image_count"], first["omitted_count"]) == (120, 32, 0)
+    async def check_sources(base, expected_files):
+        paths = [base + "/" + name for name in (scale.RATE, scale.LABEL)]
+        result, chars = await call("read_file", files=paths)
+        assert chars < 14000 and result["count"] == 2
+        for row, name, path in zip(result["files"], (scale.RATE, scale.LABEL), paths, strict=True):
+            assert row["file"] == path and row["next"] is None
+            lines = expected_files[name].decode().splitlines()
+            assert row["lines"] == [f"{n}: {text}" for n, text in enumerate(lines, 1)]
+
+    await check_sources(folder, original)
     rows, images, page, cursors = [], [], first, set()
     while True:
         rows.extend(page["files"])
@@ -72,6 +82,7 @@ async def exercise(client):
           "all paths, priority, stale cursor and recovery")
 
     short, size = await call("revise_project", folder=folder, edits=scale.EDITS)
+    await check_sources(short["relative_folder"], expected)
     assert size < 4000 and set(short["changed"]) == {scale.RATE, scale.LABEL}
     assert short["files_in_manifest"] and short["manifest_entries"] == 152 and "files" not in short
     assert short["unchanged_count"] == 118 and short["omitted_count"] == 0
@@ -104,6 +115,8 @@ async def exercise(client):
                          blockers=["Missing caliper"], next_steps=["Measure hinge"])
     resume, length = await call("resume_project", project="Demo")
     assert resume["last_next_steps"] == ["Measure hinge"] and resume["last_blockers"] == ["Missing caliper"]
+    assert not resume["actions_truncated"] and resume["actions_source"] == note["file"]
+    assert "latest full note" in resume["actions_scope"]
     assert len(resume["handoffs"][0][1]) < 700 and "continued in file" in resume["handoffs"][0][1]
     notes, _ = await call("find_handoffs", project="Demo")
     assert len(notes[0][1]) > 3600 and notes[0][0] == note["file"]

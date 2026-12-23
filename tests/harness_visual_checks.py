@@ -187,6 +187,38 @@ class VisualChecksTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.cp.render_stl_views(b"not an stl file at all")
 
+    def test_screenshot_reading_and_mixed_requests(self):
+        self.assertLessEqual(250 + len(self.w._OCR_NOTE), self.vw.MAX_QUESTION_CHARS)
+        for q in ("Read the connection status.", "Please transcribe the visible text.", "OCR this."):
+            self.assertEqual(self.w._screenshot_mode(q), "ocr")
+        for q in ("Is the logo visible?", "Read the heading and check alignment.",
+                  "Read the text color.", "Readability?", "Read this and identify overlapping text."):
+            self.assertEqual(self.w._screenshot_mode(q), "ui")
+
+    def test_panel_identity_is_limited_to_renderer_facts(self):
+        layout = {"upper left": "FRONT (X-Z)", "upper right": "RIGHT (Y-Z)",
+                  "lower left": "TOP (X-Y)", "lower right": "ISOMETRIC"}
+        for question in ("Is the lower left panel the top view?", "Is bottom-right isometric?",
+                         "Is the TOP LEFT the front view?", "Is the upper right the right view?"):
+            self.assertEqual(self.cp.panel_identity(question, layout)["verdict"], "match")
+        for question in ("Is the lower left panel the isometric view or the top view?",
+                         "Is the top left view missing a hole?", "Is the right panel the top view?",
+                         "Is the top left panel not the front view?", "Is the bottom-left corner visible?"):
+            self.assertIsNone(self.cp.panel_identity(question, layout))
+        fake = dict(status="inspected", visually_verified=True, verdict="match", observation="Answer: Yes")
+        meta = dict(view_layout=layout, extents_mm=[80, 44, 4], triangles_total=80, triangles_rendered=50)
+        with patch.object(self.vw, "inspect_bytes", return_value=fake):
+            check = self.w._cad_vision(b"mock", meta, "Is the lower-left panel the isometric view?", "fast")
+            self.assertEqual(check["panel_identity"]["verdict"], "mismatch")
+            self.assertFalse(check["panel_identity"]["model_agrees"])
+            self.assertEqual(check["vision"]["verdict"], "match")
+            self.assertEqual(check["triangles_rendered"], 50)
+        with patch.object(self.vw, "inspect_bytes", return_value=dict(status="vision_unavailable")):
+            check = self.w._cad_vision(b"mock", meta, "Is the bottom right isometric?", "fast")
+            self.assertEqual(check["panel_identity"]["verdict"], "match")
+            self.assertNotIn("model_agrees", check["panel_identity"])
+            self.assertFalse(check["visually_verified"])
+
     def test_inspect_cad_readonly_visual_check_and_step_fallback(self):
         self._setup_fake_vision_worker()
         fake_measure = {
@@ -209,6 +241,8 @@ class VisualChecksTests(unittest.TestCase):
             vc = vis["visual_check"]
             self.assertTrue(vc["visually_verified"])
             self.assertEqual(vc["views"], ["front", "right", "top", "iso"])
+            self.assertEqual(vc["view_layout"], {"upper left": "FRONT (X-Z)", "upper right": "RIGHT (Y-Z)",
+                                                "lower left": "TOP (X-Y)", "lower right": "ISOMETRIC"})
             self.assertEqual(vc["extents_mm"], [100.0, 62.0, 5.2])
             self.assertEqual(vc["vision"]["status"], "inspected")
             self.assertEqual(vc["vision"]["verdict"], "match")
@@ -276,6 +310,9 @@ class VisualChecksTests(unittest.TestCase):
             self.assertEqual(vis["visually_verified_count"], 1)
             self.assertEqual(vis["vision_matches"], 1)
             self.assertEqual(vis["visual_checks"][0]["vision"]["verdict"], "match")
+            row = vis["visual_checks"][0]
+            self.assertEqual(row["view_layout"]["lower left"], "TOP (X-Y)")
+            self.assertEqual(row["triangles_total"], row["triangles_rendered"])
 
             # 3. latest_summary() CAD integrity still passes ('recorded files match')
             cad_root = preview_file.parent

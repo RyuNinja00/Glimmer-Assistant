@@ -1,0 +1,1527 @@
+{
+  "baseline": "29538b4128af463083298fbd777fcacf389ac516",
+  "runs": {
+    "stream": {
+      "source": "baseline",
+      "stream": true,
+      "seed": 42,
+      "totals": {
+        "seconds": 237.21,
+        "turns": 28,
+        "calls": 20,
+        "errors": 1,
+        "prompt": 202033,
+        "completion": 4028,
+        "cached": 0,
+        "initial_cached": 0,
+        "continuation_cached": 0,
+        "tool_chars": 27285
+      },
+      "tasks": [
+        {
+          "case": "lid",
+          "seconds": 35.43,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 19431,
+          "completion": 667,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1198,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "tray_report",
+            "inspect_cad"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "typo",
+          "seconds": 16.36,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 18869,
+          "completion": 176,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 350,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "shop",
+          "seconds": 20.03,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 13060,
+          "completion": 439,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 2062,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "shop_compare"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "map",
+          "seconds": 30.52,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 19599,
+          "completion": 688,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1859,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "edit",
+          "seconds": 27.06,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 27280,
+          "completion": 418,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 3853,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "large",
+          "seconds": 62.26,
+          "turns": 7,
+          "calls": 6,
+          "errors": 0,
+          "prompt": 65175,
+          "completion": 812,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 15302,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "read_file",
+            "revise_project",
+            "read_file",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "resume",
+          "seconds": 17.16,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12664,
+          "completion": 342,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1227,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "resume_project"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "recover",
+          "seconds": 28.39,
+          "turns": 4,
+          "calls": 3,
+          "errors": 1,
+          "prompt": 25955,
+          "completion": 486,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1434,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "read_file",
+            "patch_copy!",
+            "patch_copy"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "default": {
+      "source": "baseline",
+      "stream": false,
+      "seed": 42,
+      "totals": {
+        "seconds": 230.54,
+        "turns": 28,
+        "calls": 20,
+        "errors": 1,
+        "prompt": 201991,
+        "completion": 4043,
+        "cached": 0,
+        "initial_cached": 0,
+        "continuation_cached": 0,
+        "tool_chars": 27285
+      },
+      "tasks": [
+        {
+          "case": "lid",
+          "seconds": 33.46,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 19431,
+          "completion": 667,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1198,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "tray_report",
+            "inspect_cad"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "typo",
+          "seconds": 16.13,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 18867,
+          "completion": 176,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 350,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "shop",
+          "seconds": 21.78,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 13060,
+          "completion": 504,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 2062,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "shop_compare"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "map",
+          "seconds": 30.55,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 19599,
+          "completion": 688,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1859,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "edit",
+          "seconds": 26.76,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 27301,
+          "completion": 422,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 3853,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "large",
+          "seconds": 59.4,
+          "turns": 7,
+          "calls": 6,
+          "errors": 0,
+          "prompt": 65119,
+          "completion": 811,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 15302,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "read_file",
+            "revise_project",
+            "read_file",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "resume",
+          "seconds": 15.52,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12665,
+          "completion": 303,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1227,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "resume_project"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "recover",
+          "seconds": 26.94,
+          "turns": 4,
+          "calls": 3,
+          "errors": 1,
+          "prompt": 25949,
+          "completion": 472,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1434,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "read_file",
+            "patch_copy!",
+            "patch_copy"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "candidate": {
+      "source": "intermediate",
+      "stream": false,
+      "seed": 42,
+      "totals": {
+        "seconds": 219.07,
+        "turns": 28,
+        "calls": 20,
+        "errors": 1,
+        "prompt": 197790,
+        "completion": 3790,
+        "cached": 0,
+        "initial_cached": 0,
+        "continuation_cached": 0,
+        "tool_chars": 32840
+      },
+      "tasks": [
+        {
+          "case": "lid",
+          "seconds": 17.3,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12567,
+          "completion": 209,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 494,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "inspect_cad"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "typo",
+          "seconds": 15.54,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 18893,
+          "completion": 176,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 350,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "shop",
+          "seconds": 19.37,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 13079,
+          "completion": 442,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 2062,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "shop_compare"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "map",
+          "seconds": 29.86,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 19623,
+          "completion": 683,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1867,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "edit",
+          "seconds": 26.59,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 27332,
+          "completion": 424,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 3861,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "large",
+          "seconds": 43.87,
+          "turns": 5,
+          "calls": 4,
+          "errors": 0,
+          "prompt": 44020,
+          "completion": 646,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 14850,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "resume",
+          "seconds": 39.15,
+          "turns": 5,
+          "calls": 4,
+          "errors": 0,
+          "prompt": 36281,
+          "completion": 716,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 7922,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "resume_project",
+            "find_handoffs",
+            "read_file",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "recover",
+          "seconds": 27.39,
+          "turns": 4,
+          "calls": 3,
+          "errors": 1,
+          "prompt": 25995,
+          "completion": 494,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1434,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "read_file",
+            "patch_copy!",
+            "patch_copy"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "warm": {
+      "source": "intermediate",
+      "stream": true,
+      "seed": null,
+      "totals": {
+        "seconds": 98.55,
+        "turns": 26,
+        "calls": 18,
+        "errors": 1,
+        "prompt": 180654,
+        "completion": 3338,
+        "cached": 170538,
+        "initial_cached": 48998,
+        "continuation_cached": 121540,
+        "tool_chars": 26291
+      },
+      "tasks": [
+        {
+          "case": "lid",
+          "seconds": 8.91,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12567,
+          "completion": 205,
+          "cached": 12272,
+          "initial_cached": 6123,
+          "continuation_cached": 6149,
+          "tool_chars": 494,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "inspect_cad"
+          ],
+          "cached_per_turn": [
+            6123,
+            6149
+          ]
+        },
+        {
+          "case": "typo",
+          "seconds": 4.92,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 18893,
+          "completion": 176,
+          "cached": 18579,
+          "initial_cached": 6127,
+          "continuation_cached": 12452,
+          "tool_chars": 350,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            6127,
+            6157,
+            6295
+          ]
+        },
+        {
+          "case": "shop",
+          "seconds": 12.76,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 13082,
+          "completion": 462,
+          "cached": 12296,
+          "initial_cached": 6127,
+          "continuation_cached": 6169,
+          "tool_chars": 2062,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "shop_compare"
+          ],
+          "cached_per_turn": [
+            6127,
+            6169
+          ]
+        },
+        {
+          "case": "map",
+          "seconds": 18.3,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 26132,
+          "completion": 693,
+          "cached": 25231,
+          "initial_cached": 6126,
+          "continuation_cached": 19105,
+          "tool_chars": 2013,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "project_map",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            6126,
+            6161,
+            6303,
+            6641
+          ]
+        },
+        {
+          "case": "edit",
+          "seconds": 11.99,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 27332,
+          "completion": 433,
+          "cached": 25685,
+          "initial_cached": 6125,
+          "continuation_cached": 19560,
+          "tool_chars": 3861,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project"
+          ],
+          "cached_per_turn": [
+            6125,
+            6173,
+            6542,
+            6845
+          ]
+        },
+        {
+          "case": "large",
+          "seconds": 21.42,
+          "turns": 5,
+          "calls": 4,
+          "errors": 0,
+          "prompt": 43994,
+          "completion": 626,
+          "cached": 39076,
+          "initial_cached": 6124,
+          "continuation_cached": 32952,
+          "tool_chars": 14850,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            6124,
+            6223,
+            7775,
+            9129,
+            9825
+          ]
+        },
+        {
+          "case": "resume",
+          "seconds": 7.37,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12682,
+          "completion": 264,
+          "cached": 12275,
+          "initial_cached": 6123,
+          "continuation_cached": 6152,
+          "tool_chars": 1227,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "resume_project"
+          ],
+          "cached_per_turn": [
+            6123,
+            6152
+          ]
+        },
+        {
+          "case": "recover",
+          "seconds": 12.88,
+          "turns": 4,
+          "calls": 3,
+          "errors": 1,
+          "prompt": 25972,
+          "completion": 479,
+          "cached": 25124,
+          "initial_cached": 6123,
+          "continuation_cached": 19001,
+          "tool_chars": 1434,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "read_file",
+            "patch_copy!",
+            "patch_copy"
+          ],
+          "cached_per_turn": [
+            6123,
+            6166,
+            6343,
+            6492
+          ]
+        }
+      ]
+    },
+    "revised": {
+      "source": "revised",
+      "stream": true,
+      "seed": 42,
+      "totals": {
+        "seconds": 205.04,
+        "turns": 26,
+        "calls": 18,
+        "errors": 1,
+        "prompt": 181649,
+        "completion": 3526,
+        "cached": 0,
+        "initial_cached": 0,
+        "continuation_cached": 0,
+        "tool_chars": 30009
+      },
+      "tasks": [
+        {
+          "case": "lid",
+          "seconds": 16.18,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12575,
+          "completion": 206,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 494,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "inspect_cad"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "typo",
+          "seconds": 15.56,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 18905,
+          "completion": 176,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 350,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "shop",
+          "seconds": 19.31,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 13087,
+          "completion": 446,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 2062,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "shop_compare"
+          ],
+          "cached_per_turn": [
+            0,
+            0
+          ]
+        },
+        {
+          "case": "map",
+          "seconds": 30.53,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 19634,
+          "completion": 717,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1867,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "edit",
+          "seconds": 27.09,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 27356,
+          "completion": 449,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 3861,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "large",
+          "seconds": 44.99,
+          "turns": 5,
+          "calls": 4,
+          "errors": 0,
+          "prompt": 43956,
+          "completion": 608,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 14850,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "resume",
+          "seconds": 23.92,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 20135,
+          "completion": 440,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 5091,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "resume_project",
+            "find_handoffs"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "case": "recover",
+          "seconds": 27.46,
+          "turns": 4,
+          "calls": 3,
+          "errors": 1,
+          "prompt": 26001,
+          "completion": 484,
+          "cached": 0,
+          "initial_cached": 0,
+          "continuation_cached": 0,
+          "tool_chars": 1434,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "read_file",
+            "patch_copy!",
+            "patch_copy"
+          ],
+          "cached_per_turn": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "reuse": {
+      "source": "revised",
+      "stream": true,
+      "seed": null,
+      "totals": {
+        "seconds": 111.81,
+        "turns": 26,
+        "calls": 18,
+        "errors": 1,
+        "prompt": 181364,
+        "completion": 3697,
+        "cached": 171175,
+        "initial_cached": 49030,
+        "continuation_cached": 122145,
+        "tool_chars": 26370
+      },
+      "tasks": [
+        {
+          "case": "lid",
+          "seconds": 11.34,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12578,
+          "completion": 214,
+          "cached": 12280,
+          "initial_cached": 6127,
+          "continuation_cached": 6153,
+          "tool_chars": 494,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "inspect_cad"
+          ],
+          "cached_per_turn": [
+            6127,
+            6153
+          ]
+        },
+        {
+          "case": "typo",
+          "seconds": 5.19,
+          "turns": 3,
+          "calls": 2,
+          "errors": 0,
+          "prompt": 18907,
+          "completion": 176,
+          "cached": 18592,
+          "initial_cached": 6131,
+          "continuation_cached": 12461,
+          "tool_chars": 350,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "list_files",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            6131,
+            6161,
+            6300
+          ]
+        },
+        {
+          "case": "shop",
+          "seconds": 12.7,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 13084,
+          "completion": 448,
+          "cached": 12304,
+          "initial_cached": 6131,
+          "continuation_cached": 6173,
+          "tool_chars": 2062,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "shop_compare"
+          ],
+          "cached_per_turn": [
+            6131,
+            6173
+          ]
+        },
+        {
+          "case": "map",
+          "seconds": 27.49,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 26688,
+          "completion": 1006,
+          "cached": 25768,
+          "initial_cached": 6130,
+          "continuation_cached": 19638,
+          "tool_chars": 1906,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "calculate"
+          ],
+          "cached_per_turn": [
+            6130,
+            6165,
+            6528,
+            6945
+          ]
+        },
+        {
+          "case": "edit",
+          "seconds": 13.5,
+          "turns": 4,
+          "calls": 3,
+          "errors": 0,
+          "prompt": 27334,
+          "completion": 480,
+          "cached": 25701,
+          "initial_cached": 6129,
+          "continuation_cached": 19572,
+          "tool_chars": 3861,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project"
+          ],
+          "cached_per_turn": [
+            6129,
+            6177,
+            6546,
+            6849
+          ]
+        },
+        {
+          "case": "large",
+          "seconds": 21.36,
+          "turns": 5,
+          "calls": 4,
+          "errors": 0,
+          "prompt": 44036,
+          "completion": 632,
+          "cached": 39107,
+          "initial_cached": 6128,
+          "continuation_cached": 32979,
+          "tool_chars": 14850,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "project_map",
+            "read_file",
+            "revise_project",
+            "read_file"
+          ],
+          "cached_per_turn": [
+            6128,
+            6227,
+            7779,
+            9133,
+            9840
+          ]
+        },
+        {
+          "case": "resume",
+          "seconds": 7.29,
+          "turns": 2,
+          "calls": 1,
+          "errors": 0,
+          "prompt": 12739,
+          "completion": 258,
+          "cached": 12283,
+          "initial_cached": 6127,
+          "continuation_cached": 6156,
+          "tool_chars": 1413,
+          "originals": true,
+          "stop": "stop",
+          "tools": [
+            "resume_project"
+          ],
+          "cached_per_turn": [
+            6127,
+            6156
+          ]
+        },
+        {
+          "case": "recover",
+          "seconds": 12.94,
+          "turns": 4,
+          "calls": 3,
+          "errors": 1,
+          "prompt": 25998,
+          "completion": 483,
+          "cached": 25140,
+          "initial_cached": 6127,
+          "continuation_cached": 19013,
+          "tool_chars": 1434,
+          "originals": true,
+          "verified": true,
+          "path_reported": true,
+          "stop": "stop",
+          "tools": [
+            "read_file",
+            "patch_copy!",
+            "patch_copy"
+          ],
+          "cached_per_turn": [
+            6127,
+            6170,
+            6347,
+            6496
+          ]
+        }
+      ]
+    }
+  },
+  "intermediate_controls": [
+    {
+      "case": "map_clear",
+      "seconds": 23.35,
+      "turns": 3,
+      "calls": 2,
+      "errors": 0,
+      "prompt": 19569,
+      "completion": 437,
+      "cached": 0,
+      "initial_cached": 0,
+      "continuation_cached": 0,
+      "tool_chars": 1686,
+      "originals": true,
+      "stop": "stop",
+      "tools": [
+        "project_map",
+        "read_file"
+      ],
+      "cached_per_turn": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "case": "typo_retry",
+      "seconds": 18.32,
+      "turns": 3,
+      "calls": 2,
+      "errors": 1,
+      "prompt": 18887,
+      "completion": 261,
+      "cached": 0,
+      "initial_cached": 0,
+      "continuation_cached": 0,
+      "tool_chars": 285,
+      "originals": true,
+      "stop": "stop",
+      "tools": [
+        "read_file!",
+        "read_file"
+      ],
+      "cached_per_turn": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "repeated_prompt": {
+    "probe": [
+      {
+        "stream": false,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.65
+      },
+      {
+        "stream": false,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.341
+      },
+      {
+        "stream": false,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.465
+      },
+      {
+        "stream": false,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.463
+      },
+      {
+        "stream": true,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.327
+      },
+      {
+        "stream": true,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.342
+      },
+      {
+        "stream": true,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.445
+      },
+      {
+        "stream": true,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.47
+      }
+    ],
+    "replay": [
+      {
+        "stream": false,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.773
+      },
+      {
+        "stream": false,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.345
+      },
+      {
+        "stream": false,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.488
+      },
+      {
+        "stream": false,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.461
+      },
+      {
+        "stream": true,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.375
+      },
+      {
+        "stream": true,
+        "seed": 42,
+        "prompt": 3276,
+        "cached": 0,
+        "completion": 16,
+        "seconds": 2.403
+      },
+      {
+        "stream": true,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.468
+      },
+      {
+        "stream": true,
+        "seed": null,
+        "prompt": 3276,
+        "cached": 3275,
+        "completion": 16,
+        "seconds": 0.468
+      }
+    ]
+  }
+}

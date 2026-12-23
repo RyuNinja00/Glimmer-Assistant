@@ -185,8 +185,20 @@ class Regression(unittest.TestCase):
         self.assertEqual(result["last_blockers"], ["Need stock"])
         self.assertEqual(result["last_next_steps"][0], "Measure")
         self.assertTrue(result["actions_truncated"])
+        self.assertEqual(result["actions_source"], note["file"])
+        self.assertIn("omitted", result["actions_scope"])
         self.assertIn("continued in file", result["handoffs"][0][1])
         self.assertIn("B"*390, Path(note["path"]).read_text())
+
+    def test_multiline_note_preserves_action_context(self):
+        note = json.loads(w.save_handoff("Demo", "Previous summary", ["Check first\nthen run"],
+                                        blockers=["Missing stock\nfor the second part"]))
+        result = json.loads(w.resume_project("Demo"))
+        self.assertEqual(result["actions_source"], note["file"])
+        self.assertEqual(result["last_blockers"], ["Missing stock\nfor the second part"])
+        self.assertEqual(result["last_next_steps"], ["Check first\nthen run"])
+        self.assertFalse(result["actions_truncated"])
+        self.assertNotIn("actions_source", json.loads(w.resume_project("Unknown")))
 
     def test_math(self):
         self.assertAlmostEqual(json.loads(w.calculate("1.001**1500"))["result"], 1.001**1500)

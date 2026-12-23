@@ -2,10 +2,12 @@
 
 No installed assistant, network connection, model or permanent project required.
 """
+import argparse
 import asyncio
 import hashlib
 import json
 import logging
+import re
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -30,7 +32,7 @@ def check_image(path, size):
         assert max(ImageStat.Stat(image.convert("RGB")).stddev) > 10, "Blank or low contrast image"
 
 
-async def exercise(client, root):
+async def exercise(client, root, live_vision):
     await client.initialize()
     assert len((await client.list_tools()).tools) == 23
 
@@ -55,11 +57,43 @@ async def exercise(client, root):
     original = digest(root / file)
     plain = await call("test_page", file=file)
     assert plain["passed"] and not plain.get("screenshots")
-    page = await call("test_page", file=file, interactive=True, screenshots=True,
+    ui = dict(vision_question="Read the channel and connection status.", vision_detail="balanced") if live_vision else {}
+    page = await call("test_page", file=file, interactive=True, screenshots=True, **ui,
                       steps=[["click", "run"], ["expect", "status", "Connected"]])
     assert page["passed"] and [s["width"] for s in page["screens"]] == [360, 390, 1280]
     assert all(s["observed"][0]["actual"] == "Connected" and not s["overflow_px"] for s in page["screens"])
-    assert len(page["screenshots"]) == 2 and page["visually_verified_count"] == 0
+    assert len(page["screenshots"]) == 2
+    if live_vision:
+        # The original page has no field labels. A heading is not a channel.
+        # Repeat with explicit field labels to test positive attribution too.
+        labelled = html.replace("Juniper 408<br>", "Channel: Juniper 408<br>Connection status: ")
+        second = await call("stage_code", files={"index.html": labelled}, project="LabelledSignal")
+        labelled_page = await call("test_page", file=second["relative_folder"] + "/index.html",
+                                   interactive=True, screenshots=True, **ui,
+                                   steps=[["click", "run"], ["expect", "status", "Connected"]])
+        assert labelled_page["passed"] and labelled_page["visually_verified_count"] == 2
+        assert page["visually_verified_count"] == 2
+        for group in (page, labelled_page):
+            for screen in group["screens"][1:]:
+                print("OCR", screen["width"], screen["vision"]["observation"], flush=True)
+                assert "<text>" not in screen["vision"]["observation"]
+        for row in page["screens"][1:]:
+            observation = row["vision"]["observation"]
+            assert re.search(r"\bjuniper\s+408\b", observation, re.I)
+            assert re.search(r"\bconnected\b", observation, re.I)
+            assert not re.search(r"channel[ *:=_-]+(?:relay|connected)\b", observation, re.I)
+            assert re.search(r"unlabel|uncertain|not (?:explicitly )?(?:label|shown|visible|specified)", observation, re.I)
+        for row in labelled_page["screens"][1:]:
+            assert row["vision"]["mode"] == "ocr"
+            observation = row["vision"]["observation"]
+            # Seeing both words is insufficient if the answer assigns
+            # the heading or status to the channel field.
+            plain = re.sub(r"[*_\x60]", "", observation)
+            assert re.search(r"\bchannel\b(?:\s+is)?[\s:=-]+Juniper\s+408\b", plain, re.I)
+            assert re.search(r"\bstatus\b(?:\s+is)?[\s:=-]+connected\b", plain, re.I)
+            assert not re.search(r"\b(?:disconnected|not\s+connected)\b", plain, re.I)
+    else:
+        assert page["visually_verified_count"] == 0
     for name, width in zip(page["screenshots"], (390, 1280)):
         check_image(root / name, (width, 850))
     report = (root / page["report"]).read_bytes()
@@ -72,7 +106,14 @@ async def exercise(client, root):
     rejected = await client.call_tool("build_cad", dict(kind="plate", parameters=plate, preview=True))
     assert rejected.is_error and "Edge too close" in rejected.content[0].text
     plate["holes"] = [[x, y, 4.5] for x in (-28, 28) for y in (-11, 11)]
-    result = await call("build_cad", kind="plate", parameters=plate, project="MountPlate", preview=True)
+    cad = dict(vision_question="Does the bottom left top view show four mounting holes?",
+               vision_detail="balanced") if live_vision else {}
+    result = await call("build_cad", kind="plate", parameters=plate, project="MountPlate", preview=True, **cad)
+    if live_vision:
+        row = result["visual_checks"][0]
+        print("Build", row["vision"], flush=True)
+        assert result["vision_matches"] == 1 and row["view_layout"]["lower left"] == "TOP (X-Y)"
+        assert not re.search(r"(?:bottom|lower)[ -]left[^.\n]{0,32}\bisometric\b", row["vision"]["observation"], re.I)
     assert len(result["preview_images"]) == 1
     preview = root / result["preview_images"][0]
     check_image(preview, (800, 800))
@@ -82,20 +123,38 @@ async def exercise(client, root):
     assert {k: v for k, v in hashes.items() if k != "checks.json"} == manifest["sha256"]
     for extension, flag in ((".step", "valid"), (".stl", "watertight")):
         path, = parts.glob("*" + extension)
-        measured = (await call("inspect_cad", file=w.rel(path)))["measurements"]
+        inspected = await call("inspect_cad", file=w.rel(path))
+        measured = inspected["measurements"]
+        if live_vision and extension == ".stl":
+            observations = []
+            for claim, expected in (("Does the bottom left top view show exactly three mounting holes?", "mismatch"),
+                                    ("Is the lower-left panel the isometric view?", "mismatch"),
+                                    ("Is the lower-right panel the isometric view?", "match")):
+                checked = await call("inspect_cad", file=w.rel(path), vision_question=claim, vision_detail="balanced")
+                visual = checked["visual_check"]
+                print(claim, visual.get("panel_identity"), visual["vision"], flush=True)
+                observations.append((claim, expected, visual))
+            for claim, expected, visual in observations:
+                if "panel" in claim:
+                    assert visual["panel_identity"]["verdict"] == expected
+                    assert visual["panel_identity"].get("model_agrees") is True, visual
+                    assert visual["vision"]["panel_read"] == ("top" if "left" in claim else "isometric")
+                else:
+                    assert "panel_identity" not in visual
+                assert visual["visually_verified"] and visual["vision"]["verdict"] == expected
         assert measured[flag] and len(measured["extents"]) == 3
         assert all(abs(x - y) < .03 for x, y in zip(measured["extents"], (80, 44, 4)))
     assert hashes == {p.name: digest(p) for p in parts.iterdir()}
     print("PASS invalid hole rejected, valid plate built, STEP/STL dimensions, hashes and four-view preview")
 
 
-async def main(root):
+async def main(root, live_vision):
     server = w.server._lowlevel_server
     async with create_client_server_memory_streams() as (cin, cout):
         task = asyncio.create_task(server.run(*cout, server.create_initialization_options()))
         try:
             async with ClientSession(*cin, read_timeout_seconds=140) as client:
-                await exercise(client, root)
+                await exercise(client, root, live_vision)
         finally:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
@@ -104,10 +163,25 @@ async def main(root):
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vision", type=Path, nargs=2, metavar=("MODEL", "PROJECTOR"),
+                        help="Also validate actual image recognition through the CPU worker.")
+    args = parser.parse_args()
     logging.disable(logging.CRITICAL)
     with TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         with patch.object(w, "BOX", root / "Inbox"), patch.object(w, "OUT", root / "Results"):
             w.BOX.mkdir()
             w.OUT.mkdir()
-            asyncio.run(main(root))
+            if args.vision:
+                import vision_worker as vision
+                model, projector = (path.resolve(strict=True) for path in args.vision)
+                cfg = root / "vision.json"
+                vision.save_settings(dict(vision.DEFAULT_SETTINGS, model_path=str(model), mmproj_path=str(projector)), cfg)
+                with patch.object(vision, "MANAGER", vision.VisionManager(settings_path=cfg, models_dir=root)):
+                    try:
+                        asyncio.run(main(root, True))
+                    finally:
+                        vision.MANAGER.unload()
+            else:
+                asyncio.run(main(root, False))

@@ -337,7 +337,8 @@ def _free_loopback_port():
 def verification_verdict(text):
     # Free-form observations can contain "yes" or "no". Read only a standalone
     # final answer. Older local endpoints may still emit the leading label.
-    lines = [line.strip().replace("**", "") for line in text.strip().splitlines()]
+    lines = [re.sub(r"(?i)^verdict:\s*(?=answer:)", "", line.strip().replace("**", ""))
+             for line in text.strip().splitlines()]
     answers = [line for line in lines if line.casefold().startswith("answer:")]
     if answers:
         if len(answers) != 1 or answers[0] != lines[-1]:
@@ -692,7 +693,7 @@ class VisionManager:
                 out['setup_hint'] = UNAVAILABLE_GUIDANCE
             return out
 
-    def inspect_bytes(self, data, question='', mode='describe', detail='', allow_blank=False):
+    def inspect_bytes(self, data, question='', mode='describe', detail='', allow_blank=False, *, cad_layout=None):
         """Inspect raw image bytes with pixel stats + cached, warm-on-demand local VLM."""
         t_start = time.monotonic()
         if mode not in SYSTEM_PROMPTS:
@@ -744,7 +745,25 @@ class VisionManager:
         cache_question = question
         if mode in ('verify', 'describe'):
             cache_question = re.sub(r'^(What|Where|How|Which|Is|Are|Does|Do|Can) ', lambda m: m[0].lower(), question)
-        cache_key = (stats['sha256'], mode, chosen_detail, cache_question, target['fingerprint'])
+        system = SYSTEM_PROMPTS[mode]
+        identity = None
+        if cad_layout:
+            # Supplied only by our own STL renderer. User files and web images
+            # never provide system text, even if their PNG metadata names views.
+            from cad_preview import panel_identity
+            identity = panel_identity(question, cad_layout)
+            if identity:
+                # Identify the printed label independently. Neither the expected
+                # label nor the proposed identity is passed to the image model.
+                system = ('Transcribe the projection name printed at the top left of this CAD panel. '
+                          'Reply with just one word: FRONT, RIGHT, TOP, ISOMETRIC or UNCERTAIN.')
+            else:
+                panels = ', '.join(f'{place} = {label}' for place, label in cad_layout.items())
+                system += (f' This is one part shown four times. Panel positions: {panels}. '
+                           'Use these labels. Count features in a single relevant view. '
+                           'Report the observed count only once. Compare it with the claim '
+                           'before the final verdict. Different counts mean No.')
+        cache_key = (stats['sha256'], mode, chosen_detail, cache_question, target['fingerprint'], system)
         with self._lock:
             hit = self._cache.get(cache_key)
             if hit is not None:
@@ -755,6 +774,9 @@ class VisionManager:
                 return cached_out
 
         # Preprocess image before acquiring the worker slot so encoding overlaps cleanly.
+        if identity:
+            from cad_preview import panel_crop
+            data = panel_crop(data, identity['position'])
         encoded, mime, resized, preprocess_ms = preprocess_for_vision(data, chosen_detail)
         data_uri = f'data:{mime};base64,' + base64.b64encode(encoded).decode('ascii')
         prompt_text = question or {
@@ -763,14 +785,18 @@ class VisionManager:
             'ocr': 'Extract all clearly legible text from this image.',
             'ui': 'Inspect this UI screenshot for layout, readability, and visible issues.',
         }[mode]
+        if identity:
+            prompt_text = 'Read the printed view name. Omit the axes.'
         payload = {
             'model': target['model_label'],
-            'temperature': 0.05,
+            # Greedy decoding for repeatable CAD comparisons. Other image
+            # tasks keep the worker's existing sampling behavior.
+            'temperature': 0.0 if cad_layout else 0.05,
             'max_tokens': DETAIL_PROFILES[chosen_detail]['max_tokens'],
             'reasoning_format': 'none',
             'chat_template_kwargs': {'enable_thinking': False},
             'messages': [
-                {'role': 'system', 'content': SYSTEM_PROMPTS[mode]},
+                {'role': 'system', 'content': system},
                 {'role': 'user', 'content': [
                     {'type': 'text', 'text': prompt_text},
                     {'type': 'image_url', 'image_url': {'url': data_uri}},
@@ -869,7 +895,12 @@ class VisionManager:
             'total_ms': round((time.monotonic() - t_start) * 1000, 1),
             'provenance': PROVENANCE_NOTE,
         }
-        if mode == 'verify':
+        if identity:
+            label = text.strip().strip('*. ').casefold()
+            result['panel_read'] = label if label in ('front', 'right', 'top', 'isometric') else None
+            result['verdict'] = ('uncertain' if not result['panel_read'] else
+                                 'match' if label == identity['claimed_view'] else 'mismatch')
+        elif mode == 'verify':
             result['verdict'] = verification_verdict(text)
         with self._lock:
             self._cache[cache_key] = dict(result)
@@ -886,8 +917,9 @@ def prewarm_async():
     return MANAGER.prewarm_async()
 
 
-def inspect_bytes(data, question='', mode='describe', detail='', allow_blank=False):
-    return MANAGER.inspect_bytes(data, question=question, mode=mode, detail=detail, allow_blank=allow_blank)
+def inspect_bytes(data, question='', mode='describe', detail='', allow_blank=False, *, cad_layout=None):
+    return MANAGER.inspect_bytes(data, question=question, mode=mode, detail=detail,
+                                 allow_blank=allow_blank, cad_layout=cad_layout)
 
 
 def register(w):
