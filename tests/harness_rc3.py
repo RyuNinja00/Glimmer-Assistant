@@ -309,7 +309,7 @@ class Runs(Workspace):
         for command in ('python -m unittest discover -s "Inbox/Shop" -p "*test*.py"', "python -m unittest Inbox/Shop/test_shop.py", "cd Inbox/Shop && python -m unittest"):
             self.assertIn("3 != 12", self.ok("run_project", folder="Inbox/Shop", commands=[command])["commands"][0]["output"], command)
         out = self.ok("patch_copy", file="Inbox/Shop/shop.py", old_text="price", new_text="cost")
-        self.assertIn("revise_project on Inbox/Shop", out["next"])
+        self.assertIn("run_project on Inbox/Shop", out["next"])
 
     def test_owner_switch(self):
         self.project("Off", {"a.py": "x=1\n"})

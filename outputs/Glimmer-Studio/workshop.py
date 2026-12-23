@@ -826,7 +826,7 @@ def patch_copy(file:str,old_text:str,new_text:str,project:str='',start_line:int=
     home=path.relative_to(BOX.parent).parts
     if len(home)>2:
         # A lone file cannot be tested against the project it belongs to.
-        out['next']=f'This copy holds only {name}. To test the change inside the project, make it with revise_project on {"/".join(home[:2])} and run that copy.'
+        out['next']=f'This copy holds only {name}. To test the change inside the project, use run_project on {"/".join(home[:2])} with the same change in edits.'
     return js(out)
 def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,origin=None,notes=()):
     assets=assets or {}

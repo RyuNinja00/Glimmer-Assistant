@@ -77,7 +77,7 @@ December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
 | Every suite on Windows Server 2025 | Passed |
 | Real Unsloth Studio 2026.12.14 | 27 tools registered and listed directly to the model (3,512 tokens). A 1.6.3 installation updated, restored and updated again |
 | Speed tuner | Reloaded, measured and restored a model through the real load API. That machine has no graphics card, so its numbers mean nothing for a 4070 Ti |
-| Live chat with a small stand-in model | The tool loop and learning log worked. The model did not fix the sample bug. It ran a test file that executes no tests and claimed success, which led to the RC3 fix that reports such a run as not passed |
+| Live chat with a small 4B stand-in model | The model found and corrected the sample bug, checked independently. It ran out of time before proving it, on a machine without a graphics card. Earlier runs exposed two harness faults that are now fixed: a run without tests counted as passed, and an unmatched filter looked like an empty file |
 
 **Not tested.** Whether learning raises the real pass rate, and any speed figure on the 4070 Ti. Both need the owner's PC. `tests/harness_hard.py --learn` measures the first. Without that option each task starts fresh, which gives the baseline.
 
