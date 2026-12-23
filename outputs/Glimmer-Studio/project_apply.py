@@ -353,6 +353,7 @@ def register(w):
         with LOCK:
             if action == 'undo':
                 name, where, changes = undo(w, folder, project)
+                w.learning.undone(name)
                 return w.js(dict(project=name, action='undone', backup=where, files=listing(changes)[:40],
                                  **w.tasks.follow(name, f'Undid {len(changes)} applied changes')))
             if action == 'refresh':

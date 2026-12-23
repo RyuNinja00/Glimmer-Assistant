@@ -6,6 +6,7 @@ Unsloth Studio's own tool approval still applies.
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
+from typing import Any
 
 D = Path(__file__).resolve().parent
 SETTINGS = D/'Run settings.json'
@@ -331,13 +332,19 @@ def advice(output, row):
 
 def register(w):
     @w.tool(write=True, online=True, destructive=True)
-    def run_project(folder: str, commands: list[str], timeout_seconds: int = 120, input_text: str = '') -> str:
-        """Run tests, scripts or builds in a throwaway copy of Inbox/Name or Results/Code-... and return exit codes and output. Then fix with revise_project and rerun. Examples: ["python -m unittest"], ["npm install","npm test"], ["python main.py --rows 5"]. Stops at the first failure. New files are saved in Results. No shell pipes."""
+    def run_project(folder: str, commands: list[str], timeout_seconds: int = 120, input_text: str = '',
+                    edits: list[dict[str, Any]] = []) -> str:
+        """Run tests, scripts or builds in a throwaway copy of Inbox/Name or Results/Code-... and return exit codes and output. Pass edits, as in revise_project, to fix and rerun in one call. Examples: ["python -m unittest"], ["npm install","npm test"]. Stops at the first failure. New files are saved in Results. No shell pipes."""
         cfg = settings()
         w.check(cfg['enabled'] == 'on', 'The owner turned off project runs in Run settings.json')
         w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
         w.check(len(input_text) <= 100_000, 'input_text is limited to 100000 characters')
         plan = steps_of(commands)
+        staged = None
+        if edits:
+            # One call instead of two: stage the change, then test exactly that copy.
+            staged = json.loads(w.revise_project(folder, edits))
+            folder = staged['relative_folder']
         rows = []
         with tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
             scratch = Path(temp).resolve()/'project'
@@ -422,10 +429,15 @@ def register(w):
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
                     manifest_sha256=w.digest(manifest.read_bytes()) if manifest.is_file() else '',
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
+        learned = w.learning.ran(project, folder, [r['command'] for r in rows], rows[-1]['output'], passed)
         # Give the last command, which decides the outcome, most of the space.
         for index, row in enumerate(rows):
             row['output'] = clip(row['output'], SHOWN if index == len(rows)-1 else 900)
         result = dict(project=project, folder=folder, passed=passed, commands=rows, log=w.rel(final/'log.txt'))
+        if staged:
+            result['staged'] = {k: staged[k] for k in ('changed', 'edit_notes', 'deleted', 'warnings') if staged.get(k)}
+            result['staged']['diff'] = staged['diff_preview'][:1500]
+        result.update(learned)
         skipped_steps = [subprocess.list2cmdline(a) for a in plan if a[0].lower() != 'cd'][len(rows):]
         if skipped_steps:
             result['not_run'] = skipped_steps

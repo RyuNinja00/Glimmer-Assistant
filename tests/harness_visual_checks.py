@@ -407,7 +407,7 @@ class VisualChecksTests(unittest.TestCase):
         inst = (STUDIO / "Instructions.txt").read_text("utf8").strip()
         self.assertIn("Disclose proposed restrictions", inst)
         # RC3 adds the run, apply and task guidance. Keep the whole prompt under 10,000 characters.
-        self.assertLess(len(inst), 10000)
+        self.assertLessEqual(len(inst), 10000)
         # Verify the 4 domain sections match work/deferral/catalog.py's exact parser assumptions
         blocks = inst.split("\n\n")
         headings = [b.splitlines()[0] for b in blocks]

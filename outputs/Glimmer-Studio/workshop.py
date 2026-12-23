@@ -1,8 +1,9 @@
 """One local Workshop tool catalog for Unsloth Studio. No model management."""
 import base64, tempfile
 from contextlib import contextmanager
+from contextvars import ContextVar
 import ast, csv, difflib, functools, hashlib, io, json, math, operator, os, re, secrets
-import shutil, statistics, subprocess, sys, time
+import inspect, shutil, statistics, subprocess, sys, time
 from pathlib import Path
 from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
@@ -17,17 +18,43 @@ CAD=ROOT.parent.parent/'work/cad-env/Scripts/python.exe'
 NODE=Path('C:/Program Files/nodejs/node.exe')
 NO_WINDOW=getattr(subprocess,'CREATE_NO_WINDOW',0)
 MANIFEST=json.loads((ROOT/'dependencies.json').read_bytes())
-server=MCPServer("Glimmer Workshop",log_level="ERROR")
+REPAIRED=ContextVar('repaired',default=0)
+class WorkshopServer(MCPServer):
+    async def call_tool(self,name,arguments,context=None):
+        """Correct obvious argument variants, and explain the rest in one line."""
+        item=next((t for t in self._tool_manager.list_tools() if t.name==name),None)
+        properties=item.parameters.get('properties',{}) if item else {}
+        arguments,count=call_repair.repair(arguments,properties)
+        token=REPAIRED.set(count)
+        try:return await super().call_tool(name,arguments,context)
+        except ToolError as exc:
+            if not hasattr(exc.__cause__,'errors'):raise
+            text=call_repair.explain_arguments(exc.__cause__,properties,item.parameters.get('required',[]))
+            note=learning.failed(name,arguments,text)
+            raise Feedback(f'Error executing tool {name}: {redact(text)}'+(' '+note if note else '')) from exc
+        finally:REPAIRED.reset(token)
+server=WorkshopServer("Glimmer Workshop",log_level="ERROR")
 def tool(write=False,online=False,name=None,destructive=False):
     ann=ToolAnnotations(readOnlyHint=not write,destructiveHint=destructive,idempotentHint=not write,openWorldHint=online)
     def register(fn):
         # MCP hides the text of ordinary exceptions. A model that only sees
         # "Error executing tool" cannot repair its own call, so report the reason.
+        label=name or fn.__name__
+        defaults={k:p.default for k,p in inspect.signature(fn).parameters.items()}
         @functools.wraps(fn)
         def explained(*args,**kwargs):
-            try:return fn(*args,**kwargs)
-            except ToolError:raise
-            except Exception as exc:raise Feedback(explain(exc)) from exc
+            given={k:v for k,v in kwargs.items() if k not in defaults or v!=defaults[k]}
+            start=time.perf_counter()
+            took=lambda:round((time.perf_counter()-start)*1000)
+            try:result=fn(*args,**kwargs)
+            except Exception as exc:
+                text=str(exc) if isinstance(exc,ToolError) else explain(exc)
+                note=learning.failed(label,given,text,took(),REPAIRED.get())
+                if note:raise Feedback(text+' '+note) from exc
+                if isinstance(exc,ToolError):raise
+                raise Feedback(text) from exc
+            learning.succeeded(label,given,took(),REPAIRED.get())
+            return result
         server.tool(name=name,annotations=ann,structured_output=False)(explained)
         return fn
     return register
@@ -870,13 +897,14 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
                  files=result)
     if removed:payload['deleted']=removed[:20]
     if notes:payload['edit_notes']=list(notes)[:12]
-    advice=suggested_checks({p.as_posix():c for p,(c,_) in parsed.items()})
+    advice=suggested_checks({p.as_posix():c for p,(c,_) in parsed.items()},project_name)
     if advice:payload['suggested_checks']=advice
     payload.update(tasks.follow(project_name,f'Staged {rel(folder)} with {len(changed_details)} changed files'))
     return js(payload)
 
-def suggested_checks(files):
-    """Test commands this project already defines, ready for run_project."""
+def suggested_checks(files,project=''):
+    """Commands that passed here before, then ones the project defines, ready for run_project."""
+    known=learning.known_checks(project) if project else []
     found=[]
     for name in sorted((n for n in files if n.rsplit('/',1)[-1]=='package.json'),key=lambda n:n.count('/'))[:1]:
         try:
@@ -897,7 +925,7 @@ def suggested_checks(files):
     if not found and any(re.search(r'\.(?:test|spec)\.[cm]?js$',n) for n in files):found.append(['node --test'])
     if 'Cargo.toml' in files:found.append(['cargo test'])
     if 'go.mod' in files:found.append(['go test ./...'])
-    return found[:3]
+    return (known+[x for x in found if x not in known])[:3]
 @tool(write=True)
 def save_handoff(project:str,summary:str,next_steps:list[str],decisions:list[str]=[],blockers:list[str]=[])->str:
     """Save a dated project handoff with decisions, blockers and next steps when asked to record project state."""
@@ -1044,7 +1072,7 @@ def map_data(folder,query,any_of):
             sample=list(links)[:12]
             while len(compact(sample))>1200:sample.pop()
             references=dict(local_links=sample,links_truncated=len(links)>len(sample))
-    advice=suggested_checks(files)
+    advice=suggested_checks(files,project)
     if advice:references['suggested_checks']=advice
     return dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
                 before_edit="Previews are incomplete. Batch targets with read_file(files=[...]), following next to the end. "
@@ -1420,6 +1448,9 @@ def resume_project(project:str='')->str:
     return js(answer)
 
 sys.path.insert(0,str(ROOT))
+import learning
+import call_repair
+learning.register(sys.modules[__name__])
 import project_memory as memory
 import project_tasks as tasks
 project_memory=memory.register(sys.modules[__name__])

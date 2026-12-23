@@ -17,7 +17,8 @@ import zipfile
 PACKAGE = Path(__file__).resolve().parents[1]
 DESK = "outputs/Glimmer-Studio/"
 # The owner's saved choices. New ones are added, existing ones are left alone.
-KEEP = {DESK+n for n in ("Research settings.json", "Vision settings.json", "RAG settings.json", "Run settings.json")}
+KEEP = {DESK+n for n in ("Research settings.json", "Vision settings.json", "RAG settings.json", "Run settings.json",
+                              "Learning settings.json")}
 PREFIX = "Backup-source-"
 ADDED = "Owner preferences kept from your previous prompt"
 

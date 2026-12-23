@@ -206,9 +206,9 @@ def current_project_tools(tools):
               and {"image_count", "start_image", "vision_question", "vision_detail", "allow_duplicates", "load_page_images"} <= schemas.get("browser_read", {}).keys()
               and {"file", "files", "question", "mode", "detail", "action"} <= schemas.get("inspect_image", {}).keys()
               and {"folder", "query", "project", "mode", "action"} <= schemas.get("search_project", {}).keys()
-              and {"commands", "timeout_seconds", "input_text"} <= schemas.get("run_project", {}).keys()
+              and {"commands", "timeout_seconds", "input_text", "edits"} <= schemas.get("run_project", {}).keys()
               and {"folder", "action", "project"} <= schemas.get("apply_project", {}).keys()
-              and {"goal", "steps", "done"} <= schemas.get("track_task", {}).keys()
+              and {"goal", "steps", "done", "lesson"} <= schemas.get("track_task", {}).keys()
               and {"repository", "ref"} <= schemas.get("import_github", {}).keys())
 
 

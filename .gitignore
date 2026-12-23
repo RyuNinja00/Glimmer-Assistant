@@ -102,3 +102,6 @@ work/restore/private*/
 work/run-env/
 work/run-cache/
 Backup-*/
+**/Learning/
+**/Speed profile.json
+**/Speed results.json

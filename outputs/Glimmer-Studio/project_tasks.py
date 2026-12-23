@@ -104,12 +104,13 @@ def register(workshop):
 
     @w.tool(write=True)
     def track_task(project: str, goal: str = '', steps: list[str] = [], done: list[int] = [], note: str = '',
-                   blocker: str = '', finish: bool = False) -> str:
-        """Plan and checkpoint multi-step work so it survives a new chat. Start with goal and steps, then pass done step numbers and a note with evidence. blocker "none" clears it. finish=true closes. Project alone shows the plan."""
+                   blocker: str = '', finish: bool = False, lesson: str = '') -> str:
+        """Plan and checkpoint multi-step work so it survives a new chat. Start with goal and steps, then pass done step numbers and a note with evidence. blocker "none" clears it. finish=true closes, with a lesson for next time. Project alone shows the plan."""
         project = w.clean(project.strip())
         clip = lambda v, n: w.redact(' '.join(str(v).split()))[:n]
         with LOCK:
             data = load(project)
+            examples = w.learning.similar(project, goal) if goal.strip() else []
             changed = bool(goal.strip() or steps or done or note.strip() or blocker.strip() or finish)
             if goal.strip():
                 w.check(len(steps) <= 15, 'Use at most 15 steps')
@@ -132,9 +133,12 @@ def register(workshop):
                 left = [n for n, s in enumerate(data['steps'], 1) if not s['done']]
                 w.check(not left, f'Steps {left} are not marked done. Finish them, or pass revised steps that match the work')
                 data['finished'] = True
+                w.learning.finished(project, data['goal'], [s['text'] for s in data['steps']], lesson)
             if changed:
                 store(project, data)
         found = summary(project)
+        if examples:
+            found['similar_finished_work'] = examples
         return w.js(dict(project=project, saved=changed, **(found or dict(status='No plan yet. Start with goal and steps.'))))
     # follow, summary and open_names are used by the other tools through this module.
     return track_task
