@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.3
 
-December 22, 2026 · Source release on `main`. Stable signed download: 1.6.3.
+December 22, 2026 · Included in [RC4](RC4.md), which is now on `main`. RC3 alone is commit `6e32fa9`. Stable signed download: 1.6.3.
 
 RC2 could read, edit and package a project. It could not run the project's code, could not tell the model why a tool failed, and left every change in a separate folder. RC3 closes those gaps.
 

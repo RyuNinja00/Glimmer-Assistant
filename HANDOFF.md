@@ -1,14 +1,14 @@
 # Glimmer Workshop development handoff
 
-## RC4 branch · December 23, 2026
+## Start here · RC4 · December 23, 2026
 
-This branch is a preliminary **2.0.0-rc.4** on top of RC3 and is not merged. Read [the RC4 plan and record](docs/RC4.md). New files are [learning.py](outputs/Glimmer-Studio/learning.py), [call_repair.py](outputs/Glimmer-Studio/call_repair.py), [speed_tune.py](outputs/Glimmer-Studio/speed_tune.py) and [learning_admin.py](outputs/Glimmer-Studio/learning_admin.py), tested by [harness_rc4.py](tests/harness_rc4.py).
+`main` holds a preliminary **2.0.0-rc.4** as source, merged at the owner's request before it was measured on the owner's PC. To go back to RC3, check out `6e32fa9`. Read [the RC4 plan and record](docs/RC4.md). New files are [learning.py](outputs/Glimmer-Studio/learning.py), [call_repair.py](outputs/Glimmer-Studio/call_repair.py), [speed_tune.py](outputs/Glimmer-Studio/speed_tune.py) and [learning_admin.py](outputs/Glimmer-Studio/learning_admin.py), tested by [harness_rc4.py](tests/harness_rc4.py).
 
 Two rules for this work: learned text goes only into tool results, never the prompt or tool list, and learning must fail silently so it can never break a tool. Start with the owner's speed test and the two-round benchmark listed under "Next for RC4".
 
-## Start here · RC3 · December 22, 2026
+## RC3 · December 22, 2026
 
-`main` now holds **2.0.0-rc.3** as source. Read [AGENTS.md](AGENTS.md), then [the RC3 record](docs/RC3.md). It lists every change, limit and untested path. The signed stable download is still 1.6.3. The owner's installed copy has not been updated.
+RC4 is built on **2.0.0-rc.3**. Read [AGENTS.md](AGENTS.md), then [the RC3 record](docs/RC3.md). It lists every change, limit and untested path. The signed stable download is still 1.6.3. The owner's installed copy has not been updated.
 
 RC3 gives Glimmer a work loop: map, edit, **run**, read the failure, fix, **apply with undo**, and a saved plan. It also makes tool errors readable. Uncensored defaults, permissions, sampling and the tuned model profile are unchanged. Keep them that way.
 
@@ -17,7 +17,7 @@ RC3 gives Glimmer a work loop: map, edit, **run**, read the failure, fix, **appl
 1. On the owner's PC run `tests/run_all.py`, then **Update Glimmer.cmd**. Try `run_project` and `apply_project` in a desktop chat.
 2. Run `tests/harness_hard.py --repeat 3` for a first competence score. Then compare `--effort high`. Change a default only if the pass rate improves beyond its 95% range.
 3. Work on the weakest tasks first. Look at which tool result misled the model before adding prompt text. The prompt is at its 10,000-character budget, so replace wording rather than append.
-4. Build, sign and test an RC3 installer.
+4. Build, sign and test an installer.
 
 | Area | Files |
 | --- | --- |

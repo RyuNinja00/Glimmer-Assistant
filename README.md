@@ -2,11 +2,11 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
-**You are viewing the preliminary RC4 branch.** It adds [learning from use, better tool calling and a speed tuner](docs/RC4.md).
+**`main` holds 2.0.0-rc.4, a preliminary source release.** The download below is the signed stable 1.6.3 and does not include it. [How to update](docs/RC3.md#update-an-existing-installation) · [what is untested](docs/RC4.md#tests)
 
-**`main` holds 2.0.0-rc.3, a source release.** The download below is the signed stable 1.6.3 and does not include it. [What RC3 adds, how to update and what is untested](docs/RC3.md)
+RC4 adds [learning from use, better tool calling and a speed tuner](docs/RC4.md).
 
-RC3 lets Glimmer run a project's tests and fix what fails, apply an approved change to your real folder with undo, keep a plan across chats and work on public GitHub projects. It stays local and uncensored.
+[RC3](docs/RC3.md) lets Glimmer run a project's tests and fix what fails, apply an approved change to your real folder with undo, keep a plan across chats and work on public GitHub projects. It stays local and uncensored.
 
 Earlier records: [RC1 and RC2](docs/HARNESS-V2.md) · [owner goals and history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
@@ -34,7 +34,7 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 ## What gets installed
 
-- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 in RC3). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
+- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 since RC3). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
 - **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
 - **Optional in the candidate** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
 - **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)

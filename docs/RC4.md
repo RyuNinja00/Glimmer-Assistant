@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.4 · preliminary
 
-December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
+December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Preliminary: not yet measured with Muse-Glimmer or on a 4070 Ti. Stable signed download: 1.6.3.
 
 **Goal.** Glimmer should get better the more it is used, choose and call tools well, and run as fast as an RTX 4070 Ti (12 GB), 32 GB RAM and an NVMe drive allow. It stays local, uncensored and under the owner's control.
 
@@ -64,7 +64,7 @@ December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
 
 ## Use it
 
-1. Update from this branch with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation).
+1. Download `main` to a new folder and update with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation).
 2. Load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It takes several minutes.
 3. Work normally for a week, then open **Learning.cmd** and compare the failure rate by week.
 
