@@ -13,8 +13,8 @@ December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
 | Workshop tools take about 60 to 480 ms on a 300-file project. A model turn takes several seconds. | Profiled for RC4. Turn times from the [Windows runs](WINDOWS-PROMPT-REUSE.md) | Save turns, not tool milliseconds. |
 | Reading a 42,000-token prompt took 26 s on the owner's card at the default 512 micro-batch. | [auto-speed.csv](../outputs/auto-speed.csv) | Prompt reading speed is worth tuning. |
 | Muse Glimmer 1.5 mixes full attention with a 2,048-token sliding window. Changing text early in a chat can force a full re-read. | Model documentation, llama.cpp reports | Anything learned must arrive at the end of the chat, inside a tool result. Never edit the system prompt or tool list during use. |
-| Unsloth Studio hides all tools once their list passes 10% of the window. | Found during RC3 testing | No new tools. Learning works inside the existing ones. |
-| The DFlash drafter roughly doubles speed on a 24 GB or larger card, but needs 1.9 GB beside an 11.1 GB model. | Unsloth Studio source | It does not fit fully on 12 GB. Measure alternatives instead of assuming. |
+| Unsloth Studio hides all tools once their list passes 10% of the window. | Unsloth Studio source, confirmed in a live run | No new tools. Learning works inside the existing ones. |
+| Unsloth measured the DFlash drafter at 1.85 to 2.17 times ngram speculation on an RTX 5090. It needs about 1.9 GB beside an 11.1 GB model. | Unsloth Studio source | It does not fit fully on 12 GB. Measure alternatives instead of assuming. |
 
 ### Design
 

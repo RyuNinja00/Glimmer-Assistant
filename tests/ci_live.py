@@ -105,6 +105,15 @@ def main():
 
     if "--no-chat" in sys.argv:
         return
+    if (desk/"speed_tune.py").is_file():
+        step("Speed tuner against the real load API. A processor-only machine, so the numbers mean nothing")
+        subprocess.run([*PY, "-u", str(desk/"speed_tune.py"), "--quick", "--yes", "--model", str(MODEL)], check=True, timeout=1500)
+        rows = json.loads((desk/"Speed results.json").read_bytes())
+        tried = {r["name"]: r.get("skipped", "measured") for r in rows}
+        print(tried)
+        assert tried["Current settings"] == "measured" and tried["Prompt batch 1024"] == "measured"
+        assert call("/api/inference/status")["active_model"]
+        print("PASS speed tuner loads, measures and restores")
     step("Chat through Unsloth Studio's own tool loop")
     shop = desk/"Inbox/Shop"
     shop.mkdir()
@@ -144,17 +153,23 @@ def main():
         print("  answer", answer[:700].replace("\n", " "))
         return seen, answer
     results = {}
-    results["slow"] = chat('Call run_project with folder "Inbox/Slow", commands ["python slow.py"] and timeout_seconds 200. Report its output.', 1500)
+    if "--fix-only" not in sys.argv:
+        results["slow"] = chat('Call run_project with folder "Inbox/Slow", commands ["python slow.py"] and timeout_seconds 200. Report its output.', 1500)
     results["fix"] = chat("The tests in Inbox/Shop fail. Find the bug, fix it and show that the tests pass.", 2100)
     print(json.dumps({k: [[c[0], c[1]] for c in v[0]] for k, v in results.items()}))
-    ran = [c for c in results["slow"][0] if c[0] == "run_project" and c[2]]
-    assert ran, "The model never reached run_project"
-    print("SLOW RUN", "finished" if any("finished slowly" in c[2] for c in ran) else "was cut off: "+ran[-1][2][:300])
+    if "slow" in results:
+        ran = [c for c in results["slow"][0] if c[0] == "run_project" and c[2]]
+        assert ran, "The model never reached run_project"
+        print("SLOW RUN", "finished" if any("finished slowly" in c[2] for c in ran) else "was cut off: "+ran[-1][2][:300])
     hidden = [c for v in results.values() for c in v[0] if c[0] == "mcp_tool_search"]
     print("TOOLS LISTED DIRECTLY" if not hidden else "TOOLS HIDDEN BEHIND SEARCH")
     assert not hidden
     fixed = [c for c in results["fix"][0] if c[0] == "run_project" and c[2] and '"passed": true' in c[2]]
     print("SMALL MODEL FIX", "passed its own test run" if fixed else "did not finish. Informational only")
+    if (desk/"learning_admin.py").is_file():
+        shown = subprocess.run([*PY, str(desk/"learning_admin.py")], input="\n", text=True, encoding="utf8", capture_output=True, timeout=60)
+        print(shown.stdout[:2500])
+        assert shown.returncode == 0 and "tool calls" in shown.stdout, shown.stderr[-400:]
     print("PASS live tool loop")
 
 
