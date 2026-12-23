@@ -62,8 +62,9 @@ Unsloth Studio lists every tool to the model only while the list stays within 10
 
 | Check | Result |
 | --- | --- |
-| `tests/harness_rc3.py` | 25 tests through a real MCP session: errors, awkward projects, credentials, the run and fix loop, process cleanup, apply, conflicts, undo, rollback, linked folders, import, saved plans, CAD outline and unchanged uncensored defaults |
+| `tests/harness_rc3.py` | 26 tests through a real MCP session: errors, awkward projects, credentials, the run and fix loop, process cleanup, apply, conflicts, undo, rollback, linked folders, import, saved plans, CAD outline and unchanged uncensored defaults |
 | `tests/harness_hard.py --self-test` | 24 tasks. Every checker accepts a worked solution and rejects no work |
+| A run that executes no tests | Reported as not passed, with the right command. Found when a live model ran a test file directly, saw exit code 0 and claimed success |
 | `import_github` | Downloaded and unpacked this repository's 1.6.3 release from GitHub |
 | `tests/source_update.py` | Update, edited files, interruption, restore and prompt merge |
 | Every earlier offline suite | Passed, with real Chromium and the real CAD engine |

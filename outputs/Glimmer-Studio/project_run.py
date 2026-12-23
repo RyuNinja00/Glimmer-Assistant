@@ -284,9 +284,26 @@ def clip(text, limit):
     return text[:head]+f'\n... {len(text)-limit} characters omitted, see log ...\n'+text[-(limit-head):]
 
 
+def ran_no_tests(args, output, cwd):
+    """A test file or runner can exit with 0 without running a single test. That is not a pass."""
+    if re.search(r'(?m)^(?:Ran 0 tests|NO TESTS RAN|(?:=+ )?no tests ran|(?:#|\u2139) tests 0$|No tests found)', output):
+        return True
+    if output.strip():
+        return False
+    script = next((a for a in args[1:] if a.endswith('.py')), None)
+    if not script or '-m' in args or not (cwd/script).is_file():
+        return False
+    text = (cwd/script).read_text('utf8', 'replace')
+    defines = re.search(r'(?m)^\s*(?:async\s+)?def test\w*\(', text)
+    return bool(defines) and not re.search(r'__main__|unittest\.main\(|pytest\.main\(|(?m:^test\w*\()', text)
+
+
 def advice(output, row):
     if row.get('stopped') == 'timeout':
         return 'Still running at the time limit. Raise timeout_seconds for slow work, or make sure it does not wait for input or serve forever.'
+    if row.get('no_tests_ran'):
+        return ('No test was executed, so this proves nothing. Run "python -m unittest -v" or "pytest -q" from the project folder, '
+                'and check that test files and functions start with test.')
     if row['exit_code'] == 0:
         return None
     missing = re.findall(r"ModuleNotFoundError: No module named '([\w.]+)'|No module named ([\w.]+)", output)
@@ -352,17 +369,19 @@ def register(w):
                     for private, label in ((str(scratch), '.'), (str(WORK), '<work>'), (str(Path.home()), '<home>')):
                         output = output.replace(private, label)
                     output = w.redact(output)
+                    if row['exit_code'] == 0 and ran_no_tests(args, output, cwd):
+                        row['no_tests_ran'] = True
                     row = dict(command=shown, **row, output=output)
                     hint = advice(output, row)
                     if hint:
                         row['hint'] = hint
                     rows.append(row)
-                    if row['exit_code'] != 0:
+                    if row['exit_code'] != 0 or row.get('no_tests_ran'):
                         break
             w.check(rows, 'Add a command to run after cd')
             after = stamp(scratch)
             made = [n for n in after if before.get(n) != after[n]]
-            passed = all(r['exit_code'] == 0 for r in rows) and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
+            passed = all(r['exit_code'] == 0 and not r.get('no_tests_ran') for r in rows) and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
             source = w.BOX.parent/Path(*w.parts(folder.rstrip('/\\')))
             manifest = source/'verification.json'
             with w.pending('Run') as (tmp, final):

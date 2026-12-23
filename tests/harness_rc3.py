@@ -291,6 +291,19 @@ class Runs(Workspace):
         for private in (SECRET, "leaked-value"):
             self.assertNotIn(private, text+log)
 
+    def test_a_run_without_tests_is_not_a_pass(self):
+        """Seen live: "python test_shop.py" exits 0 with no output, and the model reported success."""
+        self.project("Shop", {"shop.py": BUGGY, "test_shop.py": TESTS, "quiet.py": "assert 1 + 1 == 2\n",
+                              "test_plain.py": "assert 2 * 2 == 4\n", "test_self.py": TESTS+"\nunittest.main()\n"})
+        out = self.ok("run_project", folder="Inbox/Shop", commands=["python test_shop.py"])
+        self.assertFalse(out["passed"])
+        self.assertTrue(out["commands"][0]["no_tests_ran"])
+        self.assertIn("python -m unittest", out["commands"][0]["hint"])
+        self.assertFalse(self.ok("run_project", folder="Inbox/Shop", commands=["python -m unittest discover -p nothing.py"])["passed"])
+        # Silent scripts and plain assertion files are still honest passes.
+        self.assertTrue(self.ok("run_project", folder="Inbox/Shop", commands=["python quiet.py", "python test_plain.py"])["passed"])
+        self.assertIn("3 != 12", self.ok("run_project", folder="Inbox/Shop", commands=["python test_self.py"])["commands"][0]["output"])
+
     def test_owner_switch(self):
         self.project("Off", {"a.py": "x=1\n"})
         path = self.root/"Run settings.json"
