@@ -1297,7 +1297,7 @@ def register(w):
         include_memory: bool = True,
         action: Literal['search', 'status', 'rebuild', 'clear'] = 'search',
     ) -> str:
-        """Hybrid local RAG across one project (code, PDF/DOCX/XLSX, WORKSHOP.md, handoffs and project_memory) with SHA-256 staleness verification and linked dependency hints. CPU by default. Supply folder (e.g. Inbox/Name or Results/Code-...) and/or exact project name with query. Returns cited file:line passages for read_file. Actions: search, status, rebuild, clear."""
+        """Hybrid local search across one project's code, PDF/DOCX/XLSX, WORKSHOP.md, handoffs and memory (CPU, SHA-256 fresh). Pass folder and/or project with query for cited file:line passages and related_files."""
         return w.js(search(
             w, folder=folder, query=query, project=project, limit=limit,
             mode=mode, include_docs=include_docs, include_memory=include_memory, action=action,

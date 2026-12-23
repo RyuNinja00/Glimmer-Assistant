@@ -14,7 +14,7 @@ It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070
    - `balanced`: 768 px max edge, JPEG q88, 320 max tokens — UI layouts, charts, diagrams, CAD renders.
    - `high`: 1280 px max edge, JPEG q92, 640 max tokens — dense OCR, screenshots, fine labels.
 5. **Answer handling.** The worker requests direct answers. Muse-Glimmer image requests also ask for low reasoning effort because its template can ignore the thinking switch. This only affects the image worker. A timeout, truncated answer or missing final response produces an error. A model may still be wrong. Only a `match` verdict counts toward `vision_matches`.
-6. **CPU threads.** The default tries to leave capacity for the main model. Running another 30B model on CPU can still be very slow.
+6. **CPU threads & model-size guidance.** The default tries to leave capacity for the main model. Running a 30B model on CPU took 88–118 s per uncached image in the Windows audit and exceeded the 60 s default timeout; `vision_worker.py --status` now reports `model_size_gb` and adds a non-blocking `latency_warning` when a CPU model+mmproj pair exceeds 6 GB.
 7. **Pixel checks and cache.** Pillow examines transparency first, including PNG color keys. Invisible placeholders can be identified without inference. Explicit pixel questions and small visible icons still work. Repeated inspections can reuse a cache entry. OCR and UI text retain case. Time varies with image size and hardware.
 8. **Single-call batching:** `inspect_image(files=[...])` inspects up to 4 local images in one tool turn, avoiding extra 30B main-model round-trips.
 
@@ -22,9 +22,9 @@ It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070
 
 No extra inference runtime is required—Workshop auto-discovers Unsloth Studio's bundled `llama-server.exe` under `~/.unsloth/llama.cpp` or `~/.unsloth/studio`.
 
-1. Select a supported multimodal GGUF and its matching projector. The compact model families below are suggestions. Check available RAM, compatible llama.cpp version and performance before relying on one.
-   - Possible small models include Qwen3-VL-2B and Gemma-4-E2B.
-   - Test larger models separately for dense text or fine detail.
+1. Select a compact multimodal GGUF and its matching projector (target **<4 GB total** for responsive CPU inference; check available RAM, compatible llama.cpp version and accuracy on your hardware):
+   - **Recommended compact CPU sidecars (~1.5–2.5 GB total):** `Qwen3-VL-2B-Instruct` (Q4_K_M + Q8_0/F16 mmproj), `Qwen3.5-2B`, or `Gemma-4-E2B`.
+   - **Sharper OCR / UI detail (~2.8–4.0 GB total):** `Qwen3-VL-4B`, `Qwen3.5-4B`, or `Gemma-4-E4B` (benchmark CPU latency vs the 60 s timeout or run on a second GPU).
 2. Drop the single model `.gguf` and matching `mmproj*.gguf` into `Models/Vision/` inside your Glimmer Workshop root—**or** double-click `outputs/Glimmer-Studio/Vision settings.cmd` to point to existing files or a separate local GPU (`device: "gpu"`, `gpu_device: "CUDA1"`).
 3. Refresh the Workshop connector in Unsloth Studio (`Enable Workshop.cmd` or connector refresh) so Unsloth Studio discovers all **23** tools (including `inspect_image`, `search_project`, and the updated `browser_read` schema) and start a fresh chat.
 

@@ -496,6 +496,26 @@ class VisionWorkerTests(unittest.TestCase):
             proc.wait(timeout=3)
         self.assertTrue(port and api_key)
 
+    def test_large_cpu_model_latency_warning_non_blocking(self):
+        self._write_cfg(device="cpu", gpu_device="")
+        small_st = self.mgr.status()
+        self.assertTrue(small_st["configured"])
+        self.assertIn("model_size_gb", small_st)
+        self.assertNotIn("latency_warning", small_st)
+
+        # Simulate a >6 GB pair on CPU: still configured (non-blocking), with latency_warning
+        with patch.object(self.vw, "LARGE_CPU_MODEL_BYTES", 8):
+            large_cpu = self.mgr.status()
+            self.assertTrue(large_cpu["configured"])
+            self.assertIn("latency_warning", large_cpu)
+            self.assertIn("2B", large_cpu["latency_warning"])
+
+            # Same pair on dedicated GPU does NOT trigger CPU latency_warning
+            self._write_cfg(device="gpu", gpu_device="CUDA1", gpu_layers=99)
+            large_gpu = self.mgr.status()
+            self.assertTrue(large_gpu["configured"])
+            self.assertNotIn("latency_warning", large_gpu)
+
 
 if __name__ == "__main__":
     assert __debug__, "Run without -O"

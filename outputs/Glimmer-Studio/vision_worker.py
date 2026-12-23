@@ -41,6 +41,7 @@ MAX_IMAGE_PIXELS = 16_000_000
 MAX_QUESTION_CHARS = 300
 MAX_BATCH_FILES = 4
 CACHE_CAPACITY = 128
+LARGE_CPU_MODEL_BYTES = 6_000_000_000
 
 DETAIL_PROFILES = {
     'fast': {'max_edge': 448, 'jpeg_quality': 82, 'max_tokens': 160},
@@ -659,6 +660,18 @@ class VisionManager:
                     out['binary'] = str(target['binary'])
                     out['threads'] = target['threads']
                     out['batch_threads'] = target['batch_threads']
+                    try:
+                        total_bytes = target['model'].stat().st_size + target['mmproj'].stat().st_size
+                    except OSError:
+                        total_bytes = 0
+                    if total_bytes:
+                        out['model_size_gb'] = round(total_bytes / 1_000_000_000, 2)
+                        if cfg['device'] == 'cpu' and total_bytes > LARGE_CPU_MODEL_BYTES:
+                            out['latency_warning'] = (
+                                f"Configured CPU vision pair is {out['model_size_gb']} GB (>6 GB) and may exceed the "
+                                f"{cfg['request_timeout_seconds']}s timeout on CPU. Use a compact 2B–4B VLM "
+                                "(e.g., Qwen3-VL-2B-Instruct-Q4_K_M, Qwen3.5-2B, or Gemma-4-E2B) or a second GPU."
+                            )
             else:
                 out['reason'] = target.get('reason', UNAVAILABLE_GUIDANCE)
                 out['setup_hint'] = UNAVAILABLE_GUIDANCE
@@ -873,7 +886,7 @@ def register(w):
         detail: Literal['fast', 'balanced', 'high', ''] = '',
         action: Literal['inspect', 'status', 'warm', 'unload'] = 'inspect',
     ) -> str:
-        """Inspect 1 to 4 local images in Inbox or Results using an on-demand local vision worker (CPU by default, warm reuse, idle auto-unload). Fast pixel/blank checks always run. Modes: describe, verify, ocr, ui. Detail: fast (448px, lowest latency), balanced (768px), high (1280px for dense OCR). Actions: inspect, status, warm, unload."""
+        """Inspect 1–4 Inbox/Results images with pixel/blank checks and optional local CPU vision worker. Modes: describe, verify, ocr, ui. Detail: fast/balanced/high. Actions: inspect, status, warm, unload."""
         if action == 'status':
             return w.js(MANAGER.status())
         if action == 'unload':
