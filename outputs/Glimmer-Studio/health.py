@@ -19,8 +19,8 @@ def window_note(tools,context):
     """Unsloth Studio lists every tool only while the list stays within 10% of the context window."""
     listed=[dict(type='function',function=dict(name='mcp__0123456789abcdef__'+t['name'],description='[Glimmer Workshop] '+(t.get('description') or ''),
                  parameters=t.get('inputSchema') or t.get('input_schema') or {})) for t in tools]
-    # 0.308 tokens per character was measured with the Glimmer tokenizer on the 1.6.3 list.
-    tokens=round(len(json.dumps(listed,separators=(',',':')))*.308)
+    # 0.231 tokens per character, counted with the Muse-Glimmer 1.5 tokenizer.
+    tokens=round(len(json.dumps(listed,separators=(',',':')))*.231)
     if not context:return f'Tool list about {tokens} tokens. Load a model to check its context window.'
     if tokens<=context*.1:return f'Tool list about {tokens} tokens. All tools are listed directly at {context} context.'
     return f'Note: the tool list is about {tokens} tokens, over 10% of the {context} context. Unsloth Studio will make the model search for each tool. Load the model with at least {-(-tokens*10//1024)*1024} context for faster, more reliable work.'

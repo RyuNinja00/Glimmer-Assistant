@@ -34,6 +34,7 @@ Double-click **Link project.cmd** in `outputs/Glimmer-Studio` and pick the folde
 | Whole numbers were rounded | Whole numbers stay exact. `factorial`, `gcd`, `lcm` and `comb` were added. |
 | A plate refused holes near a straight edge because the corner radius was subtracted along every side | The check uses the distance to the real outline and still requires 1 mm of material. Square corners work. |
 | An unrelated file with an existing syntax error blocked edits elsewhere | Unchanged files are not rechecked. A file that was already broken gives a warning. |
+| Reading a file with a filter that matched nothing returned an empty list, which a model took for an empty file | It says that no line matched and shows the text. |
 | Small models copy line numbers or lose indentation in edits | The edit still applies when exactly one place fits, and says so. |
 
 Project limits rose from 120 to 400 text files, 32 to 120 images, 4 to 12 folder levels and 1.2 to 4 million characters.
@@ -42,7 +43,7 @@ New installations ask for 49,152 tokens of context, the size of the tuned 12 GB 
 
 ### Why context size matters for tools
 
-Unsloth Studio lists every tool to the model only while the list stays within 10% of the context window. Past that it hides **all** of them, and the model has to search for each one first. A real run showed the cost: four searches before any work. An early RC3 build would have crossed that line at 49,152 tokens. The advertised list is now smaller, with every tool and parameter kept, and a test holds it there. At 32,768 or less the tools are always hidden, in earlier versions too. **Check Workshop.cmd** now says which case applies.
+Unsloth Studio lists every tool to the model only while the list stays within 10% of the context window. Past that it hides **all** of them, and the model has to search for each one first. A real run at 32,768 showed the cost: four searches before any work. RC3's 27 tools take 3,489 tokens with the real Muse-Glimmer tokenizer, so they are listed directly from about 35,000 tokens of context, including the tuned 49,152. Empty defaults were removed from the advertised list to keep it small. Every tool and parameter is still accepted, and a test holds the size. **Check Workshop.cmd** says which case applies.
 
 ## Things to know before using it
 
@@ -63,17 +64,19 @@ Unsloth Studio lists every tool to the model only while the list stays within 10
 | --- | --- |
 | `tests/harness_rc3.py` | 25 tests through a real MCP session: errors, awkward projects, credentials, the run and fix loop, process cleanup, apply, conflicts, undo, rollback, linked folders, import, saved plans, CAD outline and unchanged uncensored defaults |
 | `tests/harness_hard.py --self-test` | 24 tasks. Every checker accepts a worked solution and rejects no work |
+| `import_github` | Downloaded and unpacked this repository's 1.6.3 release from GitHub |
 | `tests/source_update.py` | Update, edited files, interruption, restore and prompt merge |
 | Every earlier offline suite | Passed, with real Chromium and the real CAD engine |
-| Windows | @WINDOWS@ |
+| Windows Server 2025 | Every suite passed, and the launcher compiled |
+| Real Unsloth Studio 2026.12.14 on Windows | All 27 tools registered. A real 1.6.3 installation was updated, restored and updated again with its settings, files and added prompt line kept. In a chat with a small stand-in model, `run_project` asked for approval and a 150-second run returned its output |
 
 Tests that expected the old behavior were changed, not removed. Credential tests now prove the value never appears, where they used to expect a refusal. The old plate test rejected a hole with 7.75 mm of material around it and now uses one that is really too close.
 
 ### Not tested
 
 - The Muse-Glimmer model has not used RC3 yet. The new tools are verified, the model's skill with them is not.
-- Unsloth Studio's desktop chat, its approval prompts for the new tools and how long it waits for a slow tool. If long runs are cut off, use a shorter `timeout_seconds`.
-- The favorite update against a live Unsloth Studio, 32K context on a 12 GB card, and a signed installer.
+- The Unsloth Studio desktop window. The tests used its real server and chat API, not the visible app. The small stand-in model did not finish the bug-fix task on a machine without a graphics card, so it says nothing about Muse-Glimmer.
+- A signed installer.
 
 ## Measure the model
 

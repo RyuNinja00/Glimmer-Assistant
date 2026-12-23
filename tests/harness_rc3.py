@@ -110,11 +110,11 @@ class Errors(Workspace):
     def test_schemas_survive_the_error_wrapper(self):
         tools = {t.name: t for t in asyncio.run(w.server.list_tools())}
         self.assertEqual(len(tools), 27)
-        # Unsloth Studio hides all tools behind a search step past 10% of the window. Stay under
-        # the tuned 49,152-token profile with room to spare, using its measured tokens per character.
+        # Unsloth Studio hides all tools behind a search step past 10% of the window. The real
+        # tokenizer counts 0.231 per character (tests/ci_tokens.py). Leave room for a second connector.
         listed = [dict(type="function", function=dict(name="mcp__0123456789abcdef__"+t.name,
                   description="[Glimmer Workshop] "+t.description, parameters=t.input_schema)) for t in tools.values()]
-        self.assertLess(len(json.dumps(listed, separators=(",", ":")))*.308, 4700)
+        self.assertLess(len(json.dumps(listed, separators=(",", ":")))*.231, 3530)
         self.assertEqual(set(tools["read_file"].input_schema["properties"]),
                          {"file", "first_line", "contains", "first_column", "end_line", "context_lines", "files"})
         self.assertTrue(tools["read_file"].annotations.read_only_hint)
@@ -141,6 +141,12 @@ class Projects(Workspace):
         self.assertNotIn("token.json", json.dumps(data))
         self.assertIn("300", self.ok("read_file", file="Inbox/Web/printer.cfg")["lines"][1])
         self.fails("read_file", file="Inbox/Web/../../x.txt")
+        # A filter without a match must not look like an empty file.
+        shown = self.ok("read_file", file="Inbox/Web/printer.cfg", contains="stepper_q")
+        self.assertIn('No line here contains "stepper_q"', shown["note"])
+        self.assertIn("1: [printer]", shown["lines"])
+        self.assertIn("The file has 2 lines", self.ok("read_file", file="Inbox/Web/printer.cfg", first_line=50)["note"])
+        self.assertNotIn("note", self.ok("read_file", file="Inbox/Web/printer.cfg", contains="velocity"))
 
     def test_credentials_are_hidden_without_hiding_the_file(self):
         pem = "-----BEGIN RSA PRIVATE KEY-----\nAAAA1111\nBBBB2222\n-----END RSA PRIVATE KEY-----"

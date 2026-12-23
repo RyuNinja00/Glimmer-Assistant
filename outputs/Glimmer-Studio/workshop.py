@@ -266,7 +266,14 @@ def _slice_body(file,body,first_line,contains,first_column,end_line,context_line
             more=next(indices,None)
             if more is not None:resume=dict(first_line=more,first_column=1)
             break
-    return dict(file=file,normalized_sha256=digest(body.encode()),total_lines=len(lines),lines=out,next=resume)
+    answer=dict(file=file,normalized_sha256=digest(body.encode()),total_lines=len(lines),lines=out,next=resume)
+    if not out and first_line>len(lines)>0:answer['note']=f'first_line {first_line} is past the end. The file has {len(lines)} lines.'
+    elif not out and contains and lines:
+        # An empty list reads as an empty file. Say what happened and show the text.
+        plain=_slice_body(file,body,first_line,'',first_column,end_line,0,min(char_limit,4000),min(hard_limit,5000),60)
+        answer.update(lines=plain['lines'],next=plain['next'],note=f'No line here contains "{contains}". Showing the text without that filter. Omit contains to continue.')
+    elif not lines:answer['note']='The file is empty.'
+    return answer
 
 @tool()
 def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,end_line:int=0,context_lines:int=0,files:list[str]=[])->str:

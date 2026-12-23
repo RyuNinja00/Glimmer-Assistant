@@ -103,6 +103,8 @@ def main():
     subprocess.run([*PY, str(NEW/"work/source_update.py"), str(OLD), "--files-only"], input="y\n", text=True, check=True, timeout=120)
     print("PASS restore and repeat update")
 
+    if "--no-chat" in sys.argv:
+        return
     step("Chat through Unsloth Studio's own tool loop")
     shop = desk/"Inbox/Shop"
     shop.mkdir()
@@ -142,7 +144,7 @@ def main():
         print("  answer", answer[:700].replace("\n", " "))
         return seen, answer
     results = {}
-    results["slow"] = chat('Call run_project with folder "Inbox/Slow", commands ["python slow.py"] and timeout_seconds 200. Report its output.', 600)
+    results["slow"] = chat('Call run_project with folder "Inbox/Slow", commands ["python slow.py"] and timeout_seconds 200. Report its output.', 1500)
     results["fix"] = chat("The tests in Inbox/Shop fail. Find the bug, fix it and show that the tests pass.", 2100)
     print(json.dumps({k: [[c[0], c[1]] for c in v[0]] for k, v in results.items()}))
     ran = [c for c in results["slow"][0] if c[0] == "run_project" and c[2]]
