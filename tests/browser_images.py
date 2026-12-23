@@ -39,8 +39,8 @@ async def exercise(client):
     assert len(tools)==27 and tools["browser_read"].annotations.read_only_hint
     assert tools["inspect_image"].annotations.read_only_hint
     assert tools["search_project"].annotations.read_only_hint
-    assert tools["browser_read"].input_schema["properties"]["image_count"]["default"]==0
-    assert tools["browser_read"].input_schema["properties"]["vision_question"]["default"]==""
+    assert tools["browser_read"].input_schema["properties"]["image_count"]["type"]=="integer"
+    assert tools["browser_read"].input_schema["properties"]["vision_question"]["type"]=="string"
     files={"/birch.png":png("red"),"/maple.png":png("blue"),"/oak.png":png("green")}
     files["/copy.png"]=files["/birch.png"]
     history=[]

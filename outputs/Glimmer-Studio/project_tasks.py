@@ -2,7 +2,7 @@
 
 Only tool results and text the assistant passes in are stored. Chats are never read.
 """
-import json, os, sys, tempfile, threading, time
+import json, os, tempfile, threading, time
 from pathlib import Path
 
 LOCK = threading.RLock()
@@ -105,7 +105,7 @@ def register(workshop):
     @w.tool(write=True)
     def track_task(project: str, goal: str = '', steps: list[str] = [], done: list[int] = [], note: str = '',
                    blocker: str = '', finish: bool = False) -> str:
-        """Plan and checkpoint work with three or more steps so it survives a new chat. Start with goal and steps. Then pass done step numbers and a short note with evidence. blocker records what is missing, "none" clears it. finish=true closes. Project alone shows the plan. A new goal replaces the old plan."""
+        """Plan and checkpoint multi-step work so it survives a new chat. Start with goal and steps, then pass done step numbers and a note with evidence. blocker "none" clears it. finish=true closes. Project alone shows the plan."""
         project = w.clean(project.strip())
         clip = lambda v, n: w.redact(' '.join(str(v).split()))[:n]
         with LOCK:

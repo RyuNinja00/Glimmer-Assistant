@@ -13,11 +13,12 @@ FILES = {
 }
 
 
-CONTEXT = 32768
-SMALL_CONTEXT = 16384
+# The tested 12 GB profile. Unsloth Studio hides all tools behind a search step when their
+# list passes 10% of the window, so smaller sizes also make the assistant slower and less able.
+CONTEXTS = (49152, 32768, 16384)
 
 
-def options(path, context=CONTEXT):
+def options(path, context=CONTEXTS[0]):
     # Leave placement to Unsloth Studio. This does not replace the tuned 4070 Ti profile.
     return dict(model_path=str(path), max_seq_length=context, gpu_memory_mode="auto",
                 n_parallel=1, cache_type_kv="q8_0", disable_vision=True, speculative_type="auto")
@@ -108,9 +109,8 @@ def ensure(admin, root, selection, ask):
     if admin.profile().get("active_model"):
         print("A model was loaded during setup. Keeping it unchanged.")
         return
-    # Tools and instructions use about 7,000 tokens, so prefer room for real work.
-    # A PC that cannot fit it still gets the previous size.
-    for context in (CONTEXT, SMALL_CONTEXT):
+    # A PC that cannot fit the first size gets a smaller one.
+    for context in CONTEXTS:
         print(f"Loading {selection} in Unsloth Studio with {context:,} tokens of context. This can take a few minutes...")
         try:
             admin.req("POST", "/api/inference/load", json=options(path, context))
@@ -119,7 +119,7 @@ def ensure(admin, root, selection, ask):
             print("Waiting for Unsloth Studio to finish loading...")
             break
         except requests.RequestException as exc:
-            if context == SMALL_CONTEXT:
+            if context == CONTEXTS[-1]:
                 raise RuntimeError("Unsloth Studio could not load the model. Close GPU-heavy apps or try the smaller IQ3_XXS option.") from exc
             print("That did not fit. Trying a smaller context.")
     for _ in range(30):

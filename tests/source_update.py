@@ -1,5 +1,4 @@
 """Update and restore a customized folder, using temporary copies only."""
-import json
 from pathlib import Path
 import sys
 import tempfile

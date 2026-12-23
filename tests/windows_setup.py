@@ -86,20 +86,20 @@ def check(root):
         admin.profile.side_effect = [{}, {"active_model":"just loaded"}]
         ensure()
         admin.req.assert_not_called()
-        admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":32768}]
+        admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":49152}]
         ensure()
         admin.req.assert_called_once_with("POST", "/api/inference/load", json=model.options(target))
         prof = admin.req.call_args.kwargs["json"]
         assert prof["gpu_memory_mode"]=="auto" and "gpu_layers" not in prof
-        assert prof["max_seq_length"]==32768 and prof["cache_type_kv"]=="q8_0"
+        assert prof["max_seq_length"]==49152 and prof["cache_type_kv"]=="q8_0"
         assert prof["disable_vision"] and prof["n_parallel"]==1
-        # A PC that cannot fit 32K falls back to the earlier 16K once, then reports the problem.
+        # A PC that cannot fit 48K tries 32K and 16K, then reports the problem.
         import requests
         admin.req.reset_mock()
-        admin.req.side_effect = [requests.HTTPError("no fit"), None]
+        admin.req.side_effect = [requests.HTTPError("no fit"), requests.HTTPError("no fit"), None]
         admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":16384}]
         ensure()
-        assert [c.kwargs["json"]["max_seq_length"] for c in admin.req.call_args_list] == [32768, 16384]
+        assert [c.kwargs["json"]["max_seq_length"] for c in admin.req.call_args_list] == [49152, 32768, 16384]
         admin.req.side_effect = requests.HTTPError("no fit")
         admin.profile.side_effect = [{}, {}]
         fails(ensure, "could not load")

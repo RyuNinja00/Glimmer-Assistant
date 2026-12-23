@@ -146,7 +146,7 @@ def edit(w,project,action,key='',value=''):
 def register(w):
     @w.tool(write=True)
     def project_memory(project:str,action:str='recall',key:str='',value:str='',query:str='',offset:int=0)->str:
-        """Exact project only. recall with query or key, list (offset increments of 12), remember or forget a named key, pause_tests or resume_tests. Only edit on explicit user request. No secrets. Same key replaces its previous value. Historical recheck suggestions require new tests."""
+        """Exact project only. recall with query or key, list (offset increments of 12), remember or forget a named key, pause_tests or resume_tests. Edit only on explicit user request. Same key replaces its value."""
         if action not in ('list','recall'):return w.js(edit(w,project,action,key,value))
         data=load(w,project)
         if action=='list':

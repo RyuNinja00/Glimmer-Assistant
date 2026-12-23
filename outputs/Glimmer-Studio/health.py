@@ -15,6 +15,16 @@ def check_tools(tools):
     actual={r['name'] for r in tools}
     require(len(tools)==len(expected) and actual==expected,'Unsloth Studio tool list mismatch. Use Enable Workshop.cmd to refresh it.')
 
+def window_note(tools,context):
+    """Unsloth Studio lists every tool only while the list stays within 10% of the context window."""
+    listed=[dict(type='function',function=dict(name='mcp__0123456789abcdef__'+t['name'],description='[Glimmer Workshop] '+(t.get('description') or ''),
+                 parameters=t.get('inputSchema') or t.get('input_schema') or {})) for t in tools]
+    # 0.308 tokens per character was measured with the Glimmer tokenizer on the 1.6.3 list.
+    tokens=round(len(json.dumps(listed,separators=(',',':')))*.308)
+    if not context:return f'Tool list about {tokens} tokens. Load a model to check its context window.'
+    if tokens<=context*.1:return f'Tool list about {tokens} tokens. All tools are listed directly at {context} context.'
+    return f'Note: the tool list is about {tokens} tokens, over 10% of the {context} context. Unsloth Studio will make the model search for each tool. Load the model with at least {-(-tokens*10//1024)*1024} context for faster, more reliable work.'
+
 def check():
     require(bridge.probe(),'Workshop is offline. Use Start Glimmer.cmd.')
     session=requests.Session();session.trust_env=False
@@ -32,7 +42,9 @@ def check():
     assistant=get('/api/characters/'+cid)
     require(assistant['name']=='Glimmer Workshop' and assistant['assistant']['mcpTools'] and assistant['assistant']['mcpServers']==[sid],'Check the selected MCP server for Glimmer Workshop.')
     if assistant['description']!=(D/'Instructions.txt').read_text('utf8').strip():print('Note: instructions differ from saved defaults.')
-    check_tools(get('/api/mcp/servers/'+sid+'/tools'))
+    tools=get('/api/mcp/servers/'+sid+'/tools')
+    check_tools(tools)
+    print(window_note(tools,(studio._model_status(BASE,studio._agent_api_key(BASE,None)) or {}).get('context_length')))
     require(not matches[0].get('disabled_tools'),'Some tools are individually disabled in Unsloth Studio.')
     for item in (D/'workshop.py',D/'cad_preview.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'project_memory.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'vision_worker.py',D/'Vision settings.json',D/'project_rag.py',D/'RAG settings.json',D/'project_run.py',D/'project_apply.py',D/'project_tasks.py',D/'link_project.py',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
         require(item.is_file(),'Missing dependency '+str(item))

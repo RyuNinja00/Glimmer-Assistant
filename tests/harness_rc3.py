@@ -110,10 +110,20 @@ class Errors(Workspace):
     def test_schemas_survive_the_error_wrapper(self):
         tools = {t.name: t for t in asyncio.run(w.server.list_tools())}
         self.assertEqual(len(tools), 27)
+        # Unsloth Studio hides all tools behind a search step past 10% of the window. Stay under
+        # the tuned 49,152-token profile with room to spare, using its measured tokens per character.
+        listed = [dict(type="function", function=dict(name="mcp__0123456789abcdef__"+t.name,
+                  description="[Glimmer Workshop] "+t.description, parameters=t.input_schema)) for t in tools.values()]
+        self.assertLess(len(json.dumps(listed, separators=(",", ":")))*.308, 4700)
         self.assertEqual(set(tools["read_file"].input_schema["properties"]),
                          {"file", "first_line", "contains", "first_column", "end_line", "context_lines", "files"})
         self.assertTrue(tools["read_file"].annotations.read_only_hint)
         self.assertTrue(tools["run_project"].annotations.destructive_hint)
+        self.assertEqual(tools["run_project"].input_schema["properties"]["timeout_seconds"]["default"], 120)
+        self.assertEqual(tools["build_cad"].input_schema["properties"]["kind"]["enum"], ["plate", "tray", "part"])
+        # Dropping empty defaults from the advert must not change what is accepted.
+        self.assertEqual(self.ok("calculate", expression="2")["result"], 2)
+        self.fails("read_file", "first_line", file="Inbox/a.txt", first_line="many")
         self.assertTrue(tools["apply_project"].annotations.destructive_hint)
 
 
@@ -179,6 +189,7 @@ class Projects(Workspace):
     def test_existing_problems_do_not_block_unrelated_work(self):
         self.project("Legacy", {"py2.py": "print 'hi'\n", "ok.py": "x = 1\n", "tsconfig.json": '{ // note\n "a": 1, }\n',
                                 "App.js": "import React from 'react'\nexport default () => <div>hi</div>\n"})
+        self.fails("revise_project", "same file on Windows", folder="Inbox/Legacy", edits=[dict(file="OK.py", content="x = 9\n")])
         self.ok("revise_project", folder="Inbox/Legacy", edits=[dict(file="ok.py", old="1", new="2"),
                 dict(file="tsconfig.json", old='"a": 1', new='"a": 2'), dict(file="App.js", old="hi", new="yo")])
         out = self.ok("revise_project", folder="Inbox/Legacy", edits=[dict(file="py2.py", old="hi", new="yo")])
@@ -229,6 +240,7 @@ class Runs(Workspace):
                                             "pathlib.Path('x.weird').write_text('z')\nprint('hi', name, sys.argv[1:])\n"})
         out = self.ok("run_project", folder="Inbox/Job", commands=['cd src && python make.py "two words"'], input_text="Sam\n")
         self.assertIn("hi Sam ['two words']", out["commands"][0]["output"])
+        self.assertEqual(out["commands"][0]["command"], 'python make.py "two words"')
         self.assertEqual(out["new_or_changed_files"], ["src/out.csv"])
         self.assertEqual(out["not_saved"], ["src/x.weird"])
         self.assertIn("1,2", str(self.ok("read_file", file=out["files_folder"]+"/src/out.csv")))

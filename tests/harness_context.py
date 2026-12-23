@@ -24,7 +24,7 @@ async def exercise(client):
     assert tools["search_project"].annotations.read_only_hint
     assert not tools["revise_project"].annotations.read_only_hint
     for name in ("project_map", "revise_project"):
-        assert tools[name].input_schema["properties"]["full"]["default"] is False
+        assert tools[name].input_schema["properties"]["full"]["type"] == "boolean" and "full" not in tools[name].input_schema.get("required", [])
 
     async def call(name, error=None, **args):
         result = await client.call_tool(name, args)

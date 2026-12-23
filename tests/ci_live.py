@@ -64,7 +64,7 @@ def main():
         reply.raise_for_status()
         return reply.json()
     step("Load the small model")
-    call("/api/inference/load", dict(model_path=str(MODEL), max_seq_length=32768, gpu_memory_mode="auto", n_parallel=1,
+    call("/api/inference/load", dict(model_path=str(MODEL), max_seq_length=49152, gpu_memory_mode="auto", n_parallel=1,
                                      cache_type_kv="q8_0", disable_vision=True, speculative_type="off"))
     print({k: v for k, v in cli._model_status(BASE, api.headers["Authorization"][7:]).items() if k in ("active_model", "context_length")})
 
@@ -143,11 +143,14 @@ def main():
         return seen, answer
     results = {}
     results["slow"] = chat('Call run_project with folder "Inbox/Slow", commands ["python slow.py"] and timeout_seconds 200. Report its output.', 600)
-    results["fix"] = chat("The tests in Inbox/Shop fail. Find the bug, fix it and show that the tests pass.", 1100)
+    results["fix"] = chat("The tests in Inbox/Shop fail. Find the bug, fix it and show that the tests pass.", 2100)
     print(json.dumps({k: [[c[0], c[1]] for c in v[0]] for k, v in results.items()}))
     ran = [c for c in results["slow"][0] if c[0] == "run_project" and c[2]]
     assert ran, "The model never reached run_project"
     print("SLOW RUN", "finished" if any("finished slowly" in c[2] for c in ran) else "was cut off: "+ran[-1][2][:300])
+    hidden = [c for v in results.values() for c in v[0] if c[0] == "mcp_tool_search"]
+    print("TOOLS LISTED DIRECTLY" if not hidden else "TOOLS HIDDEN BEHIND SEARCH")
+    assert not hidden
     fixed = [c for c in results["fix"][0] if c[0] == "run_project" and c[2] and '"passed": true' in c[2]]
     print("SMALL MODEL FIX", "passed its own test run" if fixed else "did not finish. Informational only")
     print("PASS live tool loop")

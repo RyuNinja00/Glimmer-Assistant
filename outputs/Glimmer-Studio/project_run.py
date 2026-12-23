@@ -4,7 +4,7 @@ This runs real programs as the signed-in Windows user. The copy protects project
 the run. It is not a security sandbox. The owner can turn it off in Run settings.json, and
 Unsloth Studio's own tool approval still applies.
 """
-import hashlib, json, os, re, shlex, shutil, signal, subprocess, sys, tempfile, threading, time
+import hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
 D = Path(__file__).resolve().parent
@@ -24,7 +24,8 @@ KEEP_ENV = {'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC',
 
 
 def settings():
-    cfg = dict(enabled='on', max_seconds=600)
+    # Unsloth Studio gives up on a tool after 300 seconds and would lose the output.
+    cfg = dict(enabled='on', max_seconds=280)
     if SETTINGS.is_file():
         saved = json.loads(SETTINGS.read_bytes())
         cfg.update({k: saved[k] for k in cfg if k in saved})
@@ -200,8 +201,14 @@ def stamp(scratch):
     return found
 
 
-def finish_tree(seen, process):
+def finish_tree(seen, process, grace=0):
     import psutil
+    if grace:
+        # The Windows python.exe launcher and its real process end a moment apart.
+        try:
+            psutil.wait_procs([p for p in seen if p.is_running()], timeout=grace)
+        except psutil.Error:
+            pass
     try:
         seen.update(psutil.Process(process.pid).children(recursive=True))
     except psutil.Error:
@@ -212,7 +219,7 @@ def finish_tree(seen, process):
         except psutil.Error:
             pass
     alive = []
-    for child in seen:
+    for child in list(seen):
         try:
             if child.is_running() and child.status() != psutil.STATUS_ZOMBIE:
                 child.kill()
@@ -257,7 +264,7 @@ def execute(args, cwd, env, text, seconds, log):
                 reason = 'too much output'
                 break
     finally:
-        left = finish_tree(seen, process)
+        left = finish_tree(seen, process, 0 if reason else 1.0)
     log.seek(0, os.SEEK_END)
     row = dict(exit_code=None if reason else process.returncode, seconds=round(time.monotonic()-start, 2))
     if reason:
@@ -294,7 +301,7 @@ def advice(output, row):
 def register(w):
     @w.tool(write=True, online=True, destructive=True)
     def run_project(folder: str, commands: list[str], timeout_seconds: int = 120, input_text: str = '') -> str:
-        """Run commands in a throwaway copy of Inbox/Name or Results/Code-... and return exit codes and output. Use it to run tests, scripts and builds, then fix failures with revise_project and run again. Examples: ["python -m unittest"], ["pytest -q"], ["npm install","npm test"], ["python main.py --rows 5"]. Stops at the first failure. cd works between commands. New and changed files are saved in Results. pip packages persist. No shell pipes."""
+        """Run tests, scripts or builds in a throwaway copy of Inbox/Name or Results/Code-... and return exit codes and output. Then fix with revise_project and rerun. Examples: ["python -m unittest"], ["npm install","npm test"], ["python main.py --rows 5"]. Stops at the first failure. New files are saved in Results. No shell pipes."""
         cfg = settings()
         w.check(cfg['enabled'] == 'on', 'The owner turned off project runs in Run settings.json')
         w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
@@ -312,7 +319,7 @@ def register(w):
             log_path = scratch.parent/'log.txt'
             with log_path.open('w+b') as log:
                 for args in plan:
-                    shown = ' '.join(args)
+                    shown = subprocess.list2cmdline(args)
                     extra = {}
                     while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):
                         key, _, value = args[0].partition('=')
@@ -385,7 +392,7 @@ def register(w):
         for index, row in enumerate(rows):
             row['output'] = clip(row['output'], SHOWN if index == len(rows)-1 else 900)
         result = dict(project=project, folder=folder, passed=passed, commands=rows, log=w.rel(final/'log.txt'))
-        skipped_steps = [' '.join(a) for a in plan if a[0].lower() != 'cd'][len(rows):]
+        skipped_steps = [subprocess.list2cmdline(a) for a in plan if a[0].lower() != 'cd'][len(rows):]
         if skipped_steps:
             result['not_run'] = skipped_steps
         if saved:

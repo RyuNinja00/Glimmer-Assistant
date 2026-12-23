@@ -38,14 +38,18 @@ Double-click **Link project.cmd** in `outputs/Glimmer-Studio` and pick the folde
 
 Project limits rose from 120 to 400 text files, 32 to 120 images, 4 to 12 folder levels and 1.2 to 4 million characters.
 
-New installations ask for 32,768 tokens of context instead of 16,384, and fall back to 16,384 if the model does not load. The model's published design keeps most layers on a short window, so the extra memory should be small. This has not been measured on a 12 GB card. Existing profiles are not changed.
+New installations ask for 49,152 tokens of context, the size of the tuned 12 GB profile, and fall back to 32,768 and then 16,384 if the model does not load. Existing profiles are not changed.
+
+### Why context size matters for tools
+
+Unsloth Studio lists every tool to the model only while the list stays within 10% of the context window. Past that it hides **all** of them, and the model has to search for each one first. A real run showed the cost: four searches before any work. An early RC3 build would have crossed that line at 49,152 tokens. The advertised list is now smaller, with every tool and parameter kept, and a test holds it there. At 32,768 or less the tools are always hidden, in earlier versions too. **Check Workshop.cmd** now says which case applies.
 
 ## Things to know before using it
 
-- **`run_project` runs real programs as your Windows user.** The temporary copy protects project files. Your environment variables and home folder location are withheld, a time limit stops everything the command started, and packages install into `work/run-env` rather than Unsloth Studio. It is not a security sandbox: a program can still reach the internet and files your account can reach. Unsloth Studio's tool approval applies. To turn it off, set `"enabled": "off"` in `outputs/Glimmer-Studio/Run settings.json`.
+- **`run_project` runs real programs as your Windows user.** The temporary copy protects project files. Your environment variables and home folder location are withheld, a time limit stops everything the command started (280 seconds at most, because Unsloth Studio gives up on a tool after 300), and packages install into `work/run-env` rather than Unsloth Studio. It is not a security sandbox: a program can still reach the internet and files your account can reach. Unsloth Studio's tool approval applies. To turn it off, set `"enabled": "off"` in `outputs/Glimmer-Studio/Run settings.json`.
 - **`apply_project` writes to your files.** The assistant is told to do this only when you ask. It is marked as a destructive tool so Unsloth Studio can ask you first.
 - **Imported and linked code can contain instructions aimed at the assistant.** The prompt tells it to treat file contents as data. A small model can still be fooled, so read an approval request before accepting it.
-- **Prompt size.** The instructions grew from 9,193 to about 10,000 characters and the tool list by about 3,000. That is roughly 1,000 tokens per chat, reused by prompt caching.
+- **Prompt size.** The instructions grew from 9,193 to about 10,000 characters. The list of 27 tools is about the size the 23-tool list was.
 
 ## Update an existing installation
 

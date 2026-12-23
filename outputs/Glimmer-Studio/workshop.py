@@ -270,7 +270,7 @@ def _slice_body(file,body,first_line,contains,first_column,end_line,context_line
 
 @tool()
 def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,end_line:int=0,context_lines:int=0,files:list[str]=[])->str:
-    """Read numbered text, PDF pages, DOCX paragraphs or stored XLSX cells (no OCR). Pass file for one target, or files (1-6 paths, optional path:start-end) to batch reads in one turn. Resume clipped output with next; repeat literal contains, context_lines (0-10) and inclusive end_line if used."""
+    """Read numbered text, PDF pages, DOCX paragraphs or stored XLSX cells (no OCR). Pass file for one target, or files (1-6 paths, optional path:start-end) to batch reads in one turn. Resume clipped output with next, repeating contains, context_lines (0-10) and end_line if used."""
     if file and files:
         raise Feedback('Provide either file or files, not both.')
     if not file and not files:
@@ -342,7 +342,7 @@ def summarize_csv(file:str)->str:
     return js(dict(rows=n,columns=result))
 @tool()
 def calculate(expression:str)->str:
-    """Numeric engineering math. Whole numbers stay exact. Use + - * / // % ** parentheses, pi, e, tau, sqrt, sin, cos, tan, asin, acos, atan, atan2, radians, degrees, hypot, log, log10, log2, exp, abs, floor, ceil, round, min, max, factorial, gcd, lcm, comb. Angles in radians. State units and assumptions separately. No code."""
+    """Numeric engineering math. Whole numbers stay exact. Use + - * / // % **, pi, e, sqrt, trig in radians (sin, atan2, degrees...), hypot, log, log10, exp, round, floor, ceil, min, max, factorial, gcd, comb. State units separately. No code."""
     check(0<len(expression)<=300,'Expression too long')
     whole=lambda *v:all(type(x) is int for x in v)
     def power(a,b):
@@ -451,7 +451,7 @@ def _cad_vision(png,meta,question,detail):
 
 @tool()
 def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0,vision_question:str='',vision_detail:str='')->str:
-    """Measure XYZ extents (including height) of STL or STEP in Inbox/Results or a sample: bracket, plate, tray_body, tray_lid (DryBox lid plus saved comparison), tray_assembly. Optional fit via space_mm XYZ and clearance_per_side_mm. Optional vision_question (vision_detail fast/balanced/high) inspects a read-only 4-view STL preview locally. XYZ and volume in mm and mm^3, assuming STL coordinates in mm."""
+    """Measure XYZ extents (including height) and volume in mm of STL or STEP in Inbox/Results or a sample: bracket, plate, tray_body, tray_lid (DryBox lid plus saved comparison), tray_assembly. Optional fit via space_mm XYZ and clearance_per_side_mm. vision_question inspects a 4-view STL preview (vision_detail fast/balanced/high)."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     samples={'bracket':'Bracket/part.stl','plate':'Plate/plate.stl','tray_body':'DryBox-Tray/body.stl','tray_lid':'DryBox-Tray/lid.stl','tray_assembly':'DryBox-Tray/assembled.step'}
     path=dep(samples[file]) if file in samples else locate(file,SHAPES)
@@ -490,7 +490,7 @@ def tray_report()->str:
     return js(dict(source='DryBox-Tray/checks.json',assembled=d['assembled'],parameters=d['parameters'],units=d['units']))
 @tool(write=True)
 def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str='',preview:bool=False,vision_question:str='',vision_detail:str='')->str:
-    """Generate new STEP and STL in Results. Units mm. Plate requires width, depth, height (thickness), radius, holes as lists [centerX,centerY,diameter] relative to center. Tray uses original DryBox defaults with optional overrides width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops as ordered lists [add or cut, box or cylX/Y/Z, centerX,centerY,centerZ,sizeX,sizeY,sizeZ] using diameter,length,0 for cylinders. Each operation must leave one solid. Optional preview=true saves 4-view STL PNGs; vision_question (vision_detail fast/balanced/high) inspects them locally. Check reports before claiming success."""
+    """Generate new STEP and STL in Results. Units mm. Plate requires width, depth, height (thickness), radius, holes as lists [centerX,centerY,diameter] relative to center. Tray uses DryBox defaults with optional width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops, ordered lists [add or cut, box or cylX/Y/Z, centerX,centerY,centerZ,sizeX,sizeY,sizeZ] using diameter,length,0 for cylinders. Each operation must leave one solid. preview=true saves 4-view PNGs; vision_question inspects them locally."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     check(len(js(parameters))<11000,'Too many parameters')
     if kind=='tray':
@@ -576,7 +576,7 @@ def validate(name,text):
     return 'UTF-8 write only. No syntax or behavior test'
 @tool(write=True)
 def stage_code(files:dict[str,str],project:str='')->str:
-    """Create one or more new complete code or document files in a fresh Results folder. Supply a mapping of relative names to full text. Checks Python, JSON, JS and HTML syntax where supported. Does not execute generated code or change originals."""
+    """Create new complete code or document files in a fresh Results folder. files maps relative names to full text. Checks Python, JSON, JS and HTML syntax."""
     return stage(files,{},project=project)
 def revalidate(name,text,before):
     """Check a changed file. Report, rather than refuse, a problem the original already had."""
@@ -798,7 +798,8 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
         check(isinstance(content,str),'Supply the full text of '+name)
         check(len(path.parts)<=MAX_DEPTH,f'At most {MAX_DEPTH} relative path components')
         check(typed(path,TEXT),f'Unsupported file type {path.name}')
-        check(path not in parsed,f'Duplicate file {name}')
+        twin=next((str(q) for q in parsed if str(q).casefold()==str(path).casefold()),None)
+        check(twin is None,f'{name} and {twin} are the same file on Windows. Use one spelling')
         check(path.name.lower() not in RESERVED and all(p.lower() not in IGNORED for p in path.parts[:-1]),f'{name} uses a reserved name or generated folder')
         before=originals.get(path.as_posix())
         parsed[path]=[content,'Unchanged copy, not rechecked' if before==content else revalidate(str(path),content,before)]
@@ -887,7 +888,7 @@ def suggested_checks(files):
     return found[:3]
 @tool(write=True)
 def save_handoff(project:str,summary:str,next_steps:list[str],decisions:list[str]=[],blockers:list[str]=[])->str:
-    """Save a new dated Markdown project handoff with decisions, blockers and next steps when asked to record project state. Never changes an earlier note."""
+    """Save a dated project handoff with decisions, blockers and next steps when asked to record project state."""
     clean(project)
     check(len(js([summary,next_steps,decisions,blockers]))<14000,'Shorten handoff')
     p=fresh('Notes')/(project+'.md')
@@ -917,7 +918,7 @@ def handoff_previews(notes,limit=3600):
 
 @tool(online=True)
 def github_snapshot(repository:str)->str:
-    """Read a PUBLIC GitHub owner/repo explicitly named by the user. Sends only that name to api.github.com. Returns metadata, recent commits and open issues with links. No credentials, changes or private repositories."""
+    """Read a PUBLIC GitHub owner/repo explicitly named by the user. Returns metadata, recent commits and open issues with links. Read only."""
     import requests
     check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}',repository) and '..' not in repository and not repository.endswith('/.'),'Use owner/repo')
     with requests.Session() as s:
@@ -1138,7 +1139,7 @@ def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
 
 @tool(write=True,name='revise_project')
 def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=False)->str:
-    """Stage a NEW Results copy with local images. Read targets first. edits: {file,old,new} with relative path and exact unique text (optional start_line, end_line), {file,content} to create or rewrite a file, {file,delete:true}, or [] to copy. Then run_project to test it. Full hashes on disk or inline with full=true."""
+    """Stage a NEW Results copy with local images. Read targets first. edits: {file,old,new} with relative path and exact unique text (optional start_line, end_line), {file,content} to create or rewrite, {file,delete:true}, or [] to copy. Test it with run_project. full=true adds hashes."""
     raw=revise_project(folder,edits,project)
     if full or len(raw)<=6000:return raw
     result=json.loads(raw)
@@ -1154,7 +1155,7 @@ def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=
 
 @tool(write=True)
 def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screenshots:bool=False,vision_question:str='',vision_detail:str='')->str:
-    """Check verified staged HTML only (Results/Code-.../index.html) at 360/390/1280px. JS off unless interactive=true. Optional steps: [fill/select/expect,id,val] or [click/check/uncheck,id]. Optional screenshots=true saves 390/1280px PNGs; vision_question (vision_detail fast/balanced/high) inspects them locally. No external resources."""
+    """Check verified staged HTML only (Results/Code-.../index.html) at 360/390/1280px. JS off unless interactive=true. Optional steps: [fill/select/expect,id,val] or [click/check/uncheck,id]. screenshots=true saves 390/1280px PNGs; vision_question inspects them. No external resources."""
     path=parts(file)
     check(len(path)>=3 and path[0]=='Results' and file.lower().endswith('.html'),'Choose a staged Results/Code-... HTML file')
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
@@ -1427,5 +1428,24 @@ inspect_image=vision_worker.register(sys.modules[__name__])
 
 import project_rag
 search_project=project_rag.register(sys.modules[__name__])
+
+def slim_schemas():
+    """Advertise only what a caller needs. Unsloth Studio hides every tool behind a search step once
+    the list passes 10% of the context window, so empty defaults cost real capability. Arguments are
+    still validated against the full function signature."""
+    manager=getattr(server,'_tool_manager',None)
+    for item in manager.list_tools() if manager else ():
+        schema=dict(item.parameters)
+        properties={}
+        for name,spec in schema.get('properties',{}).items():
+            spec={k:v for k,v in spec.items() if k not in ('title','additionalProperties') and not (k=='default' and (v is None or v in ('',0,False) or v==[]))}
+            kinds=[x for x in spec.get('anyOf',[]) if x!={'type':'null'}]
+            if len(kinds)==1:spec={**{k:v for k,v in spec.items() if k!='anyOf'},**kinds[0]}
+            if spec.get('type')=='array' and spec.get('items',{}).get('type')=='object':spec['items']={'type':'object'}
+            properties[name]=spec
+        schema['properties']=properties
+        schema.pop('title',None)
+        item.parameters=schema
+slim_schemas()
 
 if __name__=='__main__':server.run(transport='stdio')

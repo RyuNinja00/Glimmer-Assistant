@@ -11,7 +11,7 @@ RC3 gives Glimmer a work loop: map, edit, **run**, read the failure, fix, **appl
 1. On the owner's PC run `tests/run_all.py`, then **Update Glimmer.cmd**. Check the approval prompts for `run_project` and `apply_project` in a desktop chat, and how long Unsloth Studio waits for a slow run.
 2. Run `tests/harness_hard.py --repeat 3` for a first competence score. Then compare `--effort high`. Change a default only if the pass rate improves beyond its 95% range.
 3. Work on the weakest tasks first. Look at which tool result misled the model before adding prompt text. The prompt is at its 10,000-character budget, so replace wording rather than append.
-4. Measure 32,768 context on a 12 GB card, then build, sign and test an RC3 installer.
+4. Build, sign and test an RC3 installer.
 
 | Area | Files |
 | --- | --- |
@@ -22,7 +22,7 @@ RC3 gives Glimmer a work loop: map, edit, **run**, read the failure, fix, **appl
 | Updating a source install | [source_update.py](work/source_update.py), [Update Glimmer.cmd](Update%20Glimmer.cmd) |
 | Tests | [harness_rc3.py](tests/harness_rc3.py), [harness_hard.py](tests/harness_hard.py), [run_all.py](tests/run_all.py), [manual Windows workflow](.github/workflows/source-checks.yml) |
 
-A new tool must be added to the lists in `health.py`, `controls.py`, `work/install.py`, `work/deferral/catalog.py`, `work/deferral/check.py`, the launcher text in `work/windows/Glimmer.cs` and the count assertions in `tests`.
+**Keep the tool list under 10% of the context window.** Past that Unsloth Studio hides every tool behind a search step. `tests/harness_rc3.py` enforces the budget for 49,152 tokens. A new tool must be added to the lists in `health.py`, `controls.py`, `work/install.py`, `work/deferral/catalog.py`, `work/deferral/check.py`, the launcher text in `work/windows/Glimmer.cs` and the count assertions in `tests`.
 
 ## Before RC3 · December 22, 2026
 

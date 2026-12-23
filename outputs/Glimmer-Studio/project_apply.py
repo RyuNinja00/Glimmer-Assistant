@@ -348,7 +348,7 @@ def unpack(w, data, target):
 def register(w):
     @w.tool(write=True, destructive=True)
     def apply_project(folder: str = '', action: str = 'preview', project: str = '') -> str:
-        """Put a tested Results/Code-... copy into use in its source project, including the owner's linked folder if there is one. preview lists the changes and conflicts. apply writes them after a backup, only when the user asked for the change to be applied. undo reverses the latest apply for project. refresh pulls the owner's newer edits from the linked folder into Inbox. Refuses files edited since the copy was made."""
+        """Put a tested Results/Code-... copy into its source project and linked folder. action preview lists changes, apply writes them after a backup when the user asked, undo reverses the last apply for project, refresh pulls newer linked edits."""
         w.check(action in ('preview', 'apply', 'undo', 'refresh'), 'action must be preview, apply, undo or refresh')
         with LOCK:
             if action == 'undo':
@@ -381,7 +381,7 @@ def register(w):
 
     @w.tool(write=True, online=True)
     def import_github(repository: str, ref: str = '', project: str = '') -> str:
-        """Download a PUBLIC GitHub owner/repo named by the user into a new Inbox folder, so project_map, search_project, revise_project and run_project can work on it. Optional ref is a branch, tag or commit. Nothing is run. Use github_snapshot for just commits and issues."""
+        """Download a PUBLIC GitHub owner/repo named by the user into Inbox to map, edit or run. Optional branch, tag or commit ref."""
         repository = re.sub(r'^https?://github\.com/|\.git$|/$', '', repository.strip())
         w.check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}', repository) and '..' not in repository, 'Use owner/repo')
         w.check(not ref or re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_./-]{0,120}', ref) and '..' not in ref, 'Use a branch, tag or commit name')

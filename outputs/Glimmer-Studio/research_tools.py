@@ -609,11 +609,11 @@ def publish(w,data,shopping):
 def register(w):
     @w.tool(write=True,online=True)
     def deep_research(topic:str='',questions:list[str]=[],urls:list[str]=[],max_pages:int=6,safe_search:str='')->str:
-        """Deep public web research. For specific URLs, set urls AND questions with keywords for the desired passages, omit topic. This reads only those URLs. For wider research supply a public topic and up to 3 search phrases in questions. Up to 8 HTML pages or PDFs. Optional safe_search on, moderate or off. Cite only returned evidence. Never send private content."""
+        """Deep public web research. For specific URLs set urls AND questions with keywords, omit topic. For wider research give a public topic and up to 3 search phrases in questions. Up to 8 pages or PDFs. Optional safe_search on, moderate or off."""
         return publish(w,discover(topic,urls,[],questions,False,max_pages,safe_search),False)
     @w.tool(write=True,online=True)
     def shop_compare(query:str='',urls:list[str]=[],stores:list[str]=[],saved_files:list[str]=[],max_pages:int=6,safe_search:str='')->str:
-        """Shopping and Amazon. Search public product terms across up to 4 store domains, or crawl public category/product URLs. Check public pages when permitted. Index leads cannot verify offers. Optional safe_search on, moderate or off. For offline offer comparison use saved_files alone with Inbox offer JSON. Returns offer details and report."""
+        """Shopping and Amazon. Search public product terms across up to 4 store domains, or crawl public category/product URLs. Optional safe_search on, moderate or off. For offline offer comparison use saved_files alone with Inbox offer JSON."""
         if saved_files:
             ensure(not query and not urls and not stores,'Compare imported offers separately offline')
             data=reviewed(w,saved_files)
