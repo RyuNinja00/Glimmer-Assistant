@@ -49,7 +49,7 @@ def toggle(on):
     if current()['is_enabled']!=on:raise RuntimeError('Unsloth Studio did not confirm the switch')
     if on:
         res=call(root+saved['id']+'/refresh','POST')
-        if not res.get('ok') or res.get('tool_count')!=23:raise RuntimeError('Please check connector status in Unsloth Studio')
+        if not res.get('ok') or res.get('tool_count')!=27:raise RuntimeError('Please check connector status in Unsloth Studio')
     else:stop_local()
     print('Workshop connected and verified.' if on else 'Workshop connector disabled. Other Unsloth Studio settings and all files retained.')
 if __name__=='__main__':

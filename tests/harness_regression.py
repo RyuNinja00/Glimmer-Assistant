@@ -155,8 +155,11 @@ class Regression(unittest.TestCase):
         self.assertEqual(json.loads(w.project_map("Inbox/Demo"))["omitted_count"], len(names))
         (self.project/"alias.txt").hardlink_to(self.project/"tokens.txt")
         self.assertNotIn("alias.txt", w.list_files("Inbox/Demo"))
-        with self.assertRaises(ValueError):
-            w.revise_project("Inbox/Demo", [])
+        # One linked file is left out and named. It no longer blocks the rest of the project.
+        staged = w.revise_project("Inbox/Demo", [])
+        self.assertIn("alias.txt (File unavailable or linked", staged)
+        self.assertNotIn("private-fixture", staged)
+        self.assertFalse((w.OUT.parent/json.loads(staged)["relative_folder"]/"alias.txt").exists())
 
     def test_memory(self):
         def recall(project, key):

@@ -18,7 +18,7 @@ import scale
 async def exercise(client):
     await client.initialize()
     tools = {item.name: item for item in (await client.list_tools()).tools}
-    assert len(tools) == 23
+    assert len(tools) == 27
     assert tools["project_map"].annotations.read_only_hint
     assert tools["inspect_image"].annotations.read_only_hint
     assert tools["search_project"].annotations.read_only_hint

@@ -34,7 +34,7 @@ def check_image(path, size):
 
 async def exercise(client, root, live_vision):
     await client.initialize()
-    assert len((await client.list_tools()).tools) == 23
+    assert len((await client.list_tools()).tools) == 27
 
     async def call(name, **kwargs):
         result = await client.call_tool(name, kwargs)
@@ -102,7 +102,7 @@ async def exercise(client, root, live_vision):
     assert w.saved_tests(folder, json.loads(report)["manifest"])[0]["passed"]
     print("PASS interactive Chromium at three widths, two viewport PNGs and linked browser report")
 
-    plate = dict(width=80, depth=44, height=4, radius=6, holes=[[-30, -14, 4.5]])
+    plate = dict(width=80, depth=44, height=4, radius=6, holes=[[-38, -14, 4.5]])
     rejected = await client.call_tool("build_cad", dict(kind="plate", parameters=plate, preview=True))
     assert rejected.is_error and "Edge too close" in rejected.content[0].text
     plate["holes"] = [[x, y, 4.5] for x in (-28, 28) for y in (-11, 11)]

@@ -38,7 +38,7 @@ SETTINGS_PATH = D / 'RAG settings.json'
 EMBED_MODELS_DIR = ROOT / 'Models' / 'Embeddings'
 NO_WINDOW = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
 
-MAX_INDEX_FILES = 500
+MAX_INDEX_FILES = 1500
 MAX_INDEX_BYTES = 20_000_000
 MAX_DOC_BYTES = 32_000_000
 MAX_QUERY_CHARS = 300
@@ -657,7 +657,7 @@ def _extract_doc_text(w, path):
         input=path.read_bytes(), capture_output=True, timeout=24, creationflags=NO_WINDOW,
     )
     w.check(proc.returncode == 0, 'Document extraction failed')
-    return w.screen(proc.stdout.decode('utf8'))
+    return w.redact(proc.stdout.decode('utf8'))
 
 
 def _collect_sources(w, folder='', project='', include_docs=True, include_memory=True):
@@ -701,11 +701,11 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
             nonlocal visited, total_bytes, doc_bytes
             for p in sorted(directory.iterdir(), key=lambda x: x.name.lower()):
                 visited += 1
-                if visited > 1200 or len(sources) >= MAX_INDEX_FILES:
+                if visited > 6000 or len(sources) >= MAX_INDEX_FILES:
                     omitted.append('index file cap reached')
                     return
                 rel_local = p.relative_to(base).as_posix()
-                if resolved_folder.startswith('Results/') and rel_local in ('changes.diff', 'verification.json', w.TRACK):
+                if resolved_folder.startswith('Results/') and rel_local in ('changes.diff', 'verification.json', w.TRACK, w.BASE):
                     continue
                 if p.is_symlink() or p.is_junction():
                     omitted.append('linked item excluded')
@@ -714,7 +714,7 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
                     omitted.append('hidden or generated item')
                     continue
                 try:
-                    w.clean(p.name, 98 if p.suffix.lower() == '.md' else 95)
+                    w.filename(p.name)
                 except w.SensitiveName:
                     omitted.append('sensitive item excluded')
                     continue
@@ -731,7 +731,7 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
                 if ext in w.ASSETS:
                     asset_names.add(rel_local)
                     continue
-                if ext in w.TEXT:
+                if w.typed(p, w.TEXT):
                     try:
                         rp = w.regular_file(p, w.TEXT)
                         st = rp.stat()
@@ -739,7 +739,7 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
                             omitted.append('size budget reached')
                             continue
                         raw_bytes = rp.read_bytes()
-                        text = w.screen(raw_bytes.decode('utf-8-sig'))
+                        text = w.redact(raw_bytes.decode('utf-8-sig'), p.suffix)
                     except (ValueError, OSError, UnicodeError):
                         omitted.append('unreadable or sensitive item excluded')
                         continue

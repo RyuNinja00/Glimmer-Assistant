@@ -96,3 +96,9 @@ work/restore/saved-*/
 work/restore/validation/
 work/restore/checkout/
 work/restore/private*/
+**/Tasks/
+**/Linked projects.json
+**/.workshop-base.json
+work/run-env/
+work/run-cache/
+Backup-*/

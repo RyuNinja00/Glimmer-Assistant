@@ -19,7 +19,7 @@ def metadata():
         return asyncio.run(workshop.server.list_tools())
 
     before = tools()
-    assert {t.name for t in before} == SHORT.keys() and len(before) == 23
+    assert {t.name for t in before} == SHORT.keys() and len(before) == 27
     assert KEEP < SHORT.keys()
     try:
         with descriptions("selective"):
@@ -42,7 +42,7 @@ def inventory():
         # Reuse the complete handler suite. Its 'full' mode does no additional replacement.
         assert asyncio.run(handlers("full")) == selected
     assert asyncio.run(workshop.server.list_tools()) == full and roots == (workshop.BOX, workshop.OUT)
-    print("PASS 23 handlers under selective descriptions")
+    print("PASS 27 handlers under selective descriptions")
 
 
 def replay_rows(rows):

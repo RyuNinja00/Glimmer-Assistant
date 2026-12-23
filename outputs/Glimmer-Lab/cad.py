@@ -9,9 +9,11 @@ def require(ok,msg):
 def limits(d,keys):
     require(isinstance(d,dict) and set(d)==set(keys.split()),'Expected exactly '+keys)
     for k,v in d.items():
-        if k!='holes':require(type(v) in (float,int) and math.isfinite(v) and 0<v<=500,'Invalid '+k)
+        # A plate may have square corners. Every other size must be positive.
+        if k!='holes':require(type(v) in (float,int) and math.isfinite(v) and (0<v<=500 or v==0 and k=='radius'),f'Invalid {k} {v}. Use millimetres above 0 and up to 500')
 def rounded(x,y,h,r,z=0):
-    require(0<2*r<min(x,y) and h>0,'Check radii and thicknesses')
+    require(0<=2*r<min(x,y) and h>0,'Check radii and thicknesses')
+    if not r:return cq.Workplane('XY',origin=(0,0,z)).box(x,y,h,centered=(True,True,False))
     return cq.Workplane('XY',origin=(0,0,z)).box(x,y,h,centered=(True,True,False)).edges('|Z').fillet(r)
 def extent(s):
     b=s.BoundingBox()
@@ -70,7 +72,11 @@ def plate(d,folder):
     for i,row in enumerate(holes):
         require(isinstance(row,list) and len(row)==3 and all(type(v) in (float,int) and math.isfinite(v) for v in row),'Hole [x,y,diameter] required')
         q,w,a=row
-        require(a>0 and abs(q)+a/2+1<=x/2-r and abs(w)+a/2+1<=y/2-r,f'Edge too close on hole {i} at ({q},{w}) d={a}: max |x|={x/2-r-a/2-1:.3f}, max |y|={y/2-r-a/2-1:.3f}')
+        require(a>0,f'Hole {i} needs a positive diameter')
+        # Material left between the hole and the real outline, including the rounded corners.
+        u=abs(q)-(x/2-r);v=abs(w)-(y/2-r)
+        wall=r-(min(max(u,v),0)+math.hypot(max(u,0),max(v,0)))-a/2
+        require(wall>=1-1e-9,f'Edge too close on hole {i} at ({q},{w}) d={a}: {wall:.3f} mm of material left, minimum is 1.000 mm')
         for j_idx,(e,j,b) in enumerate(holes[:i]):
             dist=math.hypot(q-e,w-j);need=(a+b)/2+1
             require(dist>=need,f'Holes too close: hole {i} and hole {j_idx} are {dist:.3f} mm apart, minimum is {need:.3f} mm')

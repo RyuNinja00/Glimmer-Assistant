@@ -11,7 +11,7 @@ def require(ok,reason):
     if not ok:raise RuntimeError(reason)
 
 def check_tools(tools):
-    expected=set('list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory inspect_image search_project'.split())
+    expected=set('list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory inspect_image search_project run_project apply_project track_task import_github'.split())
     actual={r['name'] for r in tools}
     require(len(tools)==len(expected) and actual==expected,'Unsloth Studio tool list mismatch. Use Enable Workshop.cmd to refresh it.')
 
@@ -45,7 +45,7 @@ def check():
     mode=json.loads((D/'Research settings.json').read_bytes()).get('safe_search')
     require(mode in ('on','moderate','off'),'Invalid search preference')
     print('Workshop search request',mode,'Unsloth Studio web fetch, code, full research',*[assistant['assistant'].get(k) for k in ('webFetch','codeTools','deepResearch')])
-    print('Glimmer Workshop verified. All 23 tools listed. CAD and browser dependencies found.')
+    print('Glimmer Workshop verified. All 27 tools listed. CAD and browser dependencies found.')
     return True
 
 def start():

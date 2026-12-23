@@ -68,8 +68,10 @@ class TurnSavingToolTests(unittest.TestCase):
             self.w.read_file(files=["Inbox/Meter/index.html"] * 7)
         with self.assertRaises(ValueError):
             self.w.read_file(files=["Inbox/Meter/index.html", "Inbox/Meter/token.json"])
-        with self.assertRaises(ValueError):
-            self.w.read_file(files=["Inbox/Meter/index.html", "Inbox/Meter/leaked.py"])
+        # RC3 shows the file and hides the credential value instead of refusing the whole read.
+        shown = self.w.read_file(files=["Inbox/Meter/index.html", "Inbox/Meter/leaked.py"])
+        self.assertIn("[redacted]", shown)
+        self.assertNotIn("sk-", shown)
         with self.assertRaises(self.w.Feedback) as typo_ctx:
             self.w.read_file(files=["Inbox/Meter/index.html", "Inbox/Meter/clac.js"])
         self.assertIn("calc.js", str(typo_ctx.exception))
@@ -137,8 +139,8 @@ class TurnSavingToolTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.w.revise_project("Inbox/App", [{"file": "app.js", "old": "return 0;", "new": "return 1;", "extra": 1}])
 
-    def test_workshop_catalog_still_23_tools_and_compact(self):
-        self.assertEqual(len(self.w.server.tools), 23)
+    def test_workshop_catalog_has_27_tools_and_compact(self):
+        self.assertEqual(len(self.w.server.tools), 27)
         self.assertIn("read_file", self.w.server.tools)
         self.assertIn("patch_copy", self.w.server.tools)
         self.assertIn("revise_project", self.w.server.tools)

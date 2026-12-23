@@ -368,7 +368,7 @@ class HybridRAGTests(unittest.TestCase):
         res_a = self.rag.search(self.w, folder="Inbox/Alpha", query="BETA_CEDAR_222 ABS-BETA-ONLY BETA_HANDOFF_999",
                                 embedder=self.embedder_subword)
         self.assertEqual(res_a["result_count"], 0)
-        self.assertGreaterEqual(res_a["index_stats"]["omitted_count"], 3)
+        self.assertGreaterEqual(res_a["index_stats"]["omitted_count"], 2)  # token.json and .env. leaked.py is indexed without its key
         self.assertNotIn("Beta", json.dumps(res_a))
 
         # Sensitive data never appears in search results or on disk in SQLite index
@@ -384,10 +384,10 @@ class HybridRAGTests(unittest.TestCase):
         # Reversible index: status, rebuild, clear; original files & exact tools preserved
         st = self.rag.search(self.w, folder="Inbox/Alpha", action="status", embedder=self.embedder_subword)
         self.assertTrue(st["reversible_index"])
-        self.assertEqual(st["index_stats"]["files_indexed"], 2)  # core.py + project_memory:Alpha
+        self.assertEqual(st["index_stats"]["files_indexed"], 3)  # core.py, redacted leaked.py, project_memory:Alpha
 
         rb = self.rag.search(self.w, folder="Inbox/Alpha", action="rebuild", embedder=self.embedder_subword)
-        self.assertEqual(rb["index_stats"]["files_reindexed"], 2)
+        self.assertEqual(rb["index_stats"]["files_reindexed"], 3)
 
         cl = self.rag.search(self.w, folder="Inbox/Alpha", action="clear", embedder=self.embedder_subword)
         self.assertTrue(cl["cleared"])
@@ -395,8 +395,7 @@ class HybridRAGTests(unittest.TestCase):
 
         # Originals byte-identical and exact project_map + read_file preserved
         self.assertEqual(hashlib.sha256((alpha / "core.py").read_bytes()).hexdigest(), orig_alpha_sha)
-        with self.assertRaises(ValueError):
-            self.w.project_map("Inbox/Alpha", query="ALPHA_PINE_111")
+        self.assertNotIn("sk-1234567890", self.w.project_map("Inbox/Alpha", query="api_key"))
         (alpha / "leaked.py").unlink()
         pm = json.loads(self.w.project_map("Inbox/Alpha", query="ALPHA_PINE_111"))
         self.assertEqual(pm["files"][0]["matches"], 1)

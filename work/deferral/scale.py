@@ -155,18 +155,26 @@ def exercise(w, browser):
     assert page["next"] and len(page["lines"]) == 180
     tail = json.loads(w.read_file(folder+"/"+RATE, **page["next"]))
     assert tail["next"] is None and "182: const rate = 17;" in tail["lines"]
-    for name, reason in (("one.txt", "120 text"), ("one.png", "32 image"),
-                         ("src/billing/core/deep/file.txt", "four relative")):
-        path = src/name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"x")
-        reject(reason, w.revise_project, folder, [])
-        path.unlink()
+    # RC3 raised the project limits. Extra text still stops with advice. Extra images and
+    # very deep files are left out by name.
+    with patch.object(w, "MAX_TEXT_FILES", 120):
+        (src/"one.txt").write_bytes(b"x")
+        reject("120 text", w.revise_project, folder, [])
+        (src/"one.txt").unlink()
+    with patch.object(w, "MAX_IMAGES", 32), patch.object(w, "MAX_DEPTH", 4):
+        for name, reason in (("zz.png", "image limit"), ("src/billing/core/deep/file.txt", "too deep")):
+            path = src/name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"x")
+            found = json.loads(w.project_map(folder))
+            assert found["omitted_count"] == 1 and name in found["omitted"][0] and reason in found["omitted"][0]
+            path.unlink()
+    assert (w.MAX_TEXT_FILES, w.MAX_IMAGES, w.MAX_DEPTH, w.MAX_TEXT_CHARS) == (400, 120, 12, 4_000_000)
     pad = src/"data/region0/table000.txt"
     content = pad.read_bytes()
     pad.write_bytes(content + b"x"*10000)
-    reject("1200k", w.project_map, folder)
-    pad.write_bytes(content + b"x"*9999)
+    with patch.object(w, "MAX_TEXT_CHARS", 1_200_000-1):
+        reject("1,199,999 characters", w.project_map, folder)
     assert json.loads(w.project_map(folder))["file_count"] == 120
     pad.write_bytes(content)
     reject("match once", w.revise_project, folder, [dict(file=RATE, old="reserved", new="new")])

@@ -242,6 +242,8 @@ async def run():
                 expected = set("list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory".split())
                 if desk == ROOT/"outputs/Glimmer-Studio" or (desk/"project_rag.py").is_file():
                     expected.update(("inspect_image", "search_project"))
+                if (desk/"project_run.py").is_file():
+                    expected.update(("run_project", "apply_project", "track_task", "import_github"))
                 assert len(tools) == len(expected) and {t["function"]["name"] for t in tools} == expected
                 for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts", "retrieve")]:
                     with tempfile.TemporaryDirectory() as tmp, requests.Session() as http:

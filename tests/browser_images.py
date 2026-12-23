@@ -36,7 +36,7 @@ def png(color):
 async def exercise(client):
     await client.initialize()
     tools={item.name:item for item in (await client.list_tools()).tools}
-    assert len(tools)==23 and tools["browser_read"].annotations.read_only_hint
+    assert len(tools)==27 and tools["browser_read"].annotations.read_only_hint
     assert tools["inspect_image"].annotations.read_only_hint
     assert tools["search_project"].annotations.read_only_hint
     assert tools["browser_read"].input_schema["properties"]["image_count"]["default"]==0

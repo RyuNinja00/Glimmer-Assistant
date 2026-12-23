@@ -1,0 +1,140 @@
+"""One plan per project, saved on disk so a long job survives a full context or a new chat.
+
+Only tool results and text the assistant passes in are stored. Chats are never read.
+"""
+import json, os, sys, tempfile, threading, time
+from pathlib import Path
+
+LOCK = threading.RLock()
+w = None
+MAX_EVENTS = 40
+
+
+def _path(project):
+    folder = w.OUT.parent/'Tasks'
+    if folder.exists() or folder.is_symlink():
+        w.owned(folder)
+    p = folder/(w.digest(w.clean(project.strip()).casefold().encode())+'.json')
+    if p.exists() or p.is_symlink():
+        w.check(p.is_file() and p.resolve() == p and p.stat().st_nlink == 1 and p.stat().st_size < 256000,
+                'Invalid task file')
+    return p
+
+
+def load(project):
+    p = _path(project)
+    blank = dict(project=w.clean(project.strip()), goal='', steps=[], notes=[], blocker='', finished=False, events=[])
+    if not p.exists():
+        return blank
+    data = json.loads(p.read_bytes())
+    w.check(isinstance(data, dict) and str(data.get('project', '')).casefold() == project.strip().casefold(),
+            'Task record does not match this project')
+    return {**blank, **data}
+
+
+def store(project, data):
+    p = _path(project)
+    p.parent.mkdir(exist_ok=True)
+    handle = tempfile.NamedTemporaryFile(dir=p.parent, delete=False)
+    try:
+        with handle:
+            handle.write(w.js(data).encode('utf8'))
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(handle.name, p)
+    finally:
+        Path(handle.name).unlink(missing_ok=True)
+
+
+def _next(data):
+    if data['finished'] or not data['goal']:
+        return None
+    for number, step in enumerate(data['steps'], 1):
+        if not step['done']:
+            return f"Step {number} of {len(data['steps'])}: {step['text']}"
+    return 'All steps are done. Check the goal is met, then call track_task with finish=true.'
+
+
+def follow(project, event):
+    """Log one tool result. Returns the next planned step, if a plan is open. Never breaks the tool."""
+    try:
+        with LOCK:
+            data = load(project)
+            data['events'] = (data['events']+[[time.strftime('%Y-%m-%d %H:%M'), w.redact(str(event))[:240]]])[-MAX_EVENTS:]
+            store(project, data)
+            step = _next(data)
+            return dict(task_next=step) if step else {}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
+def summary(project):
+    try:
+        data = load(project)
+    except (OSError, ValueError, TypeError, KeyError):
+        return dict(error='Saved task could not be read')
+    out = {}
+    if data['goal']:
+        out.update(goal=data['goal'], finished=data['finished'], next=_next(data),
+                   steps=[('[x] ' if s['done'] else '[ ] ')+s['text'] for s in data['steps']],
+                   notes=data['notes'][-4:])
+        if data['blocker']:
+            out['blocker'] = data['blocker']
+    if data['events']:
+        out['recent_activity'] = [' '.join(e) for e in data['events'][-4:]]
+    return out
+
+
+def open_names():
+    folder = w.OUT.parent/'Tasks'
+    names = []
+    try:
+        for p in sorted(folder.glob('*.json'), key=lambda x: -x.stat().st_mtime_ns)[:200]:
+            data = json.loads(p.read_bytes())
+            if data.get('goal') and not data.get('finished'):
+                names.append(w.clean(data['project']))
+    except (OSError, ValueError, KeyError, AttributeError):
+        pass
+    return names
+
+
+def register(workshop):
+    global w
+    w = workshop
+
+    @w.tool(write=True)
+    def track_task(project: str, goal: str = '', steps: list[str] = [], done: list[int] = [], note: str = '',
+                   blocker: str = '', finish: bool = False) -> str:
+        """Plan and checkpoint work with three or more steps so it survives a new chat. Start with goal and steps. Then pass done step numbers and a short note with evidence. blocker records what is missing, "none" clears it. finish=true closes. Project alone shows the plan. A new goal replaces the old plan."""
+        project = w.clean(project.strip())
+        clip = lambda v, n: w.redact(' '.join(str(v).split()))[:n]
+        with LOCK:
+            data = load(project)
+            changed = bool(goal.strip() or steps or done or note.strip() or blocker.strip() or finish)
+            if goal.strip():
+                w.check(len(steps) <= 15, 'Use at most 15 steps')
+                data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False)
+            w.check(not steps or data['goal'], 'Give a goal with the steps')
+            if steps:
+                w.check(len(steps) <= 15 and all(str(s).strip() for s in steps), 'Use 1 to 15 short steps')
+                kept = {s['text'] for s in data['steps'] if s['done']}
+                data['steps'] = [dict(text=clip(s, 240), done=clip(s, 240) in kept) for s in steps]
+            if done or note.strip() or blocker.strip() or finish:
+                w.check(data['goal'], 'No plan for this project yet. Start with goal and steps')
+            for number in done:
+                w.check(1 <= number <= len(data['steps']), f"Step {number} does not exist. This plan has {len(data['steps'])} steps")
+                data['steps'][number-1]['done'] = True
+            if note.strip():
+                data['notes'] = (data['notes']+[clip(note, 400)])[-20:]
+            if blocker.strip():
+                data['blocker'] = '' if blocker.strip().casefold() in ('none', 'clear', 'resolved') else clip(blocker, 300)
+            if finish:
+                left = [n for n, s in enumerate(data['steps'], 1) if not s['done']]
+                w.check(not left, f'Steps {left} are not marked done. Finish them, or pass revised steps that match the work')
+                data['finished'] = True
+            if changed:
+                store(project, data)
+        found = summary(project)
+        return w.js(dict(project=project, saved=changed, **(found or dict(status='No plan yet. Start with goal and steps.'))))
+    # follow, summary and open_names are used by the other tools through this module.
+    return track_task

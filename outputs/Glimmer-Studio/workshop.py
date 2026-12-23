@@ -1,8 +1,8 @@
-"""One local Workshop tool catalog for Unsloth Studio. No shell or model management."""
+"""One local Workshop tool catalog for Unsloth Studio. No model management."""
 import base64, tempfile
 from contextlib import contextmanager
-import ast, csv, difflib, hashlib, io, json, math, operator, os, re, secrets
-import statistics, subprocess, sys, time
+import ast, csv, difflib, functools, hashlib, io, json, math, operator, os, re, secrets
+import shutil, statistics, subprocess, sys, time
 from pathlib import Path
 from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
@@ -18,16 +18,42 @@ NODE=Path('C:/Program Files/nodejs/node.exe')
 NO_WINDOW=getattr(subprocess,'CREATE_NO_WINDOW',0)
 MANIFEST=json.loads((ROOT/'dependencies.json').read_bytes())
 server=MCPServer("Glimmer Workshop",log_level="ERROR")
-def tool(write=False,online=False,name=None):
-    ann=ToolAnnotations(readOnlyHint=not write,destructiveHint=False,idempotentHint=not write,openWorldHint=online)
-    return server.tool(name=name,annotations=ann,structured_output=False)
+def tool(write=False,online=False,name=None,destructive=False):
+    ann=ToolAnnotations(readOnlyHint=not write,destructiveHint=destructive,idempotentHint=not write,openWorldHint=online)
+    def register(fn):
+        # MCP hides the text of ordinary exceptions. A model that only sees
+        # "Error executing tool" cannot repair its own call, so report the reason.
+        @functools.wraps(fn)
+        def explained(*args,**kwargs):
+            try:return fn(*args,**kwargs)
+            except ToolError:raise
+            except Exception as exc:raise Feedback(explain(exc)) from exc
+        server.tool(name=name,annotations=ann,structured_output=False)(explained)
+        return fn
+    return register
+def explain(exc):
+    """One bounded, actionable reason. Local routes, home folders and credentials stay out."""
+    if isinstance(exc,SyntaxError):
+        text=f'Python syntax error in {exc.filename or "source"} line {exc.lineno}: {exc.msg}'
+        if exc.text:text+='. Source: '+exc.text.strip()[:160]
+    elif isinstance(exc,UnicodeDecodeError):text='File is not UTF-8 text. Save a UTF-8 copy and retry.'
+    elif isinstance(exc,subprocess.TimeoutExpired):text=f'Stopped after {exc.timeout:g} seconds. Use a smaller input or split the work.'
+    elif isinstance(exc,FileNotFoundError):text=str(exc) if exc.errno is None else f'Not found: {Path(str(exc.filename or "file")).name}. Use list_files to check the path.'
+    elif isinstance(exc,PermissionError):text='Windows denied access to a file. Close any program using it and retry.'
+    elif isinstance(exc,OSError):text=f'{type(exc).__name__}: {exc.strerror or exc}'
+    elif isinstance(exc,ValueError):text=str(exc) or 'Invalid value'
+    else:text=f'Internal Workshop error ({type(exc).__name__}: {exc}). Report it and try another approach.'
+    for private in (str(ROOT),str(Path.home())):
+        text=text.replace(private,'<Workshop>' if private==str(ROOT) else '<home>')
+    text=re.sub(r'https?://(?:127\.0\.0\.1|localhost|\[::1\])\S*','a local service',text)
+    return redact(text)[:600]
 def check(ok,why):
     if not ok: raise ValueError(why)
 def js(data):
     return json.dumps(data,ensure_ascii=False,allow_nan=False)
 def digest(b):return hashlib.sha256(b).hexdigest()
 def owned(p):
-    check(p.is_dir() and p.resolve()==p and not p.is_junction() and not p.is_symlink(),'Missing or redirected folder')
+    check(p.is_dir() and p.resolve()==p and not p.is_junction() and not p.is_symlink(),f'Folder {p.name} is missing or is a link. Use list_files to check the path')
     return p
 def dep(rel):
     p=ROOT.parent/rel
@@ -39,25 +65,52 @@ class Feedback(ValueError,ToolError):
 class SensitiveName(Feedback):
     """Keep private filenames out of both content and discovery tools."""
 
+def reserved_name(name):
+    if hasattr(os.path,'isreserved'):return os.path.isreserved(name)
+    return bool(re.fullmatch(r'(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?',name))
+def filename(name,limit=150):
+    """Any ordinary Windows file name, including brackets, parentheses, symbols and other alphabets."""
+    check(isinstance(name,str) and 0<len(name)<=limit and not re.search(r'[<>:"/\\|?*\x00-\x1f\x7f]',name) and name[0] not in ' .' and name[-1] not in ' .' and not reserved_name(name),
+          'Unsupported file name. Hidden files, parent paths and characters Windows forbids are not available')
+    return not_sensitive(name)
 def clean(name,limit=95):
-    check(isinstance(name,str) and len(name)<=limit and re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_. -]*',name) and not name.endswith((' ','.')) and '..' not in name and not os.path.isreserved(name),'Use simple names, no parent paths or special devices')
+    check(isinstance(name,str) and len(name)<=limit and re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_. -]*',name) and not name.endswith((' ','.')) and '..' not in name and not reserved_name(name),'Use a simple name of letters, digits, spaces, dots, dashes and underscores')
+    return not_sensitive(name)
+def not_sensitive(name):
     if re.search(r'(?i)(?:^(?:passwords?|secrets?|credentials?|tokens?|cookies?)(?:\.|$)|(?:^|[_.-])(?:api[_-]?key|access[_-]?token|private[_.-]?key|client[_-]?secret|passwords?|credentials?|cookies?|secrets?)(?:[_.-]|$)|\.env$|id_rsa)',name):
         raise SensitiveName('Sensitive file name')
     return name
 def parts(name):
     items=name.replace('\\','/').split('/')
-    check(1<=len(items)<=6,'Use a relative file name up to six levels deep')
-    return [clean(i,98 if i.lower().endswith('.md') else 95) for i in items]
-TEXT={'.py','.json','.md','.txt','.html','.js','.mjs','.css','.ts','.tsx','.jsx','.csv','.cpp','.h','.ino','.yaml','.yml','.toml','.scad','.rs','.c','.cs','.diff'}
+    check(1<=len(items)<=MAX_DEPTH+3,f'Use a relative path up to {MAX_DEPTH} folders deep')
+    return [filename(i) for i in items]
+TEXT=set("""
+.py .pyi .pyw .ipynb .json .jsonl .ndjson .md .rst .tex .txt .log .csv .tsv .html .htm .xml .svg .css .scss .sass .less
+.js .mjs .cjs .ts .mts .cts .tsx .jsx .vue .svelte .astro .c .h .cc .cpp .cxx .hh .hpp .hxx .ino .cs .rs .go .java .kt .kts
+.swift .rb .php .pl .lua .r .jl .dart .zig .scala .clj .ex .exs .hs .sql .graphql .proto .scad .gcode .cfg .conf .ini .toml
+.yaml .yml .properties .sh .bash .zsh .bat .cmd .ps1 .psm1 .cmake .mk .gradle .tf .diff .patch .srt .vtt
+""".split())
+# Useful project files that have no extension.
+BARE={'makefile','dockerfile','license','licence','readme','changelog','notice','procfile','gemfile','rakefile','justfile','jenkinsfile'}
+CODE=TEXT-set('.json .jsonl .ndjson .md .rst .txt .log .csv .tsv .cfg .conf .ini .toml .yaml .yml .properties .srt .vtt'.split())
 DOCS={'.pdf','.docx','.xlsx'}
 SHAPES={'.stl','.step','.stp'}
 ASSETS={'.png','.jpg','.jpeg','.gif','.webp','.ico'}
 RESERVED={'changes.diff','verification.json','sitecustomize.py','usercustomize.py'}
-IGNORED={'node_modules','venv','__pycache__','out','dist','build','vendor'}
+IGNORED={'node_modules','venv','__pycache__','out','dist','build','vendor','target','site-packages','coverage'}
 MAX_ASSETS=8_000_000
+MAX_DEPTH=12
+MAX_TEXT_FILES=400
+MAX_IMAGES=120
+MAX_IMAGE_TOTAL=24_000_000
+MAX_TEXT_CHARS=4_000_000
+MAX_RESULTS=5000
+def typed(p,types):
+    """Match by extension, plus well-known names without one when text is accepted."""
+    return p.suffix.lower() in types or ('.py' in types and p.name.lower() in BARE)
 def regular_file(p,types):
-    clean(p.name,98 if p.suffix.lower()=='.md' else 95)
-    check(p.suffix.lower() in types,'Unsupported file type')
+    filename(p.name)
+    check(typed(p,types),'Unsupported file type '+(p.suffix or p.name))
     check(p.is_file() and not p.is_symlink() and p.resolve()==p and p.stat().st_nlink==1,'File unavailable or linked')
     limit=16_000_000 if types==DOCS else 25_000_000 if types==SHAPES else MAX_ASSETS if types==ASSETS else 2_000_000
     check(p.stat().st_size<=limit,'File too large')
@@ -70,7 +123,7 @@ def locate(file,types=TEXT,*,suggest=True):
     check(path,'Missing file')
     for n in path[:-1]:base=owned(base/n)
     p=base/path[-1]
-    check(p.suffix.lower() in types,'Unsupported file type')
+    check(typed(p,types),'Unsupported file type '+(p.suffix or p.name))
     if p.is_file():
         return regular_file(p,types)
     if not suggest:raise FileNotFoundError('File unavailable')
@@ -87,13 +140,36 @@ def locate(file,types=TEXT,*,suggest=True):
     hint=(' Did you mean: '+', '.join(near)+'?') if near else ''
     raise Feedback('File unavailable or linked.'+hint)
 def read(file):
-    return screen(locate(file).read_text('utf-8-sig'))
-def screen(value):
+    """Exact text for staging and hashing. Anything shown to a model goes through view or redact."""
+    return locate(file).read_text('utf-8-sig')
+def view(file):
+    return redact(read(file),Path(file).suffix)
+HIDDEN='[redacted]'
+_PEM=re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)',re.S)
+_TOKEN=re.compile(r'\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,})')
+_ASSIGNED=re.compile(r"""(?i)((?:api[_-]?key|access_token|password|secret)\w*["']?[ \t]*[:=][ \t]*)(?:(["'])([^"'\n]{6,})\2|([^\s"']{6,}))""")
+def redact(text,ext=''):
+    """Hide credential values without hiding the file. Line numbers stay the same."""
+    code=ext.lower() in CODE
+    def assigned(m):
+        head,quote,quoted,bare=m.groups()
+        value=quoted or bare
+        if re.match(r'\$\{|\$\(|\{\{|<|%|\[redacted|process\.env|os\.(?:environ|getenv)|import\.meta',value):return m[0]
+        # In source code an unquoted value is a type, variable or call, not a secret.
+        if bare and (code or re.match(r'[A-Za-z_][\w.]*\(',bare)):return m[0]
+        return head+(quote+HIDDEN+quote if quote else HIDDEN)
+    text=_PEM.sub(lambda m:'\n'.join(HIDDEN for _ in m[0].split('\n')),text)
+    return _ASSIGNED.sub(assigned,_TOKEN.sub(HIDDEN,text))
+def screen(value,ext=''):
+    """Refuse text with credentials where it would be stored rather than shown."""
+    if ext.lower() in CODE:
+        check(redact(value,ext)==value,'Possible credentials. Supply a redacted copy.')
+        return value
     check(not re.search(r'(?i)(BEGIN [A-Z ]*PRIVATE KEY|(?:api[_-]?key|access_token|password|secret)\s*["\x27]?\s*[:=]\s*["\x27]?[^\s"\x27]{6,}|ghp_[a-zA-Z0-9]{20,}|sk-[a-zA-Z0-9_-]{20,})',value),'Possible credentials. Supply a redacted copy.')
     return value
 def fresh(kind):
     parent=owned(OUT)
-    check(sum(1 for _ in parent.iterdir())<500,'Review Results before adding more folders')
+    check(sum(1 for _ in parent.iterdir())<MAX_RESULTS,f'Results holds {MAX_RESULTS} folders. Ask the owner to archive older ones before saving more')
     p=parent/(kind+'-'+time.strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3))
     p.mkdir()
     return p
@@ -101,7 +177,7 @@ def fresh(kind):
 def pending(kind):
     # Build out of sight. Only a complete checked directory becomes a result.
     parent=owned(OUT)
-    check(sum(1 for _ in parent.iterdir())<500,'Review Results before adding more folders')
+    check(sum(1 for _ in parent.iterdir())<MAX_RESULTS,f'Results holds {MAX_RESULTS} folders. Ask the owner to archive older ones before saving more')
     final=parent/(kind+'-'+time.strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3))
     with tempfile.TemporaryDirectory(dir=parent,prefix='.assembling-') as scratch:
         temp=Path(scratch)/'contents'
@@ -121,11 +197,11 @@ def list_files(folder:str="Inbox",offset:int=0)->str:
     rows=[]
     for p in directory.iterdir():
         try:
-            clean(p.name,98 if p.suffix.lower()=='.md' else 95)
+            filename(p.name)
             if p.is_symlink() or p.is_junction():continue
             if p.is_dir():display=rel(p)+'/'
             else:
-                types=next((group for group in (TEXT,SHAPES,ASSETS,DOCS) if p.suffix.lower() in group),None)
+                types=next((group for group in (TEXT,SHAPES,ASSETS,DOCS) if typed(p,group)),None)
                 if not types:continue
                 display=rel(regular_file(p,types))
             rows.append((p.stat().st_mtime_ns if directory==OUT else 0,display))
@@ -145,8 +221,8 @@ def _load_readable(file):
         proc=subprocess.run([sys.executable,'-I','-B',str(Path(__file__).with_name('document_text.py')),path.suffix.lower()],
             input=path.read_bytes(),capture_output=True,timeout=24,creationflags=NO_WINDOW)
         check(proc.returncode==0,'Document extraction failed. '+proc.stderr.decode('utf8','replace')[-225:])
-        return screen(proc.stdout.decode('utf8'))
-    return read(file)
+        return redact(proc.stdout.decode('utf8'))
+    return view(file)
 
 def _slice_body(file,body,first_line,contains,first_column,end_line,context_lines,char_limit=10500,hard_limit=12500,line_limit=180):
     check(first_line>=1 and first_column>=1 and len(contains)<=120 and end_line>=0 and (end_line==0 or end_line>=first_line) and 0<=context_lines<=10,'Invalid read position or filter')
@@ -259,42 +335,56 @@ def summarize_csv(file:str)->str:
         else:
             counts=Counter(col)
             item['unique']=len(counts)
-            item['top_values']=[[k[:60],c] for k,c in counts.most_common(5)]
+            item['top_values']=[[redact(k)[:60],c] for k,c in counts.most_common(5)]
             if nums and len(bad)<=max(3,len(col)//5):item['non_numeric_examples']=list(dict.fromkeys(bad))[:4]
     return js(dict(rows=n,columns=result))
 @tool()
 def calculate(expression:str)->str:
-    """Numeric engineering math. Use + - * / // % ** parentheses, pi, e, tau, sqrt, sin, cos, tan, asin, acos, atan, atan2, radians, degrees, hypot, log, log10, log2, exp, abs, floor, ceil, round, min, max. Angles in radians. State units and assumptions separately. No code."""
+    """Numeric engineering math. Whole numbers stay exact. Use + - * / // % ** parentheses, pi, e, tau, sqrt, sin, cos, tan, asin, acos, atan, atan2, radians, degrees, hypot, log, log10, log2, exp, abs, floor, ceil, round, min, max, factorial, gcd, lcm, comb. Angles in radians. State units and assumptions separately. No code."""
     check(0<len(expression)<=300,'Expression too long')
-    def safe_pow(a,b):
-        # Operators receive floats, including integer-valued math function results.
-        try:
-            return math.pow(float(a),float(b))
+    whole=lambda *v:all(type(x) is int for x in v)
+    def power(a,b):
+        if whole(a,b) and b>=0 and abs(a).bit_length()*b<=2048:return a**b
+        try:return math.pow(a,b)
         except (OverflowError,ValueError) as error:
             raise Feedback('Exponent out of safe range') from error
-    ops={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.FloorDiv:operator.floordiv,ast.Mod:operator.mod,ast.Pow:safe_pow}
+    def divide(a,b):
+        return a//b if whole(a,b) and b and a%b==0 else a/b
+    def counted(fn,limit):
+        def run(*args):
+            check(whole(*args) and all(0<=x<=limit for x in args),f'Use whole numbers from 0 to {limit}')
+            return fn(*args)
+        return run
+    ops={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:divide,ast.FloorDiv:operator.floordiv,ast.Mod:operator.mod,ast.Pow:power}
     consts={'pi':math.pi,'e':math.e,'tau':math.tau}
     f1={k:getattr(math,k) for k in ('sqrt','sin','cos','tan','asin','acos','atan','radians','degrees','log','log10','log2','exp','floor','ceil')}
-    f1['abs']=abs;f1['round']=round
-    f2={'atan2':math.atan2,'hypot':math.hypot,'log':math.log,'min':min,'max':max,'round':lambda a,b:round(a,int(b))}
+    f1.update(abs=abs,round=round,factorial=counted(math.factorial,150))
+    f2={'atan2':math.atan2,'hypot':math.hypot,'log':math.log,'min':min,'max':max,'round':lambda a,b:round(a,int(b)),
+        'gcd':counted(math.gcd,10**18),'lcm':counted(math.lcm,10**18),'comb':counted(math.comb,300)}
+    known=', '.join(sorted({*f1,*f2}))
     def ev(x):
-        if isinstance(x,ast.Constant) and type(x.value) in (float,int):v=float(x.value)
-        elif isinstance(x,ast.Name) and x.id in consts:v=consts[x.id]
+        if isinstance(x,ast.Constant) and type(x.value) in (float,int):v=x.value
+        elif isinstance(x,ast.Name):
+            check(x.id in consts,f'Unknown name {x.id}. Use numbers, pi, e or tau. State units outside the expression')
+            v=consts[x.id]
         elif isinstance(x,ast.UnaryOp) and isinstance(x.op,(ast.USub,ast.UAdd)):v=(-1 if isinstance(x.op,ast.USub) else 1)*ev(x.operand)
         elif isinstance(x,ast.BinOp) and type(x.op) in ops:v=ops[type(x.op)](ev(x.left),ev(x.right))
+        elif isinstance(x,ast.BinOp) and isinstance(x.op,ast.BitXor):raise ValueError('Use ** for powers, not ^')
         elif isinstance(x,ast.Call) and isinstance(x.func,ast.Name) and not x.keywords:
             fn=x.func.id;args=[ev(a) for a in x.args]
             if len(args)==1 and fn in f1:v=f1[fn](args[0])
             elif len(args)==2 and fn in f2:v=f2[fn](args[0],args[1])
             elif len(args)>=2 and fn in ('min','max') and len(args)<=12:v=(min if fn=='min' else max)(args)
-            else:raise ValueError('Only numeric math accepted')
+            else:raise ValueError(f'Unknown function or argument count for {fn}. Available: {known}')
         else:raise ValueError('Only numeric math accepted')
-        check(type(v) in (float,int) and math.isfinite(v),'Not a finite real number')
+        check(type(v) is int and abs(v).bit_length()<=4096 or type(v) is float and math.isfinite(v),'Not a finite real number')
         return v
     try:
         result=ev(ast.parse(expression.strip(),mode='eval').body)
+    except ZeroDivisionError as exc:
+        raise Feedback('Division by zero') from exc
     except (ArithmeticError,SyntaxError) as exc:
-        raise Feedback('Invalid or out-of-range calculation') from exc
+        raise Feedback('Invalid or out-of-range calculation. Write plain math such as (12.5+3)*2') from exc
     return js(dict(expression=expression,result=result))
 @tool()
 def check_fit(part_mm:list[float],space_mm:list[float],clearance_per_side_mm:float=0)->str:
@@ -442,39 +532,58 @@ def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str=''
             result['vision_matches']=vision_matches
             result['vision_prewarmed']=prewarmed
     return js(result)
-def jscheck(value,module=False):
-    check(NODE.is_file(),'Node parser unavailable')
-    p=subprocess.run([str(NODE),'--input-type='+('module' if module else 'commonjs'),'--check','-'],input=value.encode(),capture_output=True,timeout=8,cwd=ROOT,env={'SystemRoot':os.environ['SystemRoot']},creationflags=NO_WINDOW)
-    check(p.returncode==0,'JS syntax error. '+p.stderr.decode('utf8','replace')[:280])
+def node_exe():
+    if NODE.is_file():return str(NODE)
+    return shutil.which('node')
+def jscheck(value,module=False,name='script'):
+    node=node_exe()
+    check(node,'Node.js was not found. Install Node.js LTS, or run setup again')
+    p=subprocess.run([node,'--input-type='+('module' if module else 'commonjs'),'--check','-'],input=value.encode(),capture_output=True,timeout=8,cwd=ROOT,env={k:v for k,v in os.environ.items() if k.upper()=='SYSTEMROOT'},creationflags=NO_WINDOW)
+    if p.returncode:
+        lines=[x for x in p.stderr.decode('utf8','replace').replace('[stdin]:','line ').splitlines() if x.strip() and not re.match(r'\s+at |Node\.js v',x)]
+        raise ValueError(f'JavaScript syntax error in {name}. '+'\n'.join(lines)[:380])
 def validate(name,text):
     ext=Path(name).suffix.lower()
-    if ext=='.py':
+    if ext in ('.py','.pyw'):
         compile(text,name,'exec',dont_inherit=True)
         return 'Python compiled in memory, not executed'
     if ext=='.json':
-        json.loads(text,parse_constant=lambda v:check(False,'Invalid JSON constant'))
+        if re.search(r'(?i)(?:^|[/\\])(?:[tj]sconfig[^/\\]*|settings|launch|tasks|extensions)\.json$',name) and re.search(r'(?m)^\s*(?://|/\*)|,\s*[}\]]',text):
+            return 'JSON with comments or trailing commas, not parsed'
+        try:json.loads(text,parse_constant=lambda v:check(False,'Invalid JSON constant '+v))
+        except json.JSONDecodeError as exc:raise ValueError(f'JSON syntax error in {name}: {exc}') from exc
         return 'JSON parsed'
-    if ext in ('.js','.mjs'):
-        jscheck(text,ext=='.mjs' or bool(re.search(r'(?m)^\s*(import|export)\s',text)))
+    if ext in ('.js','.mjs','.cjs'):
+        if re.search(r'''\bfrom\s+['"]react|(?:return|=>|=|\()\s*\(?\s*<[A-Za-z][\w.]*[\s/>]''',text):
+            return 'Contains JSX. Not syntax checked. Run the project build'
+        jscheck(text,ext=='.mjs' or bool(re.search(r'(?m)^\s*(import|export)\s',text)),name)
         return 'Node syntax check only'
     if ext=='.html':
         from lxml import html,etree
         check(not re.search(r'(?i)<!ENTITY|<!DOCTYPE[^>]*(SYSTEM|PUBLIC)',text),'External document declarations refused')
         doc=html.document_fromstring(text,parser=etree.HTMLParser(no_network=True))
         ids=doc.xpath('//@id')
-        check(len(ids)==len(set(ids)),'Duplicate HTML IDs')
+        check(len(ids)==len(set(ids)),'Duplicate HTML IDs in '+name+': '+', '.join(sorted({i for i in ids if ids.count(i)>1})[:6]))
         count=0
         for item in doc.xpath('//script[not(@src)]'):
             kind=item.get('type','').lower()
             if kind in ('','text/javascript','module','application/javascript'):
                 check(count<10,'Too many inline script blocks')
-                jscheck(item.text or '',kind=='module');count+=1
+                jscheck(item.text or '',kind=='module',name+' inline script');count+=1
         return f'HTML parsed, IDs unique, {count} inline scripts syntax checked. No browser or external script tests'
     return 'UTF-8 write only. No syntax or behavior test'
 @tool(write=True)
 def stage_code(files:dict[str,str],project:str='')->str:
     """Create one or more new complete code or document files in a fresh Results folder. Supply a mapping of relative names to full text. Checks Python, JSON, JS and HTML syntax where supported. Does not execute generated code or change originals."""
     return stage(files,{},project=project)
+def revalidate(name,text,before):
+    """Check a changed file. Report, rather than refuse, a problem the original already had."""
+    try:return validate(name,text)
+    except (ValueError,SyntaxError) as exc:
+        if before is None:raise
+        try:validate(name,before)
+        except (ValueError,SyntaxError):return 'WARNING already failed its check before this change. '+explain(exc)[:260]
+        raise
 def edit_hint(body,old,name,line_offset=0):
     count=body.count(old) if old else 0
     if not old:return 'Empty old text in '+name
@@ -495,12 +604,48 @@ def edit_hint(body,old,name,line_offset=0):
                 hits.append(f'line {i+line_offset}: {line.strip()[:90]}');break
     return ('No exact match in '+name+('. Closest lines: '+'; '.join(hits) if hits else '. Call read_file to inspect exact text.'))
 
-def _apply_unique_edit(src,old,new,label,start_line=0,end_line=0,prefix_msg='Replacement must match once and change text in '):
-    check(isinstance(old,str) and isinstance(new,str) and old and old!=new,prefix_msg+label)
+def _near_match(src,old,new):
+    """Recover from copied line numbers, trailing spaces or a uniform indent shift. Only when one place fits."""
+    numbered=re.compile(r'^\s*\d+: ?',re.M)
+    if all(numbered.match(x) for x in old.splitlines() if x.strip()):
+        old2=re.sub(r'(?m)^\s*\d+: ?','',old)
+        new2=re.sub(r'(?m)^\s*\d+: ?','',new) if all(numbered.match(x) for x in new.splitlines() if x.strip()) else new
+        if old2.strip() and src.count(old2)==1:return src.replace(old2,new2),'ignored copied line numbers'
+        old,new=old2,new2
+    want=old.strip('\n').splitlines()
+    if not want or not any(x.strip() for x in want):return None
+    lines=src.splitlines(keepends=True)
+    hits=[]
+    for i in range(len(lines)-len(want)+1):
+        part=[x.rstrip('\r\n') for x in lines[i:i+len(want)]]
+        if any(a.strip()!=b.strip() for a,b in zip(part,want)):continue
+        pairs=[(a[:len(a)-len(a.lstrip())],b[:len(b)-len(b.lstrip())]) for a,b in zip(part,want) if a.strip()]
+        first,given=pairs[0]
+        if first.startswith(given):add,cut=first[len(given):],''
+        elif given.startswith(first):add,cut='',given[len(first):]
+        else:continue
+        if all((b+add==a) if not cut else (a+cut==b) for a,b in pairs):hits.append((i,add,cut))
+    if len(hits)!=1:return None
+    i,add,cut=hits[0]
+    body=new.strip('\n')
+    fresh_lines=[x if not x.strip() else add+x if add else x[len(cut):] if cut and x.startswith(cut) else x for x in body.split('\n')] if body else []
+    end='\n' if lines[i+len(want)-1].endswith('\n') else ''
+    text='\n'.join(fresh_lines)+end if fresh_lines else ''
+    result=''.join(lines[:i])+text+''.join(lines[i+len(want):])
+    return (result,'matched line by line, ignoring whitespace differences') if result!=src else None
+
+def _apply_unique_edit(src,old,new,label,start_line=0,end_line=0,prefix_msg='Replacement must match once and change text in ',notes=None):
+    check(isinstance(old,str) and isinstance(new,str) and old,prefix_msg+label+'. Supply the exact old text')
+    check(old!=new,prefix_msg+label+'. The old and new text are identical')
+    check(HIDDEN not in old and HIDDEN not in new,f'{HIDDEN} stands for a hidden credential. Leave that line out of old and new')
     check(isinstance(start_line,int) and not isinstance(start_line,bool) and start_line>=0
           and isinstance(end_line,int) and not isinstance(end_line,bool) and end_line>=0,'Invalid line range')
     if not start_line and not end_line:
-        if src.count(old)!=1:raise Feedback(prefix_msg+label+'. '+edit_hint(src,old,label))
+        if src.count(old)!=1:
+            near=_near_match(src,old,new) if old not in src else None
+            if not near:raise Feedback(prefix_msg+label+'. '+edit_hint(src,old,label))
+            if notes is not None:notes.append(label+' '+near[1])
+            return near[0]
         return src.replace(old,new)
     lines=src.splitlines(keepends=True)
     total=len(lines)
@@ -512,6 +657,10 @@ def _apply_unique_edit(src,old,new,label,start_line=0,end_line=0,prefix_msg='Rep
     window=''.join(lines[first-1:stop])
     suffix=''.join(lines[stop:])
     if window.count(old)!=1:
+        near=_near_match(window,old,new) if old not in window else None
+        if near:
+            if notes is not None:notes.append(label+' '+near[1])
+            return prefix+near[0]+suffix
         raise Feedback(f'Expected exactly one occurrence in lines {first}-{stop} of {label}. '+edit_hint(window,old,label,line_offset=first-1))
     return prefix+window.replace(old,new)+suffix
 
@@ -625,18 +774,32 @@ def preview(text,budget):
 def patch_copy(file:str,old_text:str,new_text:str,project:str='',start_line:int=0,end_line:int=0)->str:
     """Apply a unique exact replacement in a staged copy of one Inbox or Results text file (optional start_line/end_line to disambiguate). Read first. Returns diff and syntax checks. Never edits source."""
     src=read(file)
-    updated=_apply_unique_edit(src,old_text,new_text,file,start_line,end_line,prefix_msg='Expected exactly one occurrence and a change in ')
-    name=locate(file).name
-    return stage({name:updated},{name:src},project=project,source=rel(locate(file)))
-def stage(files,originals,assets=None,project='',source='',omitted=()):
+    notes=[]
+    updated=_apply_unique_edit(src,old_text,new_text,file,start_line,end_line,prefix_msg='Expected exactly one occurrence and a change in ',notes=notes)
+    path=locate(file)
+    name=path.name
+    base={name:digest(path.read_bytes())};origin=rel(path)
+    inside=path.relative_to(OUT).parts if path.is_relative_to(OUT) else ()
+    if inside:
+        # Follow the copy back to the file it came from, not to the project root.
+        prev=load_record(OUT/inside[0]) or {}
+        origin=prev.get('origin','');sub='/'.join(inside[1:])
+        if origin and (BOX.parent/origin).is_dir():origin+='/'+sub
+        base={name:load_base(OUT/inside[0]).get(sub)}
+    return stage({name:updated},{name:src},project=project,source=rel(path),base=base,origin=origin,notes=notes)
+def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,origin=None,notes=()):
     assets=assets or {}
-    check(0<len(files)<=120 and sum(len(x) for x in files.values())<1200000,'Need 1-120 files within 1200k characters')
+    check(0<len(files)<=MAX_TEXT_FILES and sum(len(x) for x in files.values())<=MAX_TEXT_CHARS,f'Need 1-{MAX_TEXT_FILES} files within {MAX_TEXT_CHARS:,} characters')
     parsed={}
     for name,content in files.items():
         path=Path(*parts(name))
-        check(len(path.parts)<=4,'At most four relative path components')
-        check(path.suffix.lower() in TEXT and path not in parsed and path.name.lower() not in RESERVED and all(p.lower() not in IGNORED for p in path.parts[:-1]),'Unsupported name or duplicate file')
-        parsed[path]=[content,validate(str(path),content)]
+        check(isinstance(content,str),'Supply the full text of '+name)
+        check(len(path.parts)<=MAX_DEPTH,f'At most {MAX_DEPTH} relative path components')
+        check(typed(path,TEXT),f'Unsupported file type {path.name}')
+        check(path not in parsed,f'Duplicate file {name}')
+        check(path.name.lower() not in RESERVED and all(p.lower() not in IGNORED for p in path.parts[:-1]),f'{name} uses a reserved name or generated folder')
+        before=originals.get(path.as_posix())
+        parsed[path]=[content,'Unchanged copy, not rechecked' if before==content else revalidate(str(path),content,before)]
     check(not any(p in q.parents for p in parsed for q in parsed),'File and directory names collide')
     warnings=cross_check(parsed,assets)
     result={};diff=[];changed_details={}
@@ -662,28 +825,64 @@ def stage(files,originals,assets=None,project='',source='',omitted=()):
             with p.open('xb') as f:f.write(raw)
             check(p.read_bytes()==raw,'Asset verification failed')
             result[rel(folder/name)]=dict(check='Asset copied byte for byte',sha256=digest(raw))
+        removed=[name for name in originals if name not in {p.as_posix() for p in parsed}]
+        for name in removed:
+            diff.extend(line if line.endswith('\n') else line+'\n\\ No newline at end of file\n' for line in
+                        difflib.unified_diff(originals[name].splitlines(True),[],fromfile='old/'+name,tofile='/dev/null'))
         changes=''.join(diff)
         (tmp/'changes.diff').write_bytes(changes.encode())
         (tmp/'verification.json').write_text(js(result),encoding='utf8')
-        inherited,origin=identity(source,Path(next(iter(files))).stem)
+        inherited,found=identity(source,Path(next(iter(files))).stem)
+        origin=found if origin is None else origin
+        if base:(tmp/BASE).write_text(js(base),encoding='utf8')
         project_name=track(tmp,project or inherited,source,'verification.json','Code',
-                  [p.as_posix() for p,(c,_) in parsed.items() if originals.get(p.as_posix())!=c],omitted,origin)
+                  [p.as_posix() for p,(c,_) in parsed.items() if originals.get(p.as_posix())!=c]+removed,omitted,origin)
     details={}
     used=0
     for name,entry in changed_details.items():
         used+=len(js({name:entry}))
         if used>3000:break
         details[name]=entry
-    excerpt=preview(changes,3600)
+    shown=redact(changes)
+    excerpt=preview(shown,3600)
     payload=dict(project=project_name,folder=str(folder),relative_folder=rel(folder),
                  file_count=len(parsed),image_count=len(assets),omitted_count=len(omitted),
                  unchanged_count=len(parsed)-len(changed_details),
                  changed_count=len(changed_details),manifest=rel(folder/'verification.json'),
                  diff_file=rel(folder/'changes.diff'),warnings=[preview(v,195) for v in warnings],
-                 diff_preview=excerpt,diff_truncated=len(excerpt)<len(changes),
+                 diff_preview=excerpt,diff_truncated=len(excerpt)<len(shown),
                  changed_details=details,details_truncated=len(details)<len(changed_details),
                  files=result)
+    if removed:payload['deleted']=removed[:20]
+    if notes:payload['edit_notes']=list(notes)[:12]
+    advice=suggested_checks({p.as_posix():c for p,(c,_) in parsed.items()})
+    if advice:payload['suggested_checks']=advice
+    payload.update(tasks.follow(project_name,f'Staged {rel(folder)} with {len(changed_details)} changed files'))
     return js(payload)
+
+def suggested_checks(files):
+    """Test commands this project already defines, ready for run_project."""
+    found=[]
+    for name in sorted((n for n in files if n.rsplit('/',1)[-1]=='package.json'),key=lambda n:n.count('/'))[:1]:
+        try:
+            package=json.loads(files[name])
+            script=str((package.get('scripts') or {}).get('test',''))
+        except (ValueError,AttributeError):continue
+        if script and 'no test specified' not in script:
+            move=['cd '+name.rsplit('/',1)[0]] if '/' in name else []
+            needs=package.get('dependencies') or package.get('devDependencies')
+            found.append(move+(['npm install'] if needs else [])+['npm test'])
+    tests=[n for n in files if re.search(r'(?:^|/)(?:test_[^/]*|[^/]*_test)\.py$',n)]
+    if tests:
+        if any(re.search(r'(?m)^\s*(?:import|from)\s+pytest|^\[tool\.pytest|^def test_',files[n]) for n in tests+[n for n in files if n.endswith('pyproject.toml')]):
+            found.append(['pytest -q'])
+        else:
+            folders=sorted({n.rpartition('/')[0] or '.' for n in tests})
+            found.append([f'python -m unittest discover -s "{d}" -p "*test*.py"' for d in folders[:4]])
+    if not found and any(re.search(r'\.(?:test|spec)\.[cm]?js$',n) for n in files):found.append(['node --test'])
+    if 'Cargo.toml' in files:found.append(['cargo test'])
+    if 'go.mod' in files:found.append(['go test ./...'])
+    return found[:3]
 @tool(write=True)
 def save_handoff(project:str,summary:str,next_steps:list[str],decisions:list[str]=[],blockers:list[str]=[])->str:
     """Save a new dated Markdown project handoff with decisions, blockers and next steps when asked to record project state. Never changes an earlier note."""
@@ -707,7 +906,7 @@ def saved_notes(project):
     for folder in sorted(dirs,key=lambda p:p.stat().st_mtime_ns,reverse=True):
         if folder.is_symlink() or folder.is_junction():continue
         p=folder/(project+'.md')
-        if p.is_file():found.append([rel(p),read(rel(p))])
+        if p.is_file():found.append([rel(p),view(rel(p))])
         if len(found)==3:break
     return found
 
@@ -741,37 +940,51 @@ def bundle(folder):
     if components[0]=='Results':
         check(len(components)==2 and re.fullmatch('Code-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}',components[1]),'Select a staged Code folder')
     for item in components[1:]:base=owned(base/item)
-    files={};assets={};skipped=[];visited=0
+    files={};assets={};skipped=[];visited=0;total=0
     relpath=rel
     def scan(directory):
-        nonlocal visited
+        nonlocal visited,total
         for p in sorted(directory.iterdir(),key=lambda x:x.name.lower()):
             visited+=1
-            check(visited<=600,'Use a smaller project copy')
+            check(visited<=6000,'Over 6000 items here. Choose one subfolder of the project')
             rel=p.relative_to(base).as_posix()
-            if components[0]=='Results' and rel in ('changes.diff','verification.json',TRACK):continue
-            if p.is_symlink() or p.is_junction():raise ValueError('Links are not supported')
+            if components[0]=='Results' and rel in ('changes.diff','verification.json',TRACK,BASE):continue
+            if p.is_symlink() or p.is_junction():
+                skipped.append(rel+' (link)');continue
             if p.name.startswith('.') or p.name.lower() in IGNORED:
                 skipped.append('hidden or generated item');continue
             try:
-                clean(p.name)
+                filename(p.name)
             except SensitiveName:
                 skipped.append('sensitive item excluded')
                 continue
+            except ValueError:
+                skipped.append(rel+' (unsupported name)')
+                continue
             if p.is_dir():
                 scan(owned(p));continue
-            if p.suffix.lower() not in TEXT|ASSETS or p.name.lower() in RESERVED:
+            if not typed(p,TEXT|ASSETS) or p.name.lower() in RESERVED:
                 skipped.append(rel);continue
-            check(len(Path(rel).parts)<=4,'Maximum four relative path components')
+            if len(Path(rel).parts)>MAX_DEPTH:
+                skipped.append(rel+' (too deep)');continue
+            # One awkward file must not hide the rest of the project. Name it and move on.
             if p.suffix.lower() in ASSETS:
-                check(len(assets)<32,'Maximum 32 image assets')
-                raw=locate(relpath(p),ASSETS).read_bytes()
-                check(sum(map(len,assets.values()))+len(raw)<=MAX_ASSETS,'Maximum 8 MB combined image data')
+                try:raw=locate(relpath(p),ASSETS).read_bytes()
+                except (ValueError,OSError) as exc:
+                    skipped.append(f'{rel} ({explain(exc)[:80]})');continue
+                if len(assets)>=MAX_IMAGES or sum(map(len,assets.values()))+len(raw)>MAX_IMAGE_TOTAL:
+                    skipped.append(rel+' (image limit)');continue
                 assets[rel]=raw
                 continue
-            check(len(files)<120,'Maximum 120 text files')
-            files[rel]=read(relpath(p))
-            check(sum(len(t) for t in files.values())<1200000,'Project text exceeds 1200k characters')
+            try:body=read(relpath(p))
+            except (ValueError,OSError) as exc:
+                skipped.append(f'{rel} ({explain(exc)[:80]})');continue
+            if len(files)>=MAX_TEXT_FILES or total+len(body)>MAX_TEXT_CHARS:
+                raise Feedback(f'This project has over {MAX_TEXT_FILES} text files or {MAX_TEXT_CHARS:,} characters. '
+                               'Use search_project on the whole project, or map one subfolder such as '+
+                               ', '.join(sorted({components[0]+'/'+'/'.join(components[1:])+'/'+n.split('/')[0] for n in files if '/' in n})[:4]))
+            files[rel]=body
+            total+=len(body)
     scan(base)
     check(files,'No project text files found')
     return files,skipped,assets
@@ -800,8 +1013,8 @@ def map_data(folder,query,any_of):
                 if not any(term in folded for term in terms_or):continue
             elif not landmark.search(line):continue
             hits+=1
-            if hits<=cap:samples.append(f'{i} {line.strip()[:120]}')
-        if not hits and not terms_or:samples.append(body[:115])
+            if hits<=cap:samples.append(f'{i} {redact(line.strip(),Path(name).suffix)[:120]}')
+        if not hits and not terms_or:samples.append(redact(body[:400],Path(name).suffix)[:115])
         rows.append(dict(file=name,lines=len(lines),matches=hits,preview=samples))
     project,_=identity(folder,'')
     hints=memory.context(sys.modules[__name__],project,' '.join(terms_or)) if project else None
@@ -816,6 +1029,8 @@ def map_data(folder,query,any_of):
             sample=list(links)[:12]
             while len(compact(sample))>1200:sample.pop()
             references=dict(local_links=sample,links_truncated=len(links)>len(sample))
+    advice=suggested_checks(files)
+    if advice:references['suggested_checks']=advice
     return dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
                 before_edit="Previews are incomplete. Batch targets with read_file(files=[...]), following next to the end. "
                             "Read all targets before one revise_project call. Verify staged changes. Skip for an unchanged copy.",
@@ -843,6 +1058,7 @@ def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool
             context.update(project_notes=preview(context['project_notes'],1800),truncated=True)
         if len(compact(data['omitted']))>1200:
             data.update(omitted=[],omitted_preview_truncated=True)
+        if len(compact(data.get('suggested_checks',[])))>800:data.pop('suggested_checks')
     data['matching_files']=sum(bool(row['matches']) for row in rows)
     budget=max(1,min(MAP_PAGE,15000-len(compact(data))))
     # Keep RC1's small-project ordering. For large listings, surface source landmarks
@@ -870,22 +1086,45 @@ def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool
     return compact(data)
 
 def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
-    """Stage a whole small text project into a NEW Results folder. folder is Inbox/Name or Results/Code-... . edits is a list of {file,old,new} (optional start_line, end_line) with exact unique text, filenames relative to folder. Use [] for unchanged copy. Keeps supported text and local raster images, verifies syntax and records diff. No edits in place."""
+    """Stage a whole text project into a NEW Results folder. folder is Inbox/Name or Results/Code-... . Each edit is {file,old,new} with exact unique text (optional start_line, end_line), {file,content} to create or fully rewrite a file, or {file,delete:true}. Filenames relative to folder. Use [] for unchanged copy. Keeps supported text and local raster images, verifies syntax and records diff. No edits in place."""
     files,skipped,assets=bundle(folder)
-    check(len(edits)<=24 and len(js(edits))<100000,'Use fewer or smaller edits')
+    check(len(edits)<=60 and len(js(edits))<400000,'Use fewer or smaller edits')
     result=files.copy()
-    for edit in edits:
-        check(isinstance(edit,dict) and {'file','old','new'}<=set(edit)<= {'file','old','new','start_line','end_line'},'Each edit needs file, old, new (optional start_line, end_line)')
-        check(isinstance(edit['file'],str),'Each edit needs file, old, new')
-        name=edit['file'].replace('\\','/')
+    notes=[]
+    for number,edit in enumerate(edits,1):
+        kinds='Edit '+str(number)+' needs {file,old,new}, {file,content} or {file,delete:true}'
+        check(isinstance(edit,dict) and isinstance(edit.get('file'),str) and edit['file'].strip(),kinds)
+        keys=set(edit)
+        name=edit['file'].replace('\\','/').strip()
         prefix=folder.replace('\\','/').rstrip('/')+'/'
         if name.startswith(prefix):name=name[len(prefix):]
-        check(name in files,'Use a filename from project_map')
-        result[name]=_apply_unique_edit(result[name],edit['old'],edit['new'],name,edit.get('start_line',0),edit.get('end_line',0))
+        name=name.removeprefix('./')
+        if keys=={'file','delete'}:
+            check(edit['delete'] is True,kinds)
+            check(name in result,'Nothing to delete at '+name)
+            del result[name]
+            continue
+        # An empty old value on a missing file is a plain request to create it.
+        if keys<={'file','old','new','start_line','end_line'} and not edit.get('old') and name not in result and isinstance(edit.get('new'),str):
+            edit={'file':name,'content':edit['new']};keys=set(edit)
+        if keys=={'file','content'}:
+            check(isinstance(edit['content'],str),kinds)
+            check(HIDDEN not in edit['content'] or HIDDEN in result.get(name,''),f'{HIDDEN} stands for a hidden credential. Change {name} with old and new edits so the real value is kept')
+            check(name in result or name not in {n.replace('\\','/') for n in assets},'That path is an image')
+            result['/'.join(parts(name))]=edit['content']
+            continue
+        check({'file','old','new'}<=keys<={'file','old','new','start_line','end_line'},kinds)
+        if name not in result:
+            near=difflib.get_close_matches(name,result,n=3,cutoff=0.5)
+            raise Feedback(f'{name} is not in this project. '+('Did you mean '+', '.join(near)+'? ' if near else '')+'Use {file,content} to create a new file.')
+        result[name]=_apply_unique_edit(result[name],edit['old'],edit['new'],name,edit.get('start_line',0),edit.get('end_line',0),notes=notes)
     check(not edits or result!=files,'Edits canceled out')
-    r=json.loads(stage(result,files,assets,project=project,source=folder,omitted=skipped))
+    check(result,'A project needs at least one file')
+    root=BOX.parent/Path(*parts(folder.rstrip('/\\')))
+    base=load_base(root) if folder.replace('\\','/').startswith('Results/') else {n:digest((root/n).read_bytes()) for n in files}
+    r=json.loads(stage(result,files,assets,project=project,source='/'.join(parts(folder.rstrip('/\\'))),omitted=skipped,base=base,notes=notes))
     manifest=r.pop('files')
-    changed=[n for n in files if files[n]!=result[n]]
+    changed=[n for n in result if files.get(n)!=result[n]]+[n for n in files if n not in result]
     # RC1 counts only text in file_count and unchanged_count. All bundled
     # images are copied verbatim, so include them in the project totals.
     totals={}
@@ -897,7 +1136,7 @@ def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
 
 @tool(write=True,name='revise_project')
 def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=False)->str:
-    """Stage a NEW Results copy with local images. Read targets first. edits: [{file,old,new}] (optional start_line, end_line) with relative paths and exact unique text, or [] to copy. Full hashes on disk or inline with full=true."""
+    """Stage a NEW Results copy with local images. Read targets first. edits: {file,old,new} with relative path and exact unique text (optional start_line, end_line), {file,content} to create or rewrite a file, {file,delete:true}, or [] to copy. Then run_project to test it. Full hashes on disk or inline with full=true."""
     raw=revise_project(folder,edits,project)
     if full or len(raw)<=6000:return raw
     result=json.loads(raw)
@@ -926,12 +1165,12 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
         p=locate(folder+'/'+name)
         data=p.read_bytes()
         check(digest(data)==manifest.get(rel(p),{}).get('sha256') and data.decode('utf-8-sig').replace('\r\n','\n').replace('\r','\n')==value,'Hash mismatch. Stage a fresh copy.')
-        if p.suffix.lower() in ('.html','.css','.js','.mjs','.json'):served[name]=value
+        if p.suffix.lower() in ('.html','.css','.js','.mjs','.json','.svg','.txt','.csv','.xml'):served[name]=value
     for name,raw in assets.items():
         check(digest(raw)==manifest.get(folder+'/'+name,{}).get('sha256'),'Image hash mismatch')
         served[name]={'encoded':base64.b64encode(raw).decode('ascii')}
     check(not steps or interactive,'Request interactive browser testing to use steps')
-    check(len(steps)<=10,'Use at most ten steps')
+    check(len(steps)<=20,'Use at most twenty steps')
     steps=[list(step) for step in steps]
     for step in steps:
         check(step and step[0] in ('click','fill','expect','select','check','uncheck') and len(step)==(2 if step[0] in ('click','check','uncheck') else 3),'Use fill/select/expect with ID and value, or click/check/uncheck with ID')
@@ -942,7 +1181,7 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
     payload=js(dict(files=served,entry=entry,steps=steps,interactive=interactive,capture_screenshots=capture))
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
     env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'AppData/Local/ms-playwright')
-    proc=subprocess.run([str(NODE),str(Path(__file__).with_name('browser-check.cjs'))],cwd=ROOT,env=env,input=payload.encode(),capture_output=True,timeout=65,creationflags=NO_WINDOW)
+    proc=subprocess.run([node_exe() or str(NODE),str(Path(__file__).with_name('browser-check.cjs'))],cwd=ROOT,env=env,input=payload.encode(),capture_output=True,timeout=65,creationflags=NO_WINDOW)
     check(proc.returncode==0,'Browser test unavailable. '+proc.stderr.decode('utf8','replace')[:270])
     rows=json.loads(proc.stdout)
     check([r['width'] for r in rows]==[360,390,1280],'Incomplete run')
@@ -978,12 +1217,16 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
     dst=check_dir/'browser.json'
     dst.write_text(js(dict(**report,manifest=manifest)),encoding='utf8')
     report['report']=rel(dst)
+    owner=(load_record(OUT/path[1]) or {}).get('project')
+    if owner:report.update(tasks.follow(owner,f'Browser check {"passed" if report["passed"] else "failed"} on {file}'))
     return js(report)
 
 
 
 # The record travels with the copy. No polling, conversation logging or external database.
 TRACK='.workshop.json'
+# Hashes of the source files when the first copy was made. apply_project uses them to spot later edits.
+BASE='.workshop-base.json'
 def track(tmp,project,source,manifest,kind,changed=(),omitted=(),origin=''):
     project=clean(project.strip())
     record=dict(project=project,source=source,kind=kind,created_ns=time.time_ns(),
@@ -991,6 +1234,14 @@ def track(tmp,project,source,manifest,kind,changed=(),omitted=(),origin=''):
                 modified=list(changed)[:40],omitted_count=len(omitted))
     (tmp/TRACK).write_text(js(record),encoding='utf8')
     return project
+
+def load_base(folder):
+    try:
+        p=folder/BASE
+        check(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 and p.stat().st_size<400000,'Invalid base')
+        data=json.loads(p.read_bytes())
+        return data if isinstance(data,dict) else {}
+    except (OSError,ValueError):return {}
 
 def load_record(folder):
     try:
@@ -1017,7 +1268,7 @@ def brief(folder):
     path=folder.rstrip('/\\')+'/WORKSHOP.md'
     try:
         p=locate(path,suggest=False)
-        text=screen(p.read_text('utf-8-sig'))
+        text=redact(p.read_text('utf-8-sig'))
         return dict(file=rel(p),project_notes=text[:1800],truncated=len(text)>1800)
     except (ValueError,OSError):return None
 
@@ -1049,11 +1300,13 @@ def latest_summary(root,rec):
             raw=p.read_bytes()
             check(digest(raw)==rec['manifest_sha256'],'Changed manifest')
             manifest=json.loads(raw)
-            check(0<len(manifest)<=120+32,'Invalid manifest')
+            check(0<len(manifest)<=MAX_TEXT_FILES+MAX_IMAGES,'Invalid manifest')
             for name,info in manifest.items():
                 check(name.startswith(rel(root)+'/') and digest(locate(name,TEXT|ASSETS).read_bytes())==info['sha256'],'Changed file')
             summary['files']=list(manifest)[:15]
             summary['browser_tests']=saved_tests(root,manifest)
+            ran=project_run.last_run(sys.modules[__name__],rec['project'],rel(root),rec['manifest_sha256'])
+            if ran:summary['last_run']=ran
         else:
             p=locate(rel(root)+'/parts/checks.json')
             raw=p.read_bytes()
@@ -1100,7 +1353,7 @@ def resume_project(project:str='')->str:
                     try:inbox_dirs.append(clean(d.name))
                     except ValueError:pass
         except (ValueError,OSError):pass
-        return js(dict(recent_projects=sorted(names,key=lambda n:(-names[n],n.casefold()))[:10],inbox_projects=inbox_dirs[:15],action='Choose an exact project name before editing.'))
+        return js(dict(recent_projects=sorted(names,key=lambda n:(-names[n],n.casefold()))[:10],inbox_projects=inbox_dirs[:15],open_tasks=tasks.open_names()[:10],action='Choose an exact project name before editing.'))
     records.sort(key=lambda x:x[0],reverse=True)
     inbox=owned(BOX)/query
     source=rel(owned(inbox)) if inbox.is_dir() and not inbox.is_symlink() and not inbox.is_junction() else None
@@ -1141,9 +1394,11 @@ def resume_project(project:str='')->str:
                 if tests and tests[0]['passed']:
                     answer['previous_passing_copy']=dict(folder=old['folder'],test=tests[0],applies_to_latest=False)
                     break
+    work=tasks.summary(query)
+    if work:answer['task']=work
     hints=memory.context(sys.modules[__name__],query)
     if hints['notes'] or hints['recheck'] or hints.get('last_cad') or hints.get('error'):answer['project_memory']=hints
-    answer['found']=bool(notes or source or records or hints['notes'])
+    answer['found']=bool(notes or source or records or hints['notes'] or work)
     if not answer['found']:
         answer['status']='No exact project folder, tracked build or handoff. Stop lookup. Ask for the project name or file.'
     answer['handoffs']=answer.pop('handoffs')
@@ -1151,7 +1406,13 @@ def resume_project(project:str='')->str:
 
 sys.path.insert(0,str(ROOT))
 import project_memory as memory
+import project_tasks as tasks
 project_memory=memory.register(sys.modules[__name__])
+track_task=tasks.register(sys.modules[__name__])
+import project_run
+run_project=project_run.register(sys.modules[__name__])
+import project_apply
+apply_project,import_github=project_apply.register(sys.modules[__name__])
 import research_tools
 research_tools.register(sys.modules[__name__])
 

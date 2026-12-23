@@ -68,7 +68,7 @@ def rechecks(w,project):
             try:
                 raw=json.loads(w.locate(test['report']).read_bytes())
                 steps=raw['steps']
-                if not isinstance(steps,list) or not 1<=len(steps)<=10:continue
+                if not isinstance(steps,list) or not 1<=len(steps)<=20:continue
                 if not any(s[0]=='expect' for s in steps):continue
                 for s in steps:
                     w.check(isinstance(s,list) and s[0] in ('fill','click','expect','check','uncheck','select') and len(s)==(3 if s[0] in ('fill','select','expect') else 2),'Invalid step')

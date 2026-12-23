@@ -403,10 +403,11 @@ class VisualChecksTests(unittest.TestCase):
                 self.w.test_page(html_rel, vision_question="x" * 251)
 
     def test_catalog_count_and_instructions_invariants(self):
-        self.assertEqual(len(self.w.server.tools), 23)
+        self.assertEqual(len(self.w.server.tools), 27)
         inst = (STUDIO / "Instructions.txt").read_text("utf8").strip()
         self.assertIn("Disclose proposed restrictions", inst)
-        self.assertLess(len(inst), 9200)
+        # RC3 adds the run, apply and task guidance. Keep the whole prompt under 10,000 characters.
+        self.assertLess(len(inst), 10000)
         # Verify the 4 domain sections match work/deferral/catalog.py's exact parser assumptions
         blocks = inst.split("\n\n")
         headings = [b.splitlines()[0] for b in blocks]

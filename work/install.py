@@ -205,7 +205,11 @@ def current_project_tools(tools):
               and {"preview", "vision_question"} <= schemas.get("build_cad", {}).keys()
               and {"image_count", "start_image", "vision_question", "vision_detail", "allow_duplicates", "load_page_images"} <= schemas.get("browser_read", {}).keys()
               and {"file", "files", "question", "mode", "detail", "action"} <= schemas.get("inspect_image", {}).keys()
-              and {"folder", "query", "project", "mode", "action"} <= schemas.get("search_project", {}).keys())
+              and {"folder", "query", "project", "mode", "action"} <= schemas.get("search_project", {}).keys()
+              and {"commands", "timeout_seconds", "input_text"} <= schemas.get("run_project", {}).keys()
+              and {"folder", "action", "project"} <= schemas.get("apply_project", {}).keys()
+              and {"goal", "steps", "done"} <= schemas.get("track_task", {}).keys()
+              and {"repository", "ref"} <= schemas.get("import_github", {}).keys())
 
 
 def register(a, health):
@@ -264,7 +268,7 @@ def main(dependencies_only=False, selection=None):
         raise SetupError("Run Install Glimmer.cmd with an initialized Unsloth Studio installation (Python 3.13 or newer).")
     print("[1/4] Checking Unsloth Studio components...")
     run([*PYTHON, "-c", "from mcp.server.mcpserver import MCPServer; "
-         "import tkinter,win32crypt,requests,psutil,lxml,pymupdf,ddgs,urllib3,certifi,uvicorn,starlette,docx; "
+         "import tkinter,venv,ensurepip,win32crypt,requests,psutil,lxml,pymupdf,ddgs,urllib3,certifi,uvicorn,starlette,docx; "
          "from unsloth_cli.commands import start as s; assert callable(s._agent_api_key) and callable(s._model_status)"],
         "Unsloth Studio components are missing or incompatible. Let Unsloth Studio finish setup. See docs/SETUP.md.")
     installed = (WORK / "studio-install/character.json").exists()

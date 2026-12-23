@@ -1,0 +1,38 @@
+"""Run every offline suite and report each result. Uses the current interpreter."""
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+SUITES = ["tests/verify_release.py", "tests/harness_rc3.py", "tests/harness_hard.py --self-test", "tests/source_update.py",
+          "tests/harness_v2.py", "tests/harness_context.py", "tests/harness_rag.py", "tests/harness_vision.py",
+          "tests/harness_visual_checks.py", "tests/harness_turn_savings.py", "tests/harness_browser_stack.py",
+          "tests/harness_windows_audit.py", "tests/harness_regression.py --browser", "tests/windows_setup.py",
+          "tests/registration.py", "tests/check.py --browser", "tests/browser_images.py", "tests/harness_windows_visual.py",
+          "work/learning/check.py full", "work/continuity/probe.py full", "work/restore/roundtrip.py",
+          "work/deferral/scale.py --browser"]
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without -O")
+    wanted = sys.argv[1:]
+    failed = []
+    for suite in SUITES:
+        if wanted and not any(x in suite for x in wanted):
+            continue
+        name, *args = suite.split()
+        start = time.monotonic()
+        try:
+            done = subprocess.run([sys.executable, "-I", "-B", str(ROOT/name), *args], cwd=ROOT, stdout=subprocess.PIPE,
+                                  stderr=subprocess.STDOUT, timeout=900)
+            code, text = done.returncode, done.stdout.decode("utf8", "replace")
+        except subprocess.TimeoutExpired as exc:
+            code, text = "timeout", (exc.stdout or b"").decode("utf8", "replace")
+        print(("PASS" if code == 0 else "FAIL"), suite, f"{time.monotonic()-start:.0f} s", flush=True)
+        if code != 0:
+            failed.append(suite)
+            print(text[-3500:], flush=True)
+    if failed:
+        raise SystemExit("Failed: "+", ".join(failed))
+    print("PASS every suite")

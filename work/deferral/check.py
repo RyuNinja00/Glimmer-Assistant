@@ -17,6 +17,10 @@ from mcp.shared.memory import create_client_server_memory_streams
 # Two hand-written intents per tool. This checks retrieval, not model quality.
 PROBES = {
     "search_project": ["Retrieve project passages with hybrid search.", "Search code and documents together."],
+    "run_project": ["Run the unit tests for my project.", "Execute this script and show the output."],
+    "apply_project": ["Apply the staged change to my real project.", "Undo the change you applied."],
+    "track_task": ["Make a plan for this task and track the steps.", "Mark step two done."],
+    "import_github": ["Download this GitHub repository into Inbox.", "Import the owner/repo project."],
     "inspect_image": ["Inspect this screenshot.", "Read text in an image with OCR."],
     "list_files": ["What's in my Inbox?", "Show the newest output folders."],
     "read_file": ["Read the second page of Inbox/Drawing.pdf.", "Extract rows from my Excel workbook."],
@@ -82,7 +86,7 @@ async def connector_roundtrip():
                 async with ClientSession(*client_io, read_timeout_seconds=10) as session:
                     await session.initialize()
                     advertised = (await session.list_tools()).tools
-                    assert len(advertised) == len(before) == 23
+                    assert len(advertised) == len(before) == 27
                     for old, new in zip(before, advertised, strict=True):
                         assert new.description == SHORT[old.name]
                         assert new.model_copy(update={"description": old.description}) == old
@@ -104,7 +108,7 @@ def check():
         raise SystemExit("Run without -O")
     original = catalog(False)[1]
     shortened = catalog(True)[1]
-    assert len(original) == len(shortened) == len(PROBES) == 23
+    assert len(original) == len(shortened) == len(PROBES) == 27
     assert set(map(name, original)) == PROBES.keys() == SHORT.keys()
     for a, b in zip(original, shortened, strict=True):
         assert name(a) == name(b)
@@ -147,7 +151,7 @@ def check():
             raise AssertionError("Unexpected fixture access")
         assert execute("project_memory", {"project":"Quartz"})[1]
     assert (workshop.BOX, workshop.OUT) == before
-    print("PASS 23 exact names and schemas, scoped guidance, empty search, isolation and restoration")
+    print("PASS 27 exact names and schemas, scoped guidance, empty search, isolation and restoration")
 
 
 if __name__ == "__main__":

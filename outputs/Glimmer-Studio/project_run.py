@@ -1,0 +1,411 @@
+"""Run a project's own commands in a throwaway copy and report what happened.
+
+This runs real programs as the signed-in Windows user. The copy protects project files from
+the run. It is not a security sandbox. The owner can turn it off in Run settings.json, and
+Unsloth Studio's own tool approval still applies.
+"""
+import hashlib, json, os, re, shlex, shutil, signal, subprocess, sys, tempfile, threading, time
+from pathlib import Path
+
+D = Path(__file__).resolve().parent
+SETTINGS = D/'Run settings.json'
+WORK = D.parent.parent/'work'
+ENV_LOCK = threading.Lock()
+SKIP = {'node_modules', 'venv', '.venv', '__pycache__', '.git', '.hg', '.svn', 'target', 'site-packages',
+        '.pytest_cache', '.mypy_cache', '.ruff_cache', '.glimmer-home'}
+MAX_COPY_FILES = 6000
+MAX_COPY_BYTES = 400_000_000
+MAX_LOG = 20_000_000
+SHOWN = 7000
+KEEP_ENV = {'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PROGRAMDATA', 'PROGRAMFILES',
+            'PROGRAMFILES(X86)', 'PROGRAMW6432', 'COMMONPROGRAMFILES', 'NUMBER_OF_PROCESSORS', 'OS',
+            'PROCESSOR_ARCHITECTURE', 'LANG', 'LC_ALL', 'TZ', 'JAVA_HOME', 'GOROOT', 'DOTNET_ROOT',
+            'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'SSL_CERT_FILE', 'NODE_EXTRA_CA_CERTS', 'REQUESTS_CA_BUNDLE'}
+
+
+def settings():
+    cfg = dict(enabled='on', max_seconds=600)
+    if SETTINGS.is_file():
+        saved = json.loads(SETTINGS.read_bytes())
+        cfg.update({k: saved[k] for k in cfg if k in saved})
+    if cfg['enabled'] not in ('on', 'off') or type(cfg['max_seconds']) is not int or not 10 <= cfg['max_seconds'] <= 3600:
+        raise ValueError('Run settings.json needs enabled on or off and max_seconds from 10 to 3600')
+    return cfg
+
+
+def host_python():
+    # The background helper is pythonw.exe, which has no console output of its own.
+    console = Path(sys.executable).with_name('python.exe')
+    return str(console if console.is_file() else sys.executable)
+
+
+def project_python():
+    """A separate environment, so installing a package never touches Unsloth Studio's own."""
+    folder = WORK/'run-env'
+    exe = folder/('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+    with ENV_LOCK:
+        if not exe.is_file():
+            made = subprocess.run([host_python(), '-I', '-m', 'venv', '--clear', str(folder)], stdin=subprocess.DEVNULL,
+                                  capture_output=True, timeout=180, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            if made.returncode or not exe.is_file():
+                raise ValueError('Could not create the project Python in work/run-env. '
+                                 + made.stderr.decode('utf8', 'replace').strip()[-240:])
+    return str(exe)
+
+
+def words(command):
+    # Quotes group words. Backslashes stay literal so Windows paths survive.
+    lexer = shlex.shlex(command, posix=True)
+    lexer.whitespace_split = True
+    lexer.commenters = lexer.escape = ''
+    return list(lexer)
+
+
+def steps_of(commands):
+    """Turn simple shell habits into separate steps. No shell is involved."""
+    out = []
+    for command in commands:
+        current = []
+        for word in words(command):
+            if word in ('&&', ';'):
+                if current:
+                    out.append(current)
+                current = []
+            elif word in ('|', '||', '>', '>>', '<', '&') or re.fullmatch(r'\d?>&?\d?', word):
+                raise ValueError(f'Commands run without a shell, so {word} is not available. Output is already captured. '
+                                 'Pass separate commands, or put the logic in a script file')
+            else:
+                current.append(word)
+        if current:
+            out.append(current)
+    if not 1 <= len(out) <= 12:
+        raise ValueError('Give 1 to 12 commands, such as "python -m unittest" or "npm test"')
+    return out
+
+
+def resolve(args, cwd, w):
+    name = args[0]
+    low = name.lower().removesuffix('.exe').removesuffix('.cmd')
+    if low in ('python', 'python3', 'py'):
+        rest = args[1:]
+        while low == 'py' and rest and re.fullmatch(r'-3(\.\d+)?', rest[0]):
+            rest = rest[1:]
+        return [project_python(), *rest]
+    if low in ('pip', 'pip3'):
+        return [project_python(), '-m', 'pip', *args[1:]]
+    if low == 'pytest':
+        return [project_python(), '-m', 'pytest', *args[1:]]
+    node = w.node_exe()
+    if low == 'node' and node:
+        return [node, *args[1:]]
+    if low in ('npm', 'npx') and node:
+        script = Path(node).parent/f'node_modules/npm/bin/{low}-cli.js'
+        if script.is_file():
+            return [node, str(script), *args[1:]]
+    if re.search(r'[/\\]', name):
+        local = (cwd/name).resolve()
+        if local.is_file():
+            return [str(local), *args[1:]]
+    # A script created in this project belongs to the project Python environment.
+    beside = Path(project_python()).parent if (WORK/'run-env').is_dir() else None
+    for folder in filter(None, (beside,)):
+        for suffix in ('.exe', ''):
+            if (folder/(name+suffix)).is_file():
+                return [str(folder/(name+suffix)), *args[1:]]
+    found = shutil.which(name)
+    if not found:
+        raise ValueError(f'{name} is not installed on this PC, or is not on PATH')
+    return [found, *args[1:]]
+
+
+def environment(scratch):
+    env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV}
+    home = scratch/'.glimmer-home'
+    for folder in (home, home/'tmp', home/'AppData/Roaming', home/'AppData/Local'):
+        folder.mkdir(parents=True, exist_ok=True)
+    cache = WORK/'run-cache'
+    env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home/'AppData/Roaming'),
+               LOCALAPPDATA=str(home/'AppData/Local'), TEMP=str(home/'tmp'), TMP=str(home/'tmp'), TMPDIR=str(home/'tmp'),
+               PIP_CACHE_DIR=str(cache/'pip'), npm_config_cache=str(cache/'npm'),
+               PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'AppData/Local/ms-playwright'),
+               PYTHONUTF8='1', PYTHONUNBUFFERED='1', PYTHONDONTWRITEBYTECODE='1', PIP_DISABLE_PIP_VERSION_CHECK='1',
+               MPLBACKEND='Agg', CI='1', NO_COLOR='1', npm_config_fund='false', npm_config_audit='false',
+               npm_config_update_notifier='false')
+    return env
+
+
+def copy_tree(w, source, target, tally):
+    for p in sorted(source.iterdir(), key=lambda x: x.name.lower()):
+        if p.name.lower() in SKIP or p.name in (w.TRACK, w.BASE):
+            continue
+        if p.is_symlink() or p.is_junction():
+            tally['skipped'].append(p.name+' (link)')
+            continue
+        try:
+            w.not_sensitive(p.name)
+        except w.SensitiveName:
+            tally['skipped'].append('sensitive item excluded')
+            continue
+        dest = target/p.name
+        if p.is_dir():
+            dest.mkdir(exist_ok=True)
+            copy_tree(w, p, dest, tally)
+        elif p.is_file() and p.stat().st_nlink != 1:
+            tally['skipped'].append(p.name+' (link)')
+        elif p.is_file():
+            tally['files'] += 1
+            tally['bytes'] += p.stat().st_size
+            if tally['files'] > MAX_COPY_FILES or tally['bytes'] > MAX_COPY_BYTES:
+                raise ValueError(f'Over {MAX_COPY_FILES} files or {MAX_COPY_BYTES//1_000_000} MB to copy for a run. Choose a subfolder')
+            shutil.copyfile(p, dest)
+            if os.name != 'nt':
+                shutil.copymode(p, dest)
+
+
+def assemble(w, folder, scratch):
+    """The full project, with the staged text laid over it. Returns its name and what was skipped."""
+    items = w.parts(folder.rstrip('/\\'))
+    w.check(len(items) >= 2 and items[0] in ('Inbox', 'Results'), 'Choose Inbox/Name or a staged Results/Code-... folder')
+    root = w.owned(w.BOX if items[0] == 'Inbox' else w.OUT)
+    for item in items[1:]:
+        root = w.owned(root/item)
+    tally = dict(files=0, bytes=0, skipped=[])
+    if items[0] == 'Results':
+        w.check(len(items) == 2 and re.fullmatch(r'Code-\d{8}-\d{6}-[0-9a-f]{6}', items[1]), 'Choose a staged Results/Code-... folder')
+        record = w.load_record(root) or {}
+        base = w.load_base(root)
+        origin = record.get('origin') or ''
+        source = w.BOX.parent/origin if origin else None
+        if source and source.is_dir() and base:
+            # Bring files a staged copy leaves out, such as fixtures and binaries.
+            copy_tree(w, w.owned(source), scratch, tally)
+            for name in base:
+                (scratch/name).unlink(missing_ok=True)
+        copy_tree(w, root, scratch, tally)
+        for name in ('changes.diff', 'verification.json'):
+            (scratch/name).unlink(missing_ok=True)
+        return w.identity('/'.join(items), '')[0] or 'Run', tally
+    copy_tree(w, root, scratch, tally)
+    return items[1], tally
+
+
+def stamp(scratch):
+    found = {}
+    for here, folders, names in os.walk(scratch):
+        folders[:] = [f for f in folders if f.lower() not in SKIP]
+        for name in names:
+            p = Path(here)/name
+            if not p.is_symlink():
+                found[p.relative_to(scratch).as_posix()] = hashlib.sha256(p.read_bytes()).digest() if p.stat().st_size < 60_000_000 else p.stat().st_mtime_ns
+    return found
+
+
+def finish_tree(seen, process):
+    import psutil
+    try:
+        seen.update(psutil.Process(process.pid).children(recursive=True))
+    except psutil.Error:
+        pass
+    if process.poll() is None:
+        try:
+            seen.add(psutil.Process(process.pid))
+        except psutil.Error:
+            pass
+    alive = []
+    for child in seen:
+        try:
+            if child.is_running() and child.status() != psutil.STATUS_ZOMBIE:
+                child.kill()
+                alive.append(child)
+        except psutil.Error:
+            continue
+    psutil.wait_procs(alive, timeout=5)
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+    return len(alive)
+
+
+def execute(args, cwd, env, text, seconds, log):
+    """Run one program with a real deadline that also covers anything it started."""
+    import psutil
+    start = time.monotonic()
+    offset = log.tell()
+    flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
+    with tempfile.TemporaryFile() as given:
+        given.write(text.encode('utf8'))
+        given.seek(0)
+        process = subprocess.Popen(args, cwd=cwd, env=env, stdin=given, stdout=log, stderr=subprocess.STDOUT,
+                                   creationflags=flags, start_new_session=os.name != 'nt')
+    seen, reason = set(), ''
+    try:
+        while True:
+            try:
+                process.wait(timeout=0.1)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            try:
+                seen.update(psutil.Process(process.pid).children(recursive=True))
+            except psutil.Error:
+                pass
+            if time.monotonic()-start > seconds:
+                reason = 'timeout'
+                break
+            if os.fstat(log.fileno()).st_size > MAX_LOG:
+                reason = 'too much output'
+                break
+    finally:
+        left = finish_tree(seen, process)
+    log.seek(0, os.SEEK_END)
+    row = dict(exit_code=None if reason else process.returncode, seconds=round(time.monotonic()-start, 2))
+    if reason:
+        row['stopped'] = reason
+    elif left:
+        row['background_processes_closed'] = left
+    return row, offset
+
+
+def clip(text, limit):
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+    text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', text).strip('\n')
+    if len(text) <= limit:
+        return text
+    # Failures are usually summed up at the end. Keep a little of the start for context.
+    head = limit//5
+    return text[:head]+f'\n... {len(text)-limit} characters omitted, see log ...\n'+text[-(limit-head):]
+
+
+def advice(output, row):
+    if row.get('stopped') == 'timeout':
+        return 'Still running at the time limit. Raise timeout_seconds for slow work, or make sure it does not wait for input or serve forever.'
+    if row['exit_code'] == 0:
+        return None
+    missing = re.findall(r"ModuleNotFoundError: No module named '([\w.]+)'|No module named ([\w.]+)", output)
+    if missing:
+        name = next(x for x in missing[-1] if x).split('.')[0]
+        return f'If {name} is a package rather than one of the project files, run "pip install {name}" first. Installed packages stay available.'
+    if re.search(r"Cannot find (?:module|package) '(?![./])", output):
+        return 'Put "npm install" before this command in the same call. node_modules is not kept between runs.'
+    return None
+
+
+def register(w):
+    @w.tool(write=True, online=True, destructive=True)
+    def run_project(folder: str, commands: list[str], timeout_seconds: int = 120, input_text: str = '') -> str:
+        """Run commands in a throwaway copy of Inbox/Name or Results/Code-... and return exit codes and output. Use it to run tests, scripts and builds, then fix failures with revise_project and run again. Examples: ["python -m unittest"], ["pytest -q"], ["npm install","npm test"], ["python main.py --rows 5"]. Stops at the first failure. cd works between commands. New and changed files are saved in Results. pip packages persist. No shell pipes."""
+        cfg = settings()
+        w.check(cfg['enabled'] == 'on', 'The owner turned off project runs in Run settings.json')
+        w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
+        w.check(len(input_text) <= 100_000, 'input_text is limited to 100000 characters')
+        plan = steps_of(commands)
+        rows = []
+        with tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
+            scratch = Path(temp).resolve()/'project'
+            scratch.mkdir()
+            project, tally = assemble(w, folder, scratch)
+            env = environment(scratch)
+            before = stamp(scratch)
+            deadline = time.monotonic()+timeout_seconds
+            cwd = scratch
+            log_path = scratch.parent/'log.txt'
+            with log_path.open('w+b') as log:
+                for args in plan:
+                    shown = ' '.join(args)
+                    extra = {}
+                    while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):
+                        key, _, value = args[0].partition('=')
+                        extra[key] = value
+                        args = args[1:]
+                    w.check(args, 'Put a command after '+shown)
+                    if args[0].lower() == 'cd':
+                        target = (cwd/(args[1] if len(args) > 1 else '.')).resolve()
+                        w.check(target.is_dir() and target.is_relative_to(scratch), f'{shown}: no such folder in this project')
+                        cwd = target
+                        continue
+                    log.write(f'$ {shown}\n'.encode())
+                    log.flush()
+                    try:
+                        real = resolve(args, cwd, w)
+                        row, offset = execute(real, cwd, {**env, **extra}, input_text, max(1, deadline-time.monotonic()), log)
+                    except (ValueError, OSError) as exc:
+                        offset = log.tell()
+                        log.write((w.explain(exc)+'\n').encode())
+                        log.flush()
+                        row = dict(exit_code=None, seconds=0, stopped='could not start')
+                    log.seek(offset)
+                    output = log.read(MAX_LOG).decode('utf8', 'replace')
+                    log.seek(0, os.SEEK_END)
+                    for private, label in ((str(scratch), '.'), (str(WORK), '<work>'), (str(Path.home()), '<home>')):
+                        output = output.replace(private, label)
+                    output = w.redact(output)
+                    row = dict(command=shown, **row, output=output)
+                    hint = advice(output, row)
+                    if hint:
+                        row['hint'] = hint
+                    rows.append(row)
+                    if row['exit_code'] != 0:
+                        break
+            w.check(rows, 'Add a command to run after cd')
+            after = stamp(scratch)
+            made = [n for n in after if before.get(n) != after[n]]
+            passed = all(r['exit_code'] == 0 for r in rows) and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
+            source = w.BOX.parent/Path(*w.parts(folder.rstrip('/\\')))
+            manifest = source/'verification.json'
+            with w.pending('Run') as (tmp, final):
+                saved, unsaved, size = [], [], 0
+                for name in sorted(made):
+                    p = scratch/name
+                    try:
+                        w.parts(name)
+                        good = w.typed(p, w.TEXT | w.ASSETS | w.DOCS | w.SHAPES)
+                    except ValueError:
+                        good = False
+                    if not good or len(saved) >= 60 or size+p.stat().st_size > 60_000_000:
+                        unsaved.append(name)
+                        continue
+                    size += p.stat().st_size
+                    dest = tmp/'files'/name
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(p, dest)
+                    saved.append(name)
+                full = '\n\n'.join('$ '+r['command']+'\n'+r['output'] for r in rows)
+                (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
+                (tmp/'run.json').write_text(w.js(dict(
+                    project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
+                    manifest_sha256=w.digest(manifest.read_bytes()) if manifest.is_file() else '',
+                    commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
+        # Give the last command, which decides the outcome, most of the space.
+        for index, row in enumerate(rows):
+            row['output'] = clip(row['output'], SHOWN if index == len(rows)-1 else 900)
+        result = dict(project=project, folder=folder, passed=passed, commands=rows, log=w.rel(final/'log.txt'))
+        skipped_steps = [' '.join(a) for a in plan if a[0].lower() != 'cd'][len(rows):]
+        if skipped_steps:
+            result['not_run'] = skipped_steps
+        if saved:
+            result.update(files_folder=w.rel(final/'files'), new_or_changed_files=saved[:20], saved_file_count=len(saved))
+        if unsaved:
+            result.update(not_saved=unsaved[:8], not_saved_count=len(unsaved))
+        if tally['skipped']:
+            result['left_out_of_run'] = sorted(set(tally['skipped']))[:8]
+        result.update(w.tasks.follow(project, f"Ran {rows[-1]['command']} on {folder}: "
+                                              + ('passed' if passed else f"failed, exit {rows[-1]['exit_code']}")))
+        return w.js(result)
+    return run_project
+
+
+def last_run(w, project, folder='', manifest_sha=''):
+    """The newest run of this exact staged copy. A run of an older copy never counts."""
+    best = None
+    for p in w.owned(w.OUT).glob('Run-*/run.json'):
+        try:
+            data = json.loads(p.read_bytes())
+            if data['folder'] != folder or data['manifest_sha256'] != manifest_sha:
+                continue
+            if best is None or data['created_ns'] > best[0]:
+                best = (data['created_ns'], dict(passed=data['passed'] is True, commands=[c['command'] for c in data['commands']][:6],
+                                                 log=w.rel(p.parent/'log.txt')))
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return best[1] if best else None

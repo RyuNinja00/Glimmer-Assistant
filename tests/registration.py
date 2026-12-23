@@ -149,7 +149,7 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
             assert install.prerequisites() == ["python312.exe"]
         assert [c.args[0][4] for c in package.call_args_list] == ["OpenJS.NodeJS.LTS", "Python.Python.3.12"]
     bridge.key = lambda create: (state / "bridge.bin").touch()
-    assert len(inventory) == 23
+    assert len(inventory) == 27
     health.check_tools(inventory)
     original = dict(id="other", display_name="Workshop notes", url="http://example.invalid", is_enabled=False)
     servers.append(dict(original))
@@ -237,6 +237,9 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
             attempt("older tools")
             tools[:] = deepcopy(current)
             next(t for t in tools if t["name"] == "search_project")["inputSchema"]["properties"].pop("mode")
+            attempt("older tools")
+            tools[:] = deepcopy(current)
+            next(t for t in tools if t["name"] == "run_project")["inputSchema"]["properties"].pop("commands")
             attempt("older tools")
             tools[:] = current
             attempt()

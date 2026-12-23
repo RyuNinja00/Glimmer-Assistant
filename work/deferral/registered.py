@@ -89,7 +89,7 @@ def refresh(client, sid):
     client.call(path+"/refresh", method="POST")
     listed = client.call(path+"/tools")
     expected = {t.name:t.description for t in asyncio.run(workshop.server.list_tools())}
-    assert len(listed) == len(expected) == 23
+    assert len(listed) == len(expected) == 27
     assert {t["name"]:t["description"] for t in listed} == expected
 
 

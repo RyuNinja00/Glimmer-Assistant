@@ -4,7 +4,7 @@ const {chromium} = require('../../work/tools/node_modules/playwright');
 const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const origin = 'https://workshop.invalid';
 const route = p => origin + '/' + p.split('/').map(encodeURIComponent).join('/');
-const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',ico:'image/x-icon'};
+const types = {html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',json:'application/json',svg:'image/svg+xml',txt:'text/plain',csv:'text/csv',xml:'application/xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',ico:'image/x-icon'};
 const files = new Map(Object.entries(input.files).map(([p,v])=>[route(p),v]));
 const base = route(input.entry);
 const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; font-src data:; media-src 'none'";

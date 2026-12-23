@@ -430,8 +430,8 @@ class VisionWorkerTests(unittest.TestCase):
 
         with patch.object(w, "BOX", box), patch.object(w, "OUT", out), \
              patch.object(self.vw, "MANAGER", self.mgr):
-            # Tool registered in Workshop alongside existing tools -> 23 total.
-            self.assertEqual(len(w.server.tools), 23)
+            # Tool registered in Workshop alongside existing tools -> 27 total.
+            self.assertEqual(len(w.server.tools), 27)
             self.assertIn("inspect_image", w.server.tools)
             self.assertIn("search_project", w.server.tools)
 

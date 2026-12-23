@@ -1,4 +1,4 @@
-"""Exercise all 23 handlers over MCP, with synthetic files and offline network fixtures."""
+"""Exercise all 27 handlers over MCP, with synthetic files and offline network fixtures."""
 import asyncio
 import json
 import logging
@@ -18,7 +18,7 @@ import research_tools
 async def exercise(session, mode):
     await session.initialize()
     tools = (await session.list_tools()).tools
-    assert {t.name for t in tools} == SHORT.keys() and len(tools) == 23
+    assert {t.name for t in tools} == SHORT.keys() and len(tools) == 27
     if mode != "full":
         expected = REVISED if mode == "revised" else SHORT
         assert all(t.description == expected[t.name] for t in tools)
@@ -102,6 +102,19 @@ async def exercise(session, mode):
         assert snap["commits"] == [[url,"Fixture"]] and snap["open"] == [] and get.call_count == 3
     found = await call("search_project", folder="Inbox/RateDemo", query="rate", mode="lexical")
     assert found["results"][0]["file"] == "Inbox/RateDemo/index.html"
+    ran = await call("run_project", folder=revised["relative_folder"], commands=["python -c \"import rate; print(rate.grams)\""])
+    assert ran["passed"] and "19" in ran["commands"][0]["output"]
+    applied = await call("apply_project", folder=copy["relative_folder"], action="apply")
+    assert applied["file_count"] == 1 and ">19<" in (folder/"index.html").read_text("utf8")
+    assert (await call("apply_project", project="RateDemo", action="undo"))["action"] == "undone"
+    assert (folder/"index.html").read_text("utf8") == page
+    assert (await call("track_task", project="RateDemo", goal="Ship", steps=["Check"]))["next"].startswith("Step 1")
+    import io, zipfile, project_apply
+    blob = io.BytesIO()
+    with zipfile.ZipFile(blob, "w") as archive:
+        archive.writestr("example-demo-1/README.md", "# Demo")
+    with patch.object(project_apply, "fetch_archive", return_value=blob.getvalue()):
+        assert (await call("import_github", repository="example/demo"))["files"] == 1
     from PIL import Image
     Image.new("RGBA", (1, 1), (0, 0, 0, 0)).save(w.BOX/"Blank.png")
     blank = await call("inspect_image", file="Inbox/Blank.png")

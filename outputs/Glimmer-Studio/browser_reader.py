@@ -105,7 +105,7 @@ class Session:
 def render(w,config,session):
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
     env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'AppData/Local/ms-playwright')
-    with subprocess.Popen([str(w.NODE),str(Path(__file__).with_name('browser-read.cjs'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=w.ROOT,env=env,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as proc:
+    with subprocess.Popen([w.node_exe() or str(w.NODE),str(Path(__file__).with_name('browser-read.cjs'))],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd=w.ROOT,env=env,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as proc:
         def send(obj):
             proc.stdin.write(json.dumps(obj,ensure_ascii=True).encode()+b'\n')
             proc.stdin.flush()
@@ -166,7 +166,7 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
     local=bool(source)
     if local:
         r.ensure(source.startswith('Inbox/') and source.lower().endswith(('.html','.txt','.md')),'Use a redacted UTF-8 Inbox HTML, TXT or MD copy')
-        text=w.read(source)
+        text=w.view(source)
         if not source.lower().endswith('.html'):
             text='<main>'+''.join('<p>'+r.html.escape(line)+'</p>' for line in text.splitlines() if line.strip())+'</main>'
         url='https://workshop.invalid/thread'

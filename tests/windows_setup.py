@@ -86,13 +86,24 @@ def check(root):
         admin.profile.side_effect = [{}, {"active_model":"just loaded"}]
         ensure()
         admin.req.assert_not_called()
-        admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":16384}]
+        admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":32768}]
         ensure()
         admin.req.assert_called_once_with("POST", "/api/inference/load", json=model.options(target))
         prof = admin.req.call_args.kwargs["json"]
         assert prof["gpu_memory_mode"]=="auto" and "gpu_layers" not in prof
-        assert prof["max_seq_length"]==16384 and prof["cache_type_kv"]=="q8_0"
+        assert prof["max_seq_length"]==32768 and prof["cache_type_kv"]=="q8_0"
         assert prof["disable_vision"] and prof["n_parallel"]==1
+        # A PC that cannot fit 32K falls back to the earlier 16K once, then reports the problem.
+        import requests
+        admin.req.reset_mock()
+        admin.req.side_effect = [requests.HTTPError("no fit"), None]
+        admin.profile.side_effect = [{}, {}, {"active_model":NAME, "context_length":16384}]
+        ensure()
+        assert [c.kwargs["json"]["max_seq_length"] for c in admin.req.call_args_list] == [32768, 16384]
+        admin.req.side_effect = requests.HTTPError("no fit")
+        admin.profile.side_effect = [{}, {}]
+        fails(ensure, "could not load")
+        admin.req.side_effect = None
         admin.profile.side_effect = [{}, {}, {"active_model":"different"}]
         fails(ensure,"confirm")
     with patch.object(install,"DESKTOP",True), patch("builtins.input",side_effect=["no","yes"]):

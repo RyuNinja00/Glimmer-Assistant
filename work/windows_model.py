@@ -13,9 +13,13 @@ FILES = {
 }
 
 
-def options(path):
+CONTEXT = 32768
+SMALL_CONTEXT = 16384
+
+
+def options(path, context=CONTEXT):
     # Leave placement to Unsloth Studio. This does not replace the tuned 4070 Ti profile.
-    return dict(model_path=str(path), max_seq_length=16384, gpu_memory_mode="auto",
+    return dict(model_path=str(path), max_seq_length=context, gpu_memory_mode="auto",
                 n_parallel=1, cache_type_kv="q8_0", disable_vision=True, speculative_type="auto")
 
 
@@ -104,13 +108,20 @@ def ensure(admin, root, selection, ask):
     if admin.profile().get("active_model"):
         print("A model was loaded during setup. Keeping it unchanged.")
         return
-    print(f"Loading {selection} in Unsloth Studio. This can take a few minutes...")
-    try:
-        admin.req("POST", "/api/inference/load", json=options(path))
-    except requests.Timeout:
-        print("Waiting for Unsloth Studio to finish loading...")
-    except requests.RequestException as exc:
-        raise RuntimeError("Unsloth Studio could not load the model. Close GPU-heavy apps or try the smaller IQ3_XXS option.") from exc
+    # Tools and instructions use about 7,000 tokens, so prefer room for real work.
+    # A PC that cannot fit it still gets the previous size.
+    for context in (CONTEXT, SMALL_CONTEXT):
+        print(f"Loading {selection} in Unsloth Studio with {context:,} tokens of context. This can take a few minutes...")
+        try:
+            admin.req("POST", "/api/inference/load", json=options(path, context))
+            break
+        except requests.Timeout:
+            print("Waiting for Unsloth Studio to finish loading...")
+            break
+        except requests.RequestException as exc:
+            if context == SMALL_CONTEXT:
+                raise RuntimeError("Unsloth Studio could not load the model. Close GPU-heavy apps or try the smaller IQ3_XXS option.") from exc
+            print("That did not fit. Trying a smaller context.")
     for _ in range(30):
         state = admin.profile()
         if state.get("active_model"):

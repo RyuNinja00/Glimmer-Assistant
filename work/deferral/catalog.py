@@ -21,6 +21,10 @@ PROMPT = (DESK / "Instructions.txt").read_text("utf8").strip()
 
 # Short first lines for the search index. Parameter schemas stay intact.
 SHORT = {
+    "run_project": "Run tests, scripts, builds or commands on a project copy and read the output.",
+    "apply_project": "Preview, apply or undo a staged change in the real source project.",
+    "track_task": "Plan a multi-step task, mark steps done and checkpoint progress.",
+    "import_github": "Download a named public GitHub repository into Inbox to work on it.",
     "search_project": "Search project code, documents and notes for cited passages with hybrid retrieval.",
     "inspect_image": "Inspect local pictures and screenshots with vision, pixel checks or OCR.",
     "list_files": "Browse Inbox and Results folders, files and recent outputs. Page via next_offset.",
@@ -49,7 +53,7 @@ SHORT = {
 # Keep the common instructions and all cross-cutting permissions in every request.
 SECTIONS = {
     "Engineering and CAD": {"calculate", "check_fit", "inspect_cad", "tray_report", "build_cad"},
-    "Code and verification": {"search_project", "project_map", "stage_code", "revise_project", "patch_copy", "test_page"},
+    "Code and verification": {"search_project", "project_map", "stage_code", "revise_project", "patch_copy", "test_page", "run_project", "apply_project", "import_github"},
     "Browser and discussions": {"browser_read", "inspect_image"},
     "Research and shopping": {"github_snapshot", "deep_research", "shop_compare"},
 }
@@ -89,7 +93,7 @@ def name(spec):
 def catalog(short=False):
     payload = [tool.model_dump(by_alias=True, exclude_none=True)
                for tool in asyncio.run(workshop.server.list_tools())]
-    if {item["name"] for item in payload} != SHORT.keys() or len(payload) != 23:
+    if {item["name"] for item in payload} != SHORT.keys() or len(payload) != 27:
         raise RuntimeError("Workshop catalog changed. Review fixtures.")
     if short:
         for item in payload:

@@ -14,13 +14,13 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("2.0.0.2")]
-[assembly: AssemblyFileVersion("2.0.0.2")]
-[assembly: AssemblyInformationalVersion("2.0.0-rc.2")]
+[assembly: AssemblyVersion("2.0.0.3")]
+[assembly: AssemblyFileVersion("2.0.0.3")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.3")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
-    const string Guide = Github + "/blob/codex/harness-v2/docs/SETUP.md";
+    const string Guide = Github + "/blob/main/docs/SETUP.md";
     const string DesktopUrl = "https://unsloth.ai/download/windows";
     const string ModelUrl = "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF";
     const string Sample = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.";
@@ -75,7 +75,7 @@ internal sealed class Glimmer : Form {
         external = Registered && File.Exists(Installed) &&
             !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
-        Text = "Glimmer Workshop 2.0.0-rc.2";
+        Text = "Glimmer Workshop 2.0.0-rc.3";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -238,7 +238,7 @@ internal sealed class Glimmer : Form {
     async Task SwitchBuild(bool undo) {
         if (busy) return;
         string message = undo ? "Restore the previous 1.6.3 files from the local backup?" :
-            "Install 2.0.0-rc.2 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
+            "Install 2.0.0-rc.3 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;
@@ -330,7 +330,7 @@ internal sealed class Glimmer : Form {
             desktopLink.Visible = false;
             addFiles.Visible = results.Visible = reddit.Visible = true;
             detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question.";
-            status.Text = (kept ? "Kept your loaded model. " : "") + "All 23 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
+            status.Text = (kept ? "Kept your loaded model. " : "") + "All 27 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
             restore.Visible = false;
             copy.Visible = true;
             folder.Text = "Open my files";

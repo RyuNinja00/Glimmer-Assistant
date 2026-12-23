@@ -7,10 +7,8 @@ import workshop as w
 
 def safe_name(name):
     stem=Path(name).stem
-    stem=re.sub('[^A-Za-z0-9_. -]','_',stem)
-    stem=re.sub(r'\.{2,}','_',stem).strip(' .')[:72].rstrip(' .')
-    if not stem or not re.match('[A-Za-z0-9_]',stem):stem='File_'+stem
-    return w.clean(stem+Path(name).suffix.lower())
+    stem=re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]','_',stem).strip(' .')[:120].rstrip(' .')
+    return w.filename((stem or 'File')+Path(name).suffix.lower())
 def copy_one(src):
     src=Path(src)
     w.check(src.is_absolute() and not str(src).startswith('\\\\') and src.is_file() and not src.is_symlink() and src.resolve()==src and src.stat().st_nlink==1,'Choose a regular local file')
@@ -22,7 +20,7 @@ def copy_one(src):
     size=16_000_000 if ext in w.DOCS else 25_000_000 if ext in w.SHAPES else 2_000_000
     with src.open('rb') as f:data=f.read(size+1)
     w.check(len(data)<=size,'File too large')
-    if ext in w.TEXT:w.screen(data.decode('utf-8-sig'))
+    if ext in w.TEXT:w.screen(data.decode('utf-8-sig'),ext)
     with tempfile.TemporaryDirectory(dir=box,prefix='.importing-') as td:
         ready=Path(td)/'copy'
         ready.write_bytes(data)
