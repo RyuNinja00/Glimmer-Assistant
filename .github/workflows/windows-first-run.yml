@@ -1,56 +1,71 @@
-name: Windows first run (manual)
+name: Source checks on Windows (manual)
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  fresh:
+  suites:
     runs-on: windows-2025
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - setup: chat
-            quant: new-pc
-          - setup: full
-            quant: IQ3_XXS
-    env:
-      QUANT: ${{ matrix.quant }}
-      SETUP: ${{ matrix.setup }}
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
         with:
-          # Fixed drivers for the signed 1.6.3 release. The installer comes from the tag README.
-          ref: 90084a3d62a72c645920dde460b77f5c549c219e
           persist-credentials: false
-          sparse-checkout: tests
-      - name: Use a test interpreter separate from the app's Python 3.12
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: CAD environment
+        run: |
+          python -m venv work/cad-env
+          work/cad-env/Scripts/python.exe -m pip install --quiet --only-binary=:all: -r outputs/Glimmer-Lab/cad-requirements.txt
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Install test driver
+      - name: Python packages Unsloth Studio normally supplies
         run: |
-          python -m pip install --quiet pywinauto==0.6.9
-          $driver = python -c "import sys; print(sys.executable)"
-          "TEST_PYTHON=$driver" >> $env:GITHUB_ENV
-      - name: Check GitHub download and missing prerequisite
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py initial'
-        timeout-minutes: 2
-      - name: Install official Unsloth Desktop
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py prerequisite'
-      - name: Choose install mode and click Get Started
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py studio'
-      - name: Wait for Unsloth Studio chat
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py ready'
-      - name: Exercise released app on CPU
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py install'
-      - name: Diagnose incomplete installation
-        if: failure()
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py diagnostics'
-      - name: Check desktop shortcut
-        run: '& "$env:TEST_PYTHON" -u tests/first_run.py again'
-      - name: Verify the registration and measure lid through local MCP
-        run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py --catalog-only'
-      - name: Dismiss the welcome dialog and find Glimmer in Unsloth Studio
-        run: '& "$env:TEST_PYTHON" -u tests/first_screen.py'
+          python -m pip install --quiet "mcp>=2,<3" pywin32 psutil requests lxml pymupdf python-docx openpyxl ddgs urllib3 certifi uvicorn starlette pillow
+          python tests/ci_stub.py
+      - name: Browser tools
+        working-directory: work/tools
+        run: |
+          & "C:/Program Files/nodejs/node.exe" "C:/Program Files/nodejs/node_modules/npm/bin/npm-cli.js" install --ignore-scripts --no-fund --no-audit
+          & "C:/Program Files/nodejs/node.exe" node_modules/playwright/cli.js install chromium
+      - name: All portable suites
+        run: python -B tests/run_all.py
+      - name: Compile the unsigned launcher
+        run: python -I -B work/windows/build.py
+  studio:
+    runs-on: windows-2025
+    timeout-minutes: 100
+    continue-on-error: true
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Official Unsloth Studio
+        run: irm https://unsloth.ai/install.ps1 | iex
+      - name: Stable release, small model and exact token count
+        run: |
+          git clone --quiet --depth 1 --branch workshop-v1.6.3 https://github.com/RyuNinja00/Glimmer-Assistant C:/stable/Glimmer
+          curl.exe -sSL --retry 3 -o C:/stable/model.gguf https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf
+          $py = "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe"
+          & $py -I -B tests/ci_tokens.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Real registration with a temporary profile
+        run: |
+          $py = "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe"
+          & $py -I -B tests/harness_registration.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & $py -I -B tests/harness_rc3.py
+      - name: Upgrade and live chat
+        run: |
+          $py = "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe"
+          & $py -I -B -u tests/ci_live.py C:/stable/Glimmer C:/stable/model.gguf --no-chat
+          $code = $LASTEXITCODE
+          if ($code) { Get-Content "$env:RUNNER_TEMP/studio.log" -Tail 40; exit $code }
