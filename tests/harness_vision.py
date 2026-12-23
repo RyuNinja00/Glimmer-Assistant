@@ -217,6 +217,20 @@ class VisionWorkerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.vw.parse_loopback_endpoint(bad)
 
+    def test_evidence_then_verdict(self):
+        for reply, expected in (
+            ("The rectangle is red.\nAnswer: Yes", "match"),
+            ("The rectangle is red, not green.\n**Answer: No**", "mismatch"),
+            ("No visible text.\nAnswer: Uncertain", "uncertain"),
+            ("Yes appears in the picture.", "uncertain"),
+            ("Answer: Yes\nAnswer: No", "uncertain"),
+            ("Answer: Yes\nMore text", "uncertain"),
+            ("Answer: Yesterday", "uncertain"),
+            ("Match. Answer printed on label.", "match"),
+            ("Mismatch: blue", "mismatch"),
+        ):
+            self.assertEqual(self.vw.verification_verdict(reply), expected)
+
     def test_timeout_and_partial_answers_never_verify_or_retry(self):
         self._write_cfg()
         img = make_patterned_png((120, 100))

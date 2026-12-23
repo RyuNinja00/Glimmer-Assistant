@@ -110,9 +110,12 @@ class VisualChecksTests(unittest.TestCase):
     def _setup_fake_vision_worker(self):
         script = self.tmp / "fake_llama_server.py"
         script.write_text(FAKE_SERVER_CODE, encoding="utf8")
-        wrapper = self.tmp / "llama-server"
-        wrapper.write_text(f"#!/bin/sh\nexec {sys.executable} {script} \"$@\"\n", encoding="utf8")
-        wrapper.chmod(0o755)
+        # Launch Python directly on all platforms. A POSIX wrapper fails on Windows,
+        # and a cmd.exe wrapper can leave a server running after unload.
+        manager = self.vw.MANAGER
+        command = manager._build_command
+        self.enterContext(patch.object(manager, "_build_command", side_effect=lambda target, port: [
+            sys.executable, "-I", "-B", str(script), *command(target, port)[1:]]))
         model = self.tmp / "tiny-vl.gguf"
         mmproj = self.tmp / "mmproj-tiny-vl.gguf"
         model.write_bytes(b"GGUF" + b"\x00" * 1024)
@@ -122,7 +125,7 @@ class VisualChecksTests(unittest.TestCase):
             enabled="auto",
             backend="llama_server",
             device="cpu",
-            llama_server_path=str(wrapper),
+            llama_server_path=sys.executable,
             model_path=str(model),
             mmproj_path=str(mmproj),
             idle_ttl_seconds=60,
@@ -246,7 +249,8 @@ class VisualChecksTests(unittest.TestCase):
             (dest / "checks.json").write_text(json.dumps(checks), encoding="utf8")
             return checks
 
-        params = {"width": 80, "depth": 44, "height": 4, "radius": 6, "holes": [[-30, -14, 4.5]]}
+        params = json.loads(plate_stl.with_name("checks.json").read_bytes())["parameters"]
+        self.assertEqual(len(params["holes"]), 4)
         with patch.object(self.w, "cad", side_effect=fake_cad):
             # 1. Default build_cad (preview=False) unchanged
             plain = json.loads(self.w.build_cad("plate", params, project="MountPlate"))

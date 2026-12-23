@@ -1,5 +1,9 @@
 # Workshop capability changes and verification
 
+## Windows visual validation · December 22, 2026
+
+The owner requested Windows validation and correction of observed errors. The [benchmark and recovery notes](WINDOWS-VISUAL-VALIDATION.md) cover the exact GitHub revision and subsequent fixes. Browser guidance now distinguishes titles from pictures and resets pagination when ranking changes. The optional vision worker records evidence before its final verdict to reduce false matches. Unrecognized verdicts can yield uncertainty. Legacy labels remain supported. All 23 tools, search behavior, user permissions, model settings and installer defaults are unchanged. The installed assistant was left intact. Use a separate export of `fa2bf5d` to reproduce the earlier behavior.
+
 ## Visual self-verification for `test_page` and CAD (`inspect_cad` / `build_cad`)
 
 At the owner's request, `codex/harness-v2` adds optional visual self-verification to `test_page`, `inspect_cad`, and `build_cad` with **zero new tools** (catalog remains **23 tools**), **zero new dependencies** beyond Python stdlib + Pillow, and **zero modifications** to hash-pinned `outputs/Glimmer-Lab/` assets or `dependencies.json`:

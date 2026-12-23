@@ -74,9 +74,10 @@ SYSTEM_PROMPTS = {
         'Do not invent unreadable text or unseen details. Say "uncertain" if something is unclear.'
     ),
     'verify': (
-        'Answer the user question strictly from visible evidence in this image. '
-        'Start with Match, Mismatch, or Uncertain, followed by a brief factual reason citing visible details. '
-        'Never guess unreadable text or unseen attributes.'
+        'Answer the question using only visible evidence. First state what you actually see, '
+        'including the relevant count or attribute. Then on a new line write exactly one verdict: '
+        '"Answer: Yes" if the claim is correct, "Answer: No" if contradicted, or '
+        '"Answer: Uncertain" if the evidence is missing, unreadable or ambiguous. Never guess hidden details.'
     ),
     'ocr': (
         'Transcribe clearly legible text visible in this image faithfully, preserving numbers, units, and line breaks. '
@@ -331,6 +332,20 @@ def _free_loopback_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(('127.0.0.1', 0))
         return sock.getsockname()[1]
+
+
+def verification_verdict(text):
+    # Free-form observations can contain "yes" or "no". Read only a standalone
+    # final answer. Older local endpoints may still emit the leading label.
+    lines = [line.strip().replace("**", "") for line in text.strip().splitlines()]
+    answers = [line for line in lines if line.casefold().startswith("answer:")]
+    if answers:
+        if len(answers) != 1 or answers[0] != lines[-1]:
+            return "uncertain"
+        value = answers[0].partition(":")[2].strip().casefold().rstrip(".")
+        return {"yes": "match", "no": "mismatch"}.get(value, "uncertain")
+    match = re.match(r"^(match|mismatch|uncertain)\b", text.lstrip("* ").casefold())
+    return match[1] if match else "uncertain"
 
 
 def _wants_blank_inspection(question):
@@ -855,8 +870,7 @@ class VisionManager:
             'provenance': PROVENANCE_NOTE,
         }
         if mode == 'verify':
-            match = re.match(r'^(match|mismatch|uncertain)\b', text.lstrip('* ').casefold())
-            result['verdict'] = match[1] if match else 'uncertain'
+            result['verdict'] = verification_verdict(text)
         with self._lock:
             self._cache[cache_key] = dict(result)
             self._cache.move_to_end(cache_key)

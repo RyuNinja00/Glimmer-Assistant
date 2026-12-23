@@ -80,7 +80,10 @@ def setup(case):
         return {"Colors.txt": b"header: blue\nfooter: green\n"}
 
 
-def permitted(name, data):
+def permitted(name, data, case):
+    # Read-only bundled sample. The production assistant may use this alongside inspect_cad.
+    if name == "tray_report":
+        return case == "lid" and data == {}
     if name == "search_project":
         return data.get("action", "search") in ("search", "status")
     if name == "inspect_image":
@@ -179,7 +182,7 @@ async def trial(case, client, http, model, tools):
             name = fn["name"]
             try:
                 data = json.loads(fn["arguments"])
-                if not isinstance(data, dict) or not permitted(name, data):
+                if not isinstance(data, dict) or not permitted(name, data, case):
                     raise ValueError()
                 result = await client.call_tool(name, data)
                 text = result.content[0].text

@@ -30,7 +30,7 @@ No extra inference runtime is required—Workshop auto-discovers Unsloth Studio'
 
 ## Benchmarking on physical hardware
 
-See the [Windows validation and limitations](WINDOWS-AUDIT.md) for the actual CPU test, timeouts and the distinction between displaying an image and inspecting it.
+The [Windows compact CPU test](WINDOWS-VISUAL-VALIDATION.md) measured Qwen3-VL-2B-Instruct Q4_K_M with its F16 projector. It passed the corrected basic fixture in 3.56–6.16 seconds per uncached request but misidentified one CAD view. The [earlier 30B trial](WINDOWS-AUDIT.md) exceeded the default timeout. Keep visual checks optional and use geometry tools for measurements. The other suggested compact models have not been validated here.
 
 Run the built-in cold / warm / cached latency benchmark against a local image using Unsloth Studio's Python interpreter:
 

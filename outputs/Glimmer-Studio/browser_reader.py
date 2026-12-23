@@ -478,13 +478,13 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
     result['delivery']=('Images returned in the tool result. Cite the source with ordinary links. '
         'Client display is unconfirmed.' if images else
         'No image attached. Explain the reported failure, skipped placeholders, unsupported formats or missing images. Offer the source or try a different public page.')
-    result['guidance']='Remote Markdown images are blocked in chat. Report attached_count, visually_verified_count, skipped placeholders and failures separately. Inspection counts do not imply a match. Never count text labels as visual matches.'
+    result['guidance']='Only reuse next_image with the same focus. New focus starts at 0. For titles only use image_count=0. Remote Markdown images are blocked in chat. Report attached_count, visually_verified_count, skipped placeholders and failures separately. Inspection counts do not imply a match. Never count text labels as visual matches.'
     return [TextContent(type='text',text=w.js(result)),*images]
 
 def register(w):
     @w.tool(online=True)
     def browser_read(url:str='',focus:str='',follow_text:str='',saved_file:str='',start_comment:int=0,search_text:str='',expand_replies:bool=True,image_count:int=0,start_image:int=0,vision_question:str='',vision_detail:str='fast',allow_duplicates:bool=False,load_page_images:bool=False):
-        """Browse public HTTPS or offline saved_file. For pictures set image_count (1–4) with url and optional focus; add vision_question (and vision_detail fast/balanced/high) to verify fetched images in the same call. Page via start_image=next_image (allow_duplicates=true to repeat). Omit image_count for text/labels (load_page_images=true only if needed). Optional follow_text, GET search_text, or start_comment."""
+        """Browse public HTTPS or offline saved_file. For pictures set image_count (1–4) with url and optional focus; add vision_question (and vision_detail fast/balanced/high) to verify fetched images in the same call. Keep focus for paging via start_image=next_image. New focus starts at 0. Use allow_duplicates=true to repeat. Set image_count=0 for titles or text only (load_page_images=true only if needed). Optional follow_text, GET search_text, or start_comment."""
         if not 0<=start_image<=200 or (start_image and saved_file):
             raise w.Feedback('Use start_image from next_image on a public page.')
         if vision_detail not in ('fast','balanced','high'):

@@ -1,5 +1,7 @@
 # Evidence map
 
+[Windows visual measurements](windows-visual-validation.json) cover eight common tasks, default and streaming API usage, and Qwen3-VL 2B CPU trials before and after correction. `initial_prompt` counts the first request within each task, already included in `prompt`. A trailing ! marks a failed call. See the [validation report](../docs/WINDOWS-VISUAL-VALIDATION.md) for desktop rendering, Chromium, CAD and limitations.
+
 [Windows comparison](windows-audit.json) records two consecutive nine-task runs on the same updated Unsloth Studio installation. See the [test protocol and limitations](../docs/WINDOWS-AUDIT.md). An exclamation mark denotes a tool error. Missing token counters are unknown. No chat text or user paths are included.
 
 [Browser follow-up](browser-follow-up.json) records aggregate metrics for three desktop replies on the post-RC2 installation. The [analysis and reproduction plan](../docs/HARNESS-DEVELOPMENT.md#what-the-owner-retest-exposed) explain why an attachment count can overstate useful pictures. This is a retrospective observation, separate from the public catalog test and the API benchmarks. The data omits chat text, private links, identifiers and image bytes.
