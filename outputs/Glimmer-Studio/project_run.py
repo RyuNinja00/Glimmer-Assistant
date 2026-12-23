@@ -298,6 +298,20 @@ def ran_no_tests(args, output, cwd):
     return bool(defines) and not re.search(r'__main__|unittest\.main\(|pytest\.main\(|(?m:^test\w*\()', text)
 
 
+def from_inside(args, folder, cwd):
+    """Commands start inside the project. Accept paths that repeat its own folder name."""
+    start = folder.replace('\\', '/').rstrip('/')
+
+    def local(word):
+        plain = word.replace('\\', '/').removeprefix('./').rstrip('/')
+        if plain == start:
+            return '.'
+        if plain.startswith(start+'/') and not (cwd/plain).exists():
+            return plain[len(start)+1:]
+        return word
+    return [local(a) for a in args]
+
+
 def advice(output, row):
     if row.get('stopped') == 'timeout':
         return 'Still running at the time limit. Raise timeout_seconds for slow work, or make sure it does not wait for input or serve forever.'
@@ -336,6 +350,7 @@ def register(w):
             log_path = scratch.parent/'log.txt'
             with log_path.open('w+b') as log:
                 for args in plan:
+                    args = from_inside(args, folder, cwd)
                     shown = subprocess.list2cmdline(args)
                     extra = {}
                     while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):

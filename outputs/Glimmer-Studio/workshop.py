@@ -795,7 +795,12 @@ def patch_copy(file:str,old_text:str,new_text:str,project:str='',start_line:int=
         origin=prev.get('origin','');sub='/'.join(inside[1:])
         if origin and (BOX.parent/origin).is_dir():origin+='/'+sub
         base={name:load_base(OUT/inside[0]).get(sub)}
-    return stage({name:updated},{name:src},project=project,source=rel(path),base=base,origin=origin,notes=notes)
+    out=json.loads(stage({name:updated},{name:src},project=project,source=rel(path),base=base,origin=origin,notes=notes))
+    home=path.relative_to(BOX.parent).parts
+    if len(home)>2:
+        # A lone file cannot be tested against the project it belongs to.
+        out['next']=f'This copy holds only {name}. To test the change inside the project, make it with revise_project on {"/".join(home[:2])} and run that copy.'
+    return js(out)
 def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,origin=None,notes=()):
     assets=assets or {}
     check(0<len(files)<=MAX_TEXT_FILES and sum(len(x) for x in files.values())<=MAX_TEXT_CHARS,f'Need 1-{MAX_TEXT_FILES} files within {MAX_TEXT_CHARS:,} characters')

@@ -62,7 +62,7 @@ Unsloth Studio lists every tool to the model only while the list stays within 10
 
 | Check | Result |
 | --- | --- |
-| `tests/harness_rc3.py` | 26 tests through a real MCP session: errors, awkward projects, credentials, the run and fix loop, process cleanup, apply, conflicts, undo, rollback, linked folders, import, saved plans, CAD outline and unchanged uncensored defaults |
+| `tests/harness_rc3.py` | 27 tests through a real MCP session: errors, awkward projects, credentials, the run and fix loop, process cleanup, apply, conflicts, undo, rollback, linked folders, import, saved plans, CAD outline and unchanged uncensored defaults |
 | `tests/harness_hard.py --self-test` | 24 tasks. Every checker accepts a worked solution and rejects no work |
 | A run that executes no tests | Reported as not passed, with the right command. Found when a live model ran a test file directly, saw exit code 0 and claimed success |
 | `import_github` | Downloaded and unpacked this repository's 1.6.3 release from GitHub |
@@ -76,7 +76,7 @@ Tests that expected the old behavior were changed, not removed. Credential tests
 ### Not tested
 
 - The Muse-Glimmer model has not used RC3 yet. The new tools are verified, the model's skill with them is not.
-- The Unsloth Studio desktop window. The tests used its real server and chat API, not the visible app. The small stand-in model did not finish the bug-fix task on a machine without a graphics card, so it says nothing about Muse-Glimmer.
+- The Unsloth Studio desktop window. The tests used its real server and chat API, not the visible app. The live chat used a small 4B stand-in model. In the last run it corrected the sample bug, though it ran out of time before proving it with a test. That says little about Muse-Glimmer.
 - A signed installer.
 
 ## Measure the model
