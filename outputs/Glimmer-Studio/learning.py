@@ -75,7 +75,17 @@ def safe(default=None):
             try:
                 with LOCK:
                     return fn(*args, **kwargs)
-            except (sqlite3.Error, OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+            except sqlite3.DatabaseError as exc:
+                if 'not a database' in str(exc) or 'malformed' in str(exc):
+                    # Keep the damaged file for the owner and start a new one, or learning would stay off.
+                    try:
+                        path = location()
+                        path.replace(path.with_name(f'damaged-{int(time.time())}.sqlite3'))
+                        _ready.discard(str(path))
+                    except OSError:
+                        pass
+                return default() if callable(default) else default
+            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
                 return default() if callable(default) else default
         run.__name__, run.__doc__ = fn.__name__, fn.__doc__
         return run

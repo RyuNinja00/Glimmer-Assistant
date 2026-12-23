@@ -164,8 +164,12 @@ def main():
     hidden = [c for v in results.values() for c in v[0] if c[0] == "mcp_tool_search"]
     print("TOOLS LISTED DIRECTLY" if not hidden else "TOOLS HIDDEN BEHIND SEARCH")
     assert not hidden
-    fixed = [c for c in results["fix"][0] if c[0] == "run_project" and c[2] and '"passed": true' in c[2]]
-    print("SMALL MODEL FIX", "passed its own test run" if fixed else "did not finish. Informational only")
+    copies = sorted((desk/"Results").glob("Code-*/shop.py"), key=lambda p: p.stat().st_mtime)
+    check = "import sys; sys.path.insert(0, sys.argv[1]); from shop import total; assert total([dict(price=3, qty=4)]) == 12"
+    fixed = bool(copies) and subprocess.run([sys.executable, "-B", "-c", check, str(copies[-1].parent)], capture_output=True).returncode == 0
+    claimed = [c for c in results["fix"][0] if c[0] == "run_project" and c[2] and '"passed": true' in c[2]]
+    print("SMALL MODEL FIX", "correct" if fixed else "not solved. Informational only")
+    assert fixed or not claimed, "A run was reported as passed although the bug is still there"
     if (desk/"learning_admin.py").is_file():
         shown = subprocess.run([*PY, str(desk/"learning_admin.py")], input="\n", text=True, encoding="utf8", capture_output=True, timeout=60)
         print(shown.stdout[:2500])

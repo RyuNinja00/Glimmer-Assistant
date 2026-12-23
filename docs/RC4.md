@@ -46,7 +46,7 @@ December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
 | Goal, steps and a one-line lesson from a finished `track_task` plan | `similar_finished_work` when a plan with a similar goal starts |
 
 - **Retired when wrong.** Each hint counts whether it helped. After it fails twice more than it helps it is no longer shown. Undoing an applied change retires that recipe.
-- **Private.** Stored in `outputs/Glimmer-Studio/Learning` on the PC and excluded from Git. No conversation text, file contents or argument values are logged, apart from short code excerpts of a repair, which are shown only in the same project. Credentials are removed. Lessons containing links are dropped.
+- **Private.** Stored in `outputs/Glimmer-Studio/Learning` on the PC and excluded from Git. It holds tool names, kinds of errors, error lines and commands from project runs, short code excerpts of repairs, and the goals, steps and lessons of finished plans. Conversations are never read. Code excerpts are shown only in the same project. Goals, steps and lessons can appear in another project with a similar goal. Credentials are removed. Lessons containing links are dropped.
 - **Yours to control.** **Learning.cmd** shows the failure rate by week, common problems and everything learned. Delete single entries or all of it, or switch learning off.
 - **What it is not.** The model's weights do not change. This improves what the model is told at the right moment.
 
@@ -70,7 +70,14 @@ December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
 
 ## Tests
 
-`tests/harness_rc4.py` has 21 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. Every RC3 and earlier suite also passes. Windows results: @WINDOWS4@
+`tests/harness_rc4.py` has 23 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. Every RC3 and earlier suite also passes. 
+
+| Windows check | Result |
+| --- | --- |
+| Every suite on Windows Server 2025 | Passed |
+| Real Unsloth Studio 2026.12.14 | 27 tools registered and listed directly to the model (3,512 tokens). A 1.6.3 installation updated, restored and updated again |
+| Speed tuner | Reloaded, measured and restored a model through the real load API. That machine has no graphics card, so its numbers mean nothing for a 4070 Ti |
+| Live chat with a small stand-in model | The tool loop and learning log worked. The model did not fix the sample bug. It ran a test file that executes no tests and claimed success, which led to the RC3 fix that reports such a run as not passed |
 
 **Not tested.** Whether learning raises the real pass rate, and any speed figure on the 4070 Ti. Both need the owner's PC. `tests/harness_hard.py --learn` measures the first. Without that option each task starts fresh, which gives the baseline.
 

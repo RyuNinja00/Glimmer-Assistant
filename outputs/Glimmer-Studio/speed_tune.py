@@ -113,6 +113,9 @@ def tune(studio, base, trial=measure, vram=free_vram, say=print):
             state = studio.load(dict(options, force_reload=True))
             if base.get('max_seq_length') and state.get('context_length') and state['context_length'] < base['max_seq_length']:
                 raise RuntimeError(f"context shrank to {state['context_length']}")
+            wanted = options.get('speculative_type')
+            if wanted == 'dflash' and (state.get('spec_fallback_reason') or state.get('spec_drafter_kind') not in (None, 'dflash')):
+                raise RuntimeError('no drafter is available for this model')
             row.update(trial(studio, state['active_model']))
             memory = vram()
             if memory:

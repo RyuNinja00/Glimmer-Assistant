@@ -128,6 +128,11 @@ class Projects(Workspace):
         self.project("Rooms", {"shape.py": self.CODE, "test_shape.py": self.TEST})
         self.assertNotIn("seen_before", self.ok("run_project", folder="Inbox/Rooms", commands=["python -m unittest"]))
 
+    def test_a_run_without_tests_is_never_learned_as_good(self):
+        self.project("Shape", {"shape.py": self.CODE, "test_shape.py": self.TEST})
+        self.assertFalse(self.ok("run_project", folder="Inbox/Shape", commands=["python test_shape.py"])["passed"])
+        self.assertEqual(learning.known_checks("Shape"), [])
+
     def test_setup_steps_carry_over_between_projects(self):
         error = "Traceback\nModuleNotFoundError: No module named 'left_pad'\n"
         learning.ran("One", "Inbox/One", ["pytest -q"], error, False)
@@ -165,6 +170,9 @@ class Safety(Workspace):
         learning._ready.clear()
         self.assertEqual(self.ok("calculate", expression="2+2")["result"], 4)
         self.fails("calculate", "Division by zero", expression="1/0")
+        # The damaged file is set aside and learning carries on.
+        self.assertEqual(learning.report()["failed"], 1)
+        self.assertEqual(len(list(learning.location().parent.glob("damaged-*"))), 1)
         learning.forget("all")
         learning.SETTINGS.write_text('{"enabled": "off"}')
         self.ok("calculate", expression="3+3")
@@ -236,6 +244,17 @@ class Speed(unittest.TestCase):
                                             vram=lambda o: 100 if o["n_ubatch"] == 2048 else 900, fail=("dflash",))
         self.assertEqual((best, gain), (self.BASE, 0.0))
         self.assertEqual(sum("skipped" in r for r in rows), 2)
+
+    def test_a_missing_drafter_is_not_credited(self):
+        class Fake:
+            def load(self, options):
+                self.spec = options["speculative_type"]
+                return dict(active_model="m", context_length=49152, spec_drafter_kind="ngram", spec_fallback_reason="drafter not found" if self.spec == "dflash" else None)
+        fake = Fake()
+        best, rows, _ = speed_tune.tune(fake, self.BASE, lambda *_: dict(first_read_s=1, follow_up_s=1, tokens_per_s=40, step_s=5 if fake.spec == "dflash" else 10),
+                                        lambda: None, lambda *_: None)
+        self.assertEqual(best, self.BASE)
+        self.assertIn("no drafter", next(r["skipped"] for r in rows if "drafter" in r["name"]))
 
     def test_stops_when_current_settings_fail(self):
         with self.assertRaises(RuntimeError):
