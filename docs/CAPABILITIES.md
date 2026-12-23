@@ -1,5 +1,14 @@
 # Workshop capability changes and verification
 
+## RC4 learning, call repair and speed tuning · December 23, 2026
+
+**Approval.** The owner asked for self-learning, smart tool calling and speed on a 12 GB RTX 4070 Ti. See [the RC4 record](RC4.md).
+
+- **Added.** A private log of tool outcomes with hints, repairs, remembered commands and recipes. `edits` on `run_project` and `lesson` on `track_task`. Owner-only **Learning.cmd** and **Speed test.cmd**. No tool was added or removed.
+- **Side effects.** Failed calls can carry one extra sentence. Finished plans can carry up to two earlier examples. A learned hint can be wrong and costs a few tokens until it is retired.
+- **Permissions.** `run_project` with `edits` stages a copy and runs it under the approval `run_project` already asks for. `revise_project` still never runs anything.
+- **Reverse it.** Switch learning off or delete it in **Learning.cmd**. Remove the Learning folder to erase all of it. Restore RC3 with `Update Glimmer.cmd --restore`.
+
 ## RC3 competence tools and visible errors · December 22, 2026
 
 **Approval.** The owner asked for everything needed to make RC3 a competent assistant, without changing its uncensored nature or adding blocks. The [RC3 record](RC3.md) covers behavior, tests and gaps.

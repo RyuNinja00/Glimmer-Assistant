@@ -2,6 +2,8 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
+**You are viewing the preliminary RC4 branch.** It adds [learning from use, better tool calling and a speed tuner](docs/RC4.md).
+
 **`main` holds 2.0.0-rc.3, a source release.** The download below is the signed stable 1.6.3 and does not include it. [What RC3 adds, how to update and what is untested](docs/RC3.md)
 
 RC3 lets Glimmer run a project's tests and fix what fails, apply an approved change to your real folder with undo, keep a plan across chats and work on public GitHub projects. It stays local and uncensored.

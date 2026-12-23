@@ -20,6 +20,11 @@ Open the saved assistant or choose **More → Assistants → Glimmer Workshop** 
 
 Running a project starts real programs with your Windows permissions. Read the approval request first. **Run settings.json** can turn this off. See [the RC3 record](../../docs/RC3.md).
 
+## New in RC4
+
+- Glimmer remembers what fixed earlier mistakes, which test commands work for each project and how finished tasks were done. Open **Learning.cmd** to see, delete or switch off anything it learned.
+- **Speed test.cmd** finds the fastest settings for your graphics card. Load your usual model first.
+
 ## What happens automatically
 
 New code revisions and CAD builds save a small .workshop.json record in their own output folder. It contains the project name, source, changed file names, time and a hash of the verification record. A follow-up can locate the latest tracked copy without a timestamped path. The helper rechecks recorded file hashes and looks for browser reports belonging to that exact manifest. It shows the last four matching checks. A changed or missing tracked file invalidates the reported pass. Added files outside the manifest are not covered. No conversation log, cloud index, startup service or background folder watcher is created.

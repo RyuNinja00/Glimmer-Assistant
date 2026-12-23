@@ -1,5 +1,11 @@
 # Glimmer Workshop development handoff
 
+## RC4 branch · December 23, 2026
+
+This branch is a preliminary **2.0.0-rc.4** on top of RC3 and is not merged. Read [the RC4 plan and record](docs/RC4.md). New files are [learning.py](outputs/Glimmer-Studio/learning.py), [call_repair.py](outputs/Glimmer-Studio/call_repair.py), [speed_tune.py](outputs/Glimmer-Studio/speed_tune.py) and [learning_admin.py](outputs/Glimmer-Studio/learning_admin.py), tested by [harness_rc4.py](tests/harness_rc4.py).
+
+Two rules for this work: learned text goes only into tool results, never the prompt or tool list, and learning must fail silently so it can never break a tool. Start with the owner's speed test and the two-round benchmark listed under "Next for RC4".
+
 ## Start here · RC3 · December 22, 2026
 
 `main` now holds **2.0.0-rc.3** as source. Read [AGENTS.md](AGENTS.md), then [the RC3 record](docs/RC3.md). It lists every change, limit and untested path. The signed stable download is still 1.6.3. The owner's installed copy has not been updated.

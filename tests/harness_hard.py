@@ -5,6 +5,7 @@
   --effort high          Compare reasoning effort. Also --temperature.
   --out runs.jsonl       Append sanitized results. Keep this file private.
   --compare A B          Pass rates of two result files side by side.
+  --learn FOLDER         Keep what is learned between tasks and rounds, then compare the rounds.
 
 Only synthetic projects are used. Online tools are refused. Nothing here touches Inbox or Results.
 """
@@ -26,11 +27,13 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 DESK = ROOT/"outputs/Glimmer-Studio"
 sys.path[:0] = [str(DESK), str(ROOT/"work")]
+import learning
 import project_apply
 import workshop as w
 from mcp import ClientSession
 from mcp.shared.memory import create_client_server_memory_streams
 
+LEARN = None
 ONLINE = {"deep_research", "shop_compare", "browser_read", "github_snapshot", "import_github"}
 TASKS = {}
 
@@ -508,6 +511,11 @@ class space:
         root = Path(self.temp.name).resolve()
         self.patches = [patch.object(w, "BOX", root/"Inbox"), patch.object(w, "OUT", root/"Results"),
                         patch.object(project_apply, "LINKS", root/"links.json")]
+        if LEARN:
+            self.patches.append(patch.object(learning, "location", lambda: LEARN/"experience.sqlite3"))
+        else:
+            learning._recent.clear()
+            learning._shown.clear()
         for p in self.patches:
             p.start()
         w.BOX.mkdir()
@@ -657,6 +665,11 @@ async def live(args, cases):
                         f.write(json.dumps(row)+"\n")
     await with_client(work)
     by_case = summarize(rows, "Total")
+    if LEARN:
+        for number in range(args.repeat):
+            part = [r for r in rows if r["attempt"] == number]
+            summarize(part, f"Round {number+1}")
+            print(f"  tool errors per task {sum(r['errors'] for r in part)/max(1, len(part)):.2f}")
     print("Weakest:", ", ".join(f"{c} {sum(v)}/{len(v)}" for c, v in sorted(by_case.items(), key=lambda x: sum(x[1])/len(x[1])) if not all(v)) or "none")
 
 
@@ -673,9 +686,13 @@ if __name__ == "__main__":
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--out")
     parser.add_argument("--compare", nargs=2)
+    parser.add_argument("--learn", type=Path)
     options = parser.parse_args()
     logging.disable(logging.CRITICAL)
     chosen = options.cases or list(TASKS)
+    if options.learn:
+        LEARN = options.learn.resolve()
+        LEARN.mkdir(parents=True, exist_ok=True)
     if options.compare:
         compare(*options.compare)
     elif options.self_test:

@@ -33,3 +33,50 @@ December 23, 2026 · Branch `rc4`, built on [RC3](RC3.md). Not merged to `main`.
 4. Edit and run in one call.
 5. Speed tuner.
 6. Owner screen, tests, Windows checks.
+
+## What is built
+
+### Gets better with use
+
+| What it learns | When it comes back |
+| --- | --- |
+| The change in arguments that turned a failed tool call into a working one | Added to the same kind of error next time: "This worked before: add start_line (number)." |
+| Which commands passed for a project | First in `suggested_checks` when mapping or changing that project |
+| The code change or setup step that cleared a specific error | `seen_before` in a later `run_project` result with the same error |
+| Goal, steps and a one-line lesson from a finished `track_task` plan | `similar_finished_work` when a plan with a similar goal starts |
+
+- **Retired when wrong.** Each hint counts whether it helped. After it fails twice more than it helps it is no longer shown. Undoing an applied change retires that recipe.
+- **Private.** Stored in `outputs/Glimmer-Studio/Learning` on the PC and excluded from Git. No conversation text, file contents or argument values are logged, apart from short code excerpts of a repair, which are shown only in the same project. Credentials are removed. Lessons containing links are dropped.
+- **Yours to control.** **Learning.cmd** shows the failure rate by week, common problems and everything learned. Delete single entries or all of it, or switch learning off.
+- **What it is not.** The model's weights do not change. This improves what the model is told at the right moment.
+
+### Calls tools better
+
+- Obvious variants work the first time: `path` for `file`, a plain string where a list is needed, `old_string` and `new_string` in edits, a single edit without a list. Values are never guessed, and two possible meanings stay an error.
+- Argument mistakes give one line with the full shape of the call instead of a long validation dump.
+- Repeating an identical failed call is pointed out, so the model changes approach instead of looping.
+
+### Faster on a 4070 Ti
+
+- **Edit and test in one call.** `run_project` accepts `edits`. Each round of fixing now takes one model turn instead of two.
+- **Stable start of the chat.** A test proves that nothing learned changes the tool list or prompt, which keeps prompt caching effective.
+- **Speed test.cmd** measures your card. It reloads the current model with larger prompt batches and different speculation modes, runs an agent-like test and keeps a setting only if it is at least 4% faster and leaves 400 MiB of graphics memory free. It never changes model, context or GPU layers. You decide whether to keep the result.
+
+## Use it
+
+1. Update from this branch with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation).
+2. Load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It takes several minutes.
+3. Work normally for a week, then open **Learning.cmd** and compare the failure rate by week.
+
+## Tests
+
+`tests/harness_rc4.py` has 21 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. Every RC3 and earlier suite also passes. Windows results: @WINDOWS4@
+
+**Not tested.** Whether learning raises the real pass rate, and any speed figure on the 4070 Ti. Both need the owner's PC. `tests/harness_hard.py --learn` measures the first. Without that option each task starts fresh, which gives the baseline.
+
+## Next for RC4
+
+1. Run the speed test on the 4070 Ti and record the numbers here.
+2. Run `tests/harness_hard.py --repeat 4 --learn C:\glimmer-learning --out learned.jsonl`. It keeps what was learned between rounds and compares them. This is the direct test of "gets better with use".
+3. If the drafter is refused or slow at 12 GB, test it with a smaller model file against quality in `harness_hard.py`.
+4. Use the common problems list from **Learning.cmd** to improve tool descriptions within the size budget.
