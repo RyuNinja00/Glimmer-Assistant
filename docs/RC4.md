@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.4 · preliminary
 
-December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Preliminary: not yet measured with Muse-Glimmer or on a 4070 Ti. Stable signed download: 1.6.3.
+December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
 
 **Goal.** Glimmer should get better the more it is used, choose and call tools well, and run as fast as an RTX 4070 Ti (12 GB), 32 GB RAM and an NVMe drive allow. It stays local, uncensored and under the owner's control.
 
@@ -95,6 +95,24 @@ Muse-Glimmer 1.5 30B IQ3_XXS, 49,152 context, 53 GPU layers, q8_0 cache. Eight t
 Nothing beat the current settings. Prompt batch 2048 left too little graphics memory and no drafter is available for this model.
 
 **Fault found and fixed.** The first version timed each setting twice and accepted any 4% difference. It measured auto and ngram 21% apart although both use ngram, so it could recommend a change that does nothing. The tuner now ignores the first round after a load and repeats every apparent gain in turns before keeping it. On the same PC the fixed version kept the current settings. Started with speculation off, it confirmed ngram as 19% faster. `--quick` uses the same rule with a smaller test. The GitHub Windows check has not been rerun.
+
+### Weakest tasks · December 24, 2026
+
+RC4 (`7670423`) and this version, same PC, model and settings as the speed test. All 26 tasks in `tests/harness_hard.py` ran twice on each version. The four related tasks ran twice more. The order was mixed.
+
+| Task | RC4 | This version |
+| --- | --- | --- |
+| Total of filtered CSV rows | 4 of 4, 78.7 s, 10.2 calls | 4 of 4, 7.4 s, 1 call |
+| Largest group in a CSV (new task) | 4 of 4, 30.3 s | 4 of 4, 17.0 s |
+| Write useful tests | 3 of 4, 74.2 s | 4 of 4, 67.1 s |
+| Strengthen weak tests (new task) | 4 of 4, 54.5 s | 4 of 4, 50.9 s |
+| The other 22 tasks | 44 of 44 | 44 of 44 |
+
+**CSV.** RC4 had no way to filter rows, so the model added them by hand. In an earlier set of six, three runs failed by resending a calculation over the old 300-character limit. An earlier build of this version passed 6 of 6 in 6.5 s. `summarize_csv` now filters, multiplies and groups in one exact call, and `calculate` takes 2,000 characters.
+
+**Tests.** The earlier score of 1 in 12 was mostly the benchmark's fault. The model wrote good tests, then broke the code on purpose to prove them and left that broken copy as the newest one. The benchmark graded that copy. It now grades the copy handed over. The habit was still a risk, because work continued later could pick up the broken copy. `break_code` runs the same proof on a temporary copy and saves nothing broken.
+
+**Read with care.** Two to four runs per task can show a large change, such as the CSV time. They cannot show small ones. The test-writing scores and times are too close to call a gain. RC4's one failure there was a delivered `parse.py` that had been changed.
 
 ## Next for RC4
 

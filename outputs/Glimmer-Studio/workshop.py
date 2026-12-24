@@ -217,7 +217,7 @@ def pending(kind):
 def rel(p): return p.relative_to(BOX.parent).as_posix()
 @tool()
 def list_files(folder:str="Inbox",offset:int=0)->str:
-    """Browse one Inbox or Results directory. Newest Results first. Page via next_offset. For project analysis project_map already lists files recursively."""
+    """Browse one Inbox or Results directory. Newest Results first. Page via next_offset."""
     path=parts(folder.rstrip('/\\'))
     directory=owned(OUT if path[0]=='Results' else BOX)
     if path[0] in ('Inbox','Results'):path=path[1:]
@@ -341,16 +341,25 @@ def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,en
     return js(_slice_body(target,_load_readable(target),fl,contains,first_column,el,context_lines))
 
 @tool()
-def summarize_csv(file:str)->str:
-    """Calculate exact row and missing counts and descriptive statistics of numeric columns in a UTF-8 CSV in Inbox or Results."""
+def summarize_csv(file:str,where:str='',value:str='',group_by:str='')->str:
+    """Exact CSV totals and statistics. Never add rows by hand: where filters ("kind == 'bolt' and mm > 2"), value totals a formula ("mm*grams"), group_by splits by a column."""
     rows=csv.reader(io.StringIO(read(file)))
     headers=[h.strip() for h in next(rows,[])]
     check(0<len(headers)<=60 and len(set(headers))==len(headers) and all(0<len(x)<=90 for x in headers),'Need unique column names')
-    cols=[[] for _ in headers]; n=0
+    table=[]
     for row in rows:
         if not row:continue
-        check(len(row)==len(headers) and n<60000,'Inconsistent CSV or over 60000 rows')
-        n+=1
+        check(len(row)==len(headers) and len(table)<60000,'Inconsistent CSV or over 60000 rows')
+        table.append(row)
+    answer={}
+    if where.strip() or value.strip() or group_by.strip():
+        table,answer=csv_query.query(headers,table,where,value,group_by)
+        for group in answer.get('groups',[]):group['group']=redact(group['group'])[:60]
+        if 'note' in answer:answer['note']=redact(answer['note'])
+        # The question was a calculation. Column statistics would only bury the answer.
+        if value.strip() or group_by.strip():return js(answer)
+    cols=[[] for _ in headers]; n=len(table)
+    for row in table:
         for col,val in zip(cols,row):
             if val.strip():col.append(val.strip())
     from collections import Counter
@@ -373,11 +382,12 @@ def summarize_csv(file:str)->str:
             item['unique']=len(counts)
             item['top_values']=[[redact(k)[:60],c] for k,c in counts.most_common(5)]
             if nums and len(bad)<=max(3,len(col)//5):item['non_numeric_examples']=list(dict.fromkeys(bad))[:4]
-    return js(dict(rows=n,columns=result))
+    return js({'rows':n,**answer,'columns':result})
 @tool()
 def calculate(expression:str)->str:
-    """Numeric engineering math. Whole numbers stay exact. Use + - * / // % **, pi, e, sqrt, trig in radians (sin, atan2, degrees...), hypot, log, log10, exp, round, floor, ceil, min, max, factorial, gcd, comb. State units separately. No code."""
-    check(0<len(expression)<=300,'Expression too long')
+    """Numeric engineering math. Whole numbers stay exact. Use + - * / // % **, pi, e, sqrt, trig in radians (sin, atan2, degrees...), hypot, log, log10, exp, round, floor, ceil, min, max, factorial, gcd, comb. No units or code."""
+    check(expression.strip(),'Give an expression such as (12.5+3)*2')
+    check(len(expression)<=2000,f'Expression has {len(expression)} characters and the limit is 2000. Split it into parts and add the results. For numbers in a CSV use summarize_csv with where and value')
     whole=lambda *v:all(type(x) is int for x in v)
     def power(a,b):
         if whole(a,b) and b>=0 and abs(a).bit_length()*b<=2048:return a**b
@@ -419,6 +429,8 @@ def calculate(expression:str)->str:
         result=ev(ast.parse(expression.strip(),mode='eval').body)
     except ZeroDivisionError as exc:
         raise Feedback('Division by zero') from exc
+    except (RecursionError,MemoryError) as exc:
+        raise Feedback('Expression has too many parts. Split it and add the results') from exc
     except (ArithmeticError,SyntaxError) as exc:
         raise Feedback('Invalid or out-of-range calculation. Write plain math such as (12.5+3)*2') from exc
     return js(dict(expression=expression,result=result))
@@ -940,7 +952,7 @@ def save_handoff(project:str,summary:str,next_steps:list[str],decisions:list[str
     return js(dict(file=rel(p),path=str(p),verified=p.read_text('utf8')==body))
 @tool()
 def find_handoffs(project:str)->str:
-    """Retrieve the latest saved project handoffs by exact project name, newest first. Use for continuity and when resuming."""
+    """Retrieve the latest saved project handoffs by exact project name, newest first."""
     return js(handoff_previews(saved_notes(project)))
 
 def saved_notes(project):
@@ -958,7 +970,7 @@ def handoff_previews(notes,limit=3600):
 
 @tool(online=True)
 def github_snapshot(repository:str)->str:
-    """Read a PUBLIC GitHub owner/repo explicitly named by the user. Returns metadata, recent commits and open issues with links. Read only."""
+    """Read a PUBLIC GitHub owner/repo explicitly named by the user. Returns metadata, recent commits and open issues with links."""
     import requests
     check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}',repository) and '..' not in repository and not repository.endswith('/.'),'Use owner/repo')
     with requests.Session() as s:
@@ -1131,6 +1143,23 @@ def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool
 def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
     """Stage a whole text project into a NEW Results folder. folder is Inbox/Name or Results/Code-... . Each edit is {file,old,new} with exact unique text (optional start_line, end_line), {file,content} to create or fully rewrite a file, or {file,delete:true}. Filenames relative to folder. Use [] for unchanged copy. Keeps supported text and local raster images, verifies syntax and records diff. No edits in place."""
     files,skipped,assets=bundle(folder)
+    result,notes=edited(folder,files,assets,edits)
+    root=BOX.parent/Path(*parts(folder.rstrip('/\\')))
+    base=load_base(root) if folder.replace('\\','/').startswith('Results/') else {n:digest((root/n).read_bytes()) for n in files}
+    r=json.loads(stage(result,files,assets,project=project,source='/'.join(parts(folder.rstrip('/\\'))),omitted=skipped,base=base,notes=notes))
+    manifest=r.pop('files')
+    changed=[n for n in result if files.get(n)!=result[n]]+[n for n in files if n not in result]
+    # RC1 counts only text in file_count and unchanged_count. All bundled
+    # images are copied verbatim, so include them in the project totals.
+    totals={}
+    if assets:
+        totals=dict(total_files=len(manifest),total_unchanged=len(manifest)-len(changed),
+                    unchanged_text=r['unchanged_count'],unchanged_images=len(assets))
+    r={'changed':changed,**totals,**r,'omitted':skipped[:12],'files':manifest}
+    return js(r)
+
+def edited(folder,files,assets,edits):
+    """The project text after the edits, and notes on how they matched. Nothing is written."""
     check(len(edits)<=60 and len(js(edits))<400000,'Use fewer or smaller edits')
     result=files.copy()
     notes=[]
@@ -1163,19 +1192,7 @@ def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
         result[name]=_apply_unique_edit(result[name],edit['old'],edit['new'],name,edit.get('start_line',0),edit.get('end_line',0),notes=notes)
     check(not edits or result!=files,'Edits canceled out')
     check(result,'A project needs at least one file')
-    root=BOX.parent/Path(*parts(folder.rstrip('/\\')))
-    base=load_base(root) if folder.replace('\\','/').startswith('Results/') else {n:digest((root/n).read_bytes()) for n in files}
-    r=json.loads(stage(result,files,assets,project=project,source='/'.join(parts(folder.rstrip('/\\'))),omitted=skipped,base=base,notes=notes))
-    manifest=r.pop('files')
-    changed=[n for n in result if files.get(n)!=result[n]]+[n for n in files if n not in result]
-    # RC1 counts only text in file_count and unchanged_count. All bundled
-    # images are copied verbatim, so include them in the project totals.
-    totals={}
-    if assets:
-        totals=dict(total_files=len(manifest),total_unchanged=len(manifest)-len(changed),
-                    unchanged_text=r['unchanged_count'],unchanged_images=len(assets))
-    r={'changed':changed,**totals,**r,'omitted':skipped[:12],'files':manifest}
-    return js(r)
+    return result,notes
 
 @tool(write=True,name='revise_project')
 def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=False)->str:
@@ -1369,7 +1386,7 @@ def latest_summary(root,rec):
 
 @tool()
 def resume_project(project:str='')->str:
-    """Resume by project name or list recent choices if empty. Returns latest copy, browser checks, memory, blockers, next steps and note previews. Use find_handoffs for longer previews."""
+    """Resume by project name or list recent choices if empty. Returns latest copy, browser checks, memory, blockers, next steps and note previews."""
     query=project.strip().rstrip('/\\')
     if query.lower().startswith(('inbox/','inbox\\')):query=parts(query)[1]
     if query:clean(query)
@@ -1450,6 +1467,7 @@ def resume_project(project:str='')->str:
 sys.path.insert(0,str(ROOT))
 import learning
 import call_repair
+import csv_query
 learning.register(sys.modules[__name__])
 import project_memory as memory
 import project_tasks as tasks

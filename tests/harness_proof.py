@@ -1,0 +1,151 @@
+"""Proving tests with a deliberate bug, and exact CSV answers. Offline, synthetic data, real MCP session."""
+import json
+from pathlib import Path
+import random
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from harness_rc3 import Workspace, w
+
+PARSE = "def parse(text):\n    y, m, d = (int(x) for x in text.split('-'))\n    if not 1 <= m <= 12:\n        raise ValueError('month')\n    return y, m, d\n"
+WEAK = "import unittest\nfrom parse import parse\nclass T(unittest.TestCase):\n    def test_ok(self): self.assertEqual(parse('2026-12-31'), (2026, 12, 31))\n"
+STRONG = WEAK+"    def test_month(self):\n        with self.assertRaises(ValueError): parse('2026-13-01')\n"
+RUN = ["python -m unittest"]
+BUG = [dict(file="parse.py", old="<= 12", new="<= 13")]
+
+
+class BreakCode(Workspace):
+    def copies(self):
+        return sorted(p.name for p in w.OUT.glob("Code-*"))
+
+    def test_good_tests_catch_the_bug_and_nothing_broken_is_kept(self):
+        self.project("Date", {"parse.py": PARSE})
+        out = self.ok("run_project", folder="Inbox/Date", commands=RUN, edits=[dict(file="test_parse.py", content=STRONG)], break_code=BUG)
+        self.assertTrue(out["passed"])
+        self.assertTrue(out["break_code"]["tests_caught_it"], out)
+        self.assertEqual(out["break_code"]["changed"], ["parse.py"])
+        self.assertNotIn("hint", out["break_code"])
+        self.assertEqual(len(self.copies()), 1)
+        self.assertEqual((w.OUT/self.copies()[0]/"parse.py").read_text(), PARSE)
+        self.assertEqual((w.BOX/"Date/parse.py").read_text(), PARSE)
+        # A new chat continues from the working copy, and its run still counts as passed.
+        latest = self.ok("resume_project", project="Date")["latest"]
+        self.assertTrue(latest["last_run"]["passed"])
+        self.assertNotIn("<= 13", json.dumps(self.ok("read_file", file=out["folder"]+"/parse.py")))
+
+    def test_weak_tests_are_reported(self):
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": WEAK})
+        out = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=BUG)
+        self.assertTrue(out["passed"])
+        self.assertFalse(out["break_code"]["tests_caught_it"])
+        self.assertIn("nothing tests it", out["break_code"]["hint"])
+        self.assertEqual(self.copies(), [])
+
+    def test_code_that_does_not_load_is_no_proof(self):
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": WEAK})
+        for bug in ([dict(file="parse.py", old="def parse(text):", new="def parse(text:")], [dict(file="parse.py", old="def parse", new="def other")],
+                    [dict(file="parse.py", delete=True)]):
+            proof = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=bug)["break_code"]
+            self.assertFalse(proof["tests_caught_it"], bug)
+            self.assertIn("proves nothing", proof["hint"])
+
+    def test_a_mistake_in_the_bug_keeps_the_real_run(self):
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": STRONG})
+        for bug, reason in (([dict(file="parse.py", old="missing text", new="x")], "was not tried"),
+                            ([dict(file="test_parse.py", old="2026-13-01", new="2026-12-01")], "not the tests"),
+                            ([dict(file="parse.py", old="<= 12", new="<= 12")], "was not tried")):
+            out = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=bug)
+            self.assertTrue(out["passed"])
+            self.assertFalse(out["break_code"]["tests_caught_it"])
+            self.assertIn(reason, out["break_code"]["hint"])
+
+    def test_failing_tests_come_first(self):
+        self.project("Date", {"parse.py": PARSE.replace("<= 12", "<= 13"), "test_parse.py": STRONG})
+        out = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=[dict(file="parse.py", old="<= 13", new="<= 14")])
+        self.assertFalse(out["passed"])
+        self.assertIn("did not pass on the unbroken code", out["break_code"]["hint"])
+
+    def test_wrong_spelling_of_the_arguments_is_repaired(self):
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": STRONG})
+        out = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=dict(path="parse.py", old_string="<= 12", new_string="<= 13"))
+        self.assertTrue(out["break_code"]["tests_caught_it"])
+
+    def test_the_log_is_the_real_run(self):
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": STRONG})
+        out = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=BUG)
+        self.assertNotIn("FAILED", (w.OUT.parent/out["log"]).read_text())
+        self.assertIn("FAILED", out["break_code"]["output"])
+
+
+class Csv(Workspace):
+    def table(self, text, name="t.csv"):
+        self.project("", {name: text})
+        return "Inbox/"+name
+
+    def ask(self, file, **args):
+        return self.ok("summarize_csv", file=file, **args)
+
+    def test_random_tables_match_plain_python(self):
+        rng = random.Random(3)
+        for _ in range(12):
+            rows = [(i, rng.choice(["North", "South"]), rng.randint(1, 9), rng.randint(5, 80), rng.choice(["ok", "cancelled"])) for i in range(rng.randint(1, 300))]
+            file = self.table("id,region,qty,unit_price,status\n"+"".join(",".join(map(str, r))+"\n" for r in rows))
+            good = [r for r in rows if r[1] == "North" and r[4] != "cancelled" and r[2] >= 3]
+            out = self.ask(file, where="region == 'North' and status != 'cancelled' and qty >= 3", value="qty*unit_price")
+            self.assertEqual((out["matching_rows"], out["rows"]), (len(good), len(rows)))
+            self.assertEqual(out["value"].get("total", 0), sum(r[2]*r[3] for r in good))
+            grouped = {g["group"]: g["total"] for g in self.ask(file, value="qty*unit_price", group_by="region")["groups"]}
+            self.assertEqual(grouped, {n: sum(r[2]*r[3] for r in rows if r[1] == n) for n in {r[1] for r in rows}})
+
+    def test_money_is_exact(self):
+        file = self.table('item,price\n'+'a,0.10\n'*30+'b,"$1,234.50"\n')
+        self.assertEqual(self.ask(file, value="price")["value"]["total"], 1237.5)
+
+    def test_sql_habits_names_and_wrappers(self):
+        file = self.table("Unit Price,Region,class\n2,North,a\n3,South,b\n5,North,b\n")
+        self.assertEqual(self.ask(file, where="region = 'North' AND `class` <> 'a'", value="sum(`Unit Price`)")["value"]["total"], 5)
+        self.assertEqual(self.ask(file, where="Region IN ('North','South') and not `Unit Price` < 3")["matching_rows"], 2)
+        self.assertEqual(self.ask(file, filter="Region == 'South'")["matching_rows"], 1)
+
+    def test_text_numbers_and_dates(self):
+        file = self.table("code,qty,day,local\n007,10,2026-01-05,05/01/2026\n7,9,2026-02-01,01/02/2026\n")
+        self.assertEqual(self.ask(file, where="code == '007'")["matching_rows"], 1)
+        self.assertEqual(self.ask(file, where="qty > '9'")["matching_rows"], 1)
+        self.assertEqual(self.ask(file, where="day >= '2026-02-01'")["matching_rows"], 1)
+        self.fails("summarize_csv", "do not sort as text", file=file, where="local > '02/01/2026'")
+
+    def test_gaps_and_text_are_reported_not_hidden(self):
+        file = self.table("qty,price,who\n1,2,North\n,3,north \n4,n/a,North\n2,5,North\n")
+        out = self.ask(file, where="who == 'North'", value="qty*price")
+        self.assertEqual((out["value"]["total"], out["skipped_not_numeric"], out["not_numeric_examples"]), (12, 1, ["n/a"]))
+        self.assertEqual(sum(out["similar_text_treated_as_different"].values()), 1)
+        self.assertEqual(self.ask(file, value="qty*price")["skipped_empty"], 1)
+        self.assertIn("'North'", self.ask(file, where="who == 'East'")["note"])
+
+    def test_refusals_explain_themselves(self):
+        file = self.table("a,b\n1,x\n")
+        for where, text in (("c == 1", "Columns: a, b"), ("__import__('os')", "Unsupported"), ("a.real == 1", "Unsupported"), ("a ==", "Cannot read"),
+                            ("b > 1", "Check the column"), ("a", "needs a comparison"), ("[x for x in a] == 1", "Unsupported"), ("a/0 > 1", "divides by zero"),
+                            ("a**9999 > 1", "Unsupported")):
+            self.fails("summarize_csv", text, file=file, where=where)
+        self.fails("summarize_csv", "No column zz", file=file, group_by="zz")
+
+    def test_long_sums_work_or_say_what_to_do(self):
+        numbers = list(range(100, 500))
+        self.assertEqual(self.ok("calculate", expression="+".join(map(str, numbers)))["result"], sum(numbers))
+        self.fails("calculate", "summarize_csv", expression="+".join(["100"]*600))
+        # Many short terms nest deeply. They must give an answer or a clear reason, never an internal error.
+        error, text = self.call("calculate", expression="+".join("1"*1000))
+        self.assertTrue("Split it" in text if error else json.loads(text)["result"] == 1000, text)
+
+    def test_plain_summary_is_unchanged(self):
+        out = self.ask(self.table("x,y\n4,\n6,1\n"))
+        self.assertEqual((out["rows"], out["columns"]["x"]["mean"], out["columns"]["y"]["missing"]), (2, 5, 1))
+        self.assertEqual(set(out), {"rows", "columns"})
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run without -O")
+    unittest.main(verbosity=1, defaultTest=["BreakCode", "Csv"])

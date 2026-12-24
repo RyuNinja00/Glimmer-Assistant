@@ -29,7 +29,7 @@ SHORT = {
     "inspect_image": "Inspect local pictures and screenshots with vision, pixel checks or OCR.",
     "list_files": "Browse Inbox and Results folders, files and recent outputs. Page via next_offset.",
     "read_file": "Read text lines, PDF pages, Word paragraphs or Excel cells. No OCR.",
-    "summarize_csv": "CSV statistics, mean, missing values and row counts.",
+    "summarize_csv": "Exact CSV totals: filter rows, total a formula, group by a column, mean, missing values and row counts.",
     "calculate": "Evaluate arithmetic, engineering math, powers and trig in radians. No code.",
     "check_fit": "Check aligned XYZ dimensions and clearance per side. No rotations.",
     "inspect_cad": "Measure STL or STEP geometry, fit and original DryBox lid height (tray_lid).",

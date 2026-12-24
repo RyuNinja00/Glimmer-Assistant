@@ -19,6 +19,10 @@ NAMES = {
     'old_text': ('old', 'old_string', 'find'),
     'new_text': ('new', 'new_string', 'replace'),
     'project': ('project_name', 'name'),
+    'where': ('filter', 'condition', 'query'),
+    'value': ('expression', 'formula', 'sum'),
+    'group_by': ('groupby', 'by'),
+    'break_code': ('mutation', 'mutations', 'break_edits'),
 }
 EDIT = {'file': ('path', 'filename', 'file_path'), 'old': ('old_text', 'old_string', 'old_str', 'find', 'search'),
         'new': ('new_text', 'new_string', 'new_str', 'replace', 'replacement'), 'content': ('contents', 'text', 'body')}
@@ -80,9 +84,11 @@ def repair(arguments, properties):
         elif type(value) in (int, float) and item in ('integer', 'number'):
             data[name] = [value]
             changed += 1
-    if isinstance(data.get('edits'), list):
+    for name in ('edits', 'break_code'):
+        if not isinstance(data.get(name), list):
+            continue
         fixed = []
-        for edit in data['edits']:
+        for edit in data[name]:
             if isinstance(edit, dict):
                 edit = dict(edit)
                 count = _rename(edit, EDIT, EDIT.keys())
@@ -93,7 +99,7 @@ def repair(arguments, properties):
                     edit.pop('delete')
                 changed += count
             fixed.append(edit)
-        data['edits'] = fixed
+        data[name] = fixed
     return data, changed
 
 

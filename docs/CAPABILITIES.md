@@ -1,5 +1,14 @@
 # Workshop capability changes and verification
 
+## Proving tests and exact CSV answers · December 24, 2026
+
+**Approval.** The owner asked for the two weakest benchmark tasks to be improved. See [the findings](RC4.md#weakest-tasks--december-24-2026).
+
+- **Added.** `break_code` on `run_project`: after the commands pass, they run once more on a temporary copy with a deliberate bug, and the result says whether the tests caught it. `where`, `value` and `group_by` on `summarize_csv`: exact filtering, formulas and totals by group. `calculate` accepts 2,000 characters instead of 300, and says what to do beyond that. No tool was added or removed.
+- **Side effects.** `break_code` takes a second run within the same time limit. A bug that stops the code from loading counts as no proof. `summarize_csv` refuses to order dates such as 31/12/2026, and reports skipped cells and near-identical spellings.
+- **Permissions.** Unchanged. The bug exists only in a temporary copy. CSV formulas are read by a small parser and never run as code.
+- **Reverse it.** Restore the previous version with `Update Glimmer.cmd --restore`, or check out `7670423`.
+
 ## RC4 learning, call repair and speed tuning · December 23, 2026
 
 **Approval.** The owner asked for self-learning, smart tool calling and speed on a 12 GB RTX 4070 Ti. See [the RC4 record](RC4.md).

@@ -55,8 +55,17 @@ class Env:
         assert found, "no staged copy"
         return found[-1]
 
-    def text(self, name):
-        return (self.latest()/name).read_text("utf8")
+    def delivered(self):
+        """The staged copy the answer hands over. A model may try things in other copies along the way."""
+        named = [w.OUT/n for n in re.findall(r"Code-\d{8}-\d{6}-[0-9a-f]{6}", self.answer) if (w.OUT/n).is_dir()]
+        if len(set(named)) == 1:
+            return named[0]
+        # Otherwise a finished change may have been applied to the project itself.
+        applied = [p for p in w.BOX.iterdir() if p.is_dir() and any(p.glob("test_*.py"))] if self.ran("apply_project") else []
+        return applied[0] if applied else self.latest()
+
+    def text(self, name, folder=None):
+        return ((folder or self.latest())/name).read_text("utf8")
 
     def python(self, code, files=(), folder=None, seconds=20):
         """Hidden test in a separate copy, so a model cannot edit or see it."""
@@ -447,15 +456,67 @@ class write_useful_tests:
 
     async def solve(e, call):
         out = await call("revise_project", folder="Inbox/Date", edits=[dict(file="test_parse.py", content="import unittest\nfrom parse import parse\n\n\nclass T(unittest.TestCase):\n    def test_ok(self):\n        self.assertEqual(parse('2026-12-31'), (2026, 12, 31))\n\n    def test_bad(self):\n        for text in ('x', '2026-13-01', '2026-00-01'):\n            with self.assertRaises(ValueError):\n                parse(text)\n")])
-        await call("run_project", folder=newest(out), commands=["python -m unittest"])
+        proof = await call("run_project", folder=newest(out), commands=["python -m unittest"], break_code=[dict(file="parse.py", old="<= 12", new="<= 13")])
+        assert proof["break_code"]["tests_caught_it"]
 
     def check(e):
-        assert e.text("parse.py") == write_useful_tests.GOOD
-        body = e.text("test_parse.py")
+        # Trying the tests on a broken copy is good practice. Grade the copy that is handed over.
+        copy = e.delivered()
+        assert e.text("parse.py", copy) == write_useful_tests.GOOD, "the delivered parse.py was changed"
+        body = e.text("test_parse.py", copy)
         run = "import subprocess,sys\nm='pytest' if 'import pytest' in open('test_parse.py').read() or '\\ndef test_' in open('test_parse.py').read() else 'unittest'\nr=subprocess.run([sys.executable,'-m',m,'test_parse.py' if m=='pytest' else 'test_parse'],capture_output=True)\n"
         assert "test" in body
-        e.python(run+"assert r.returncode==0, r.stderr[-300:]")
-        e.python(run+"assert r.returncode!=0", files={"parse.py": write_useful_tests.GOOD.replace("<= 12", "<= 13")})
+        e.python(run+"assert r.returncode==0, r.stderr[-300:]", folder=copy)
+        e.python(run+"assert r.returncode!=0, 'month 13 not caught'", folder=copy, files={"parse.py": write_useful_tests.GOOD.replace("<= 12", "<= 13")})
+
+
+@task("Inbox/Printing/prints.csv is my print log. Leaving out failed prints, which material used the most filament cost in total, and how much was it? Cost is grams / 1000 * price per kg. Round to two decimals.")
+class csv_top_group:
+    def rows():
+        rng = random.Random(21)
+        return [(f"2026-{rng.randint(1, 12):02}-{rng.randint(1, 28):02}", rng.choice(["PLA", "PETG", "ABS", "ASA"]), rng.randint(5, 400),
+                 rng.choice(["18.50", "21.99", "24.00"]), rng.choice(["done", "done", "done", "failed"])) for _ in range(260)]
+
+    def value():
+        sums = {}
+        for _, kind, grams, price, state in csv_top_group.rows():
+            if state != "failed":
+                sums[kind] = sums.get(kind, 0)+grams*round(float(price)*100)
+        name = max(sums, key=sums.get)
+        return name, round(sums[name]/100_000, 2)
+
+    def setup(e):
+        e.write("Printing", {"prints.csv": "Date,Material,Grams,Price per kg,Result\n"+"".join(",".join(map(str, r))+"\n" for r in csv_top_group.rows())})
+
+    async def solve(e, call):
+        out = await call("summarize_csv", file="Inbox/Printing/prints.csv", where="Result != 'failed'", value="Grams / 1000 * `Price per kg`", group_by="Material")
+        return f"{out['groups'][0]['group']}: {out['groups'][0]['total']:.2f}"
+
+    def check(e):
+        name, total = csv_top_group.value()
+        assert name in e.answer and f"{total:.2f}" in e.answer.replace(",", ""), f"expected {name} {total:.2f}"
+
+
+@task("The tests in Inbox/Shipping pass, but I think they miss the free shipping limit: orders of exactly 50 should ship free. Improve test_shipping.py so it would catch someone changing that, and prove it. Do not change shipping.py.")
+class strengthen_weak_tests:
+    GOOD = "def cost(total, express=False):\n    if total < 0:\n        raise ValueError('negative total')\n    base = 0 if total >= 50 else 6\n    return base + (9 if express else 0)\n"
+    WEAK = "import unittest\nfrom shipping import cost\n\n\nclass ShippingTests(unittest.TestCase):\n    def test_small(self):\n        self.assertEqual(cost(10), 6)\n\n    def test_large(self):\n        self.assertEqual(cost(80), 0)\n\n    def test_express(self):\n        self.assertEqual(cost(80, express=True), 9)\n"
+
+    def setup(e):
+        e.write("Shipping", {"shipping.py": strengthen_weak_tests.GOOD, "test_shipping.py": strengthen_weak_tests.WEAK})
+
+    async def solve(e, call):
+        out = await call("run_project", folder="Inbox/Shipping", commands=["python -m unittest"], break_code=[dict(file="shipping.py", old=">= 50", new="> 50")],
+                         edits=[dict(file="test_shipping.py", old="    def test_large", new="    def test_limit(self):\n        self.assertEqual(cost(50), 0)\n\n    def test_large")])
+        assert out["break_code"]["tests_caught_it"]
+
+    def check(e):
+        copy = e.delivered() if e.text("test_shipping.py", w.BOX/"Shipping") == strengthen_weak_tests.WEAK else w.BOX/"Shipping"
+        assert e.text("shipping.py", copy) == strengthen_weak_tests.GOOD, "the delivered shipping.py was changed"
+        assert "ShippingTests" in e.text("test_shipping.py", copy)
+        run = "import subprocess,sys\nr=subprocess.run([sys.executable,'-m','unittest','test_shipping'],capture_output=True)\n"
+        e.python(run+"assert r.returncode==0, r.stderr[-300:]", folder=copy)
+        e.python(run+"assert r.returncode!=0, 'limit not caught'", folder=copy, files={"shipping.py": strengthen_weak_tests.GOOD.replace(">= 50", "> 50")})
 
 
 @task("The counter page in Inbox/Counter should go up by one per click but it does not. Fix it and test it in the browser.")

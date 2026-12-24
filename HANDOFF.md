@@ -6,6 +6,8 @@
 
 Two rules for this work: learned text goes only into tool results, never the prompt or tool list, and learning must fail silently so it can never break a tool. The speed test has been run on the owner's 4070 Ti and is recorded in the RC4 record. Continue with "Next for RC4".
 
+**Proving tests and exact CSV answers, December 24, 2026.** `run_project` has `break_code`, and `summarize_csv` has `where`, `value` and `group_by`, read by [csv_query.py](outputs/Glimmer-Studio/csv_query.py). They are tested by [harness_proof.py](tests/harness_proof.py). See [the measurements](docs/RC4.md#weakest-tasks--december-24-2026). The tool list is now within 10 tokens of its test limit and the prompt within 11 characters, so shorten something before adding anything.
+
 ## RC3 · December 22, 2026
 
 RC4 is built on **2.0.0-rc.3**. Read [AGENTS.md](AGENTS.md), then [the RC3 record](docs/RC3.md). It lists every change, limit and untested path. The signed stable download is still 1.6.3. The owner's installed copy has not been updated.
@@ -28,7 +30,7 @@ RC3 gives Glimmer a work loop: map, edit, **run**, read the failure, fix, **appl
 | Updating a source install | [source_update.py](work/source_update.py), [Update Glimmer.cmd](Update%20Glimmer.cmd) |
 | Tests | [harness_rc3.py](tests/harness_rc3.py), [harness_hard.py](tests/harness_hard.py), [run_all.py](tests/run_all.py), [manual Windows workflow](.github/workflows/source-checks.yml) |
 
-**Keep the tool list under 10% of the context window.** Past that Unsloth Studio hides every tool behind a search step. `tests/harness_rc3.py` enforces the budget. The list takes 3,489 tokens, so it is shown directly from about 35,000 tokens of context. A new tool must be added to the lists in `health.py`, `controls.py`, `work/install.py`, `work/deferral/catalog.py`, `work/deferral/check.py`, the launcher text in `work/windows/Glimmer.cs` and the count assertions in `tests`.
+**Keep the tool list under 10% of the context window.** Past that Unsloth Studio hides every tool behind a search step. `tests/harness_rc3.py` enforces the budget. The list takes about 3,524 tokens, so it is shown directly from about 35,000 tokens of context. A new tool must be added to the lists in `health.py`, `controls.py`, `work/install.py`, `work/deferral/catalog.py`, `work/deferral/check.py`, the launcher text in `work/windows/Glimmer.cs` and the count assertions in `tests`.
 
 ## Before RC3 · December 22, 2026
 

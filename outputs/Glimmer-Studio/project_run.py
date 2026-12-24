@@ -14,6 +14,7 @@ WORK = D.parent.parent/'work'
 ENV_LOCK = threading.Lock()
 SKIP = {'node_modules', 'venv', '.venv', '__pycache__', '.git', '.hg', '.svn', 'target', 'site-packages',
         '.pytest_cache', '.mypy_cache', '.ruff_cache', '.glimmer-home'}
+TEST_FILE = re.compile(r'(?i)(?:^|/)(?:tests?/|__tests__/|test_[^/]*$|[^/]*[._-](?:test|spec)\.[a-z]+$)')
 MAX_COPY_FILES = 6000
 MAX_COPY_BYTES = 400_000_000
 MAX_LOG = 20_000_000
@@ -330,11 +331,90 @@ def advice(output, row):
     return None
 
 
+def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
+    """Run the commands in order in one prepared copy. Stops at the first failure."""
+    rows = []
+    env = environment(scratch)
+    cwd = scratch
+    with log_path.open('w+b') as log:
+        for args in plan:
+            args = from_inside(args, folder, cwd)
+            shown = subprocess.list2cmdline(args)
+            extra = {}
+            while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):
+                key, _, value = args[0].partition('=')
+                extra[key] = value
+                args = args[1:]
+            w.check(args, 'Put a command after '+shown)
+            if args[0].lower() == 'cd':
+                target = (cwd/(args[1] if len(args) > 1 else '.')).resolve()
+                w.check(target.is_dir() and target.is_relative_to(scratch), f'{shown}: no such folder in this project')
+                cwd = target
+                continue
+            log.write(f'$ {shown}\n'.encode())
+            log.flush()
+            try:
+                real = resolve(args, cwd, w)
+                # Scripts that call python or an installed tool find the project's own first.
+                tools = Path(project_python()).parent if (WORK/'run-env').is_dir() else None
+                path = next((k for k in env if k.upper() == 'PATH'), 'PATH')
+                if tools and not env.get(path, '').startswith(str(tools)):
+                    env[path] = str(tools)+os.pathsep+env.get(path, '')
+                row, offset = execute(real, cwd, {**env, **extra}, input_text, max(1, deadline-time.monotonic()), log)
+            except (ValueError, OSError) as exc:
+                offset = log.tell()
+                log.write((w.explain(exc)+'\n').encode())
+                log.flush()
+                row = dict(exit_code=None, seconds=0, stopped='could not start')
+            log.seek(offset)
+            output = log.read(MAX_LOG).decode('utf8', 'replace')
+            log.seek(0, os.SEEK_END)
+            for private, label in ((str(scratch), '.'), (str(WORK), '<work>'), (str(Path.home()), '<home>')):
+                output = output.replace(private, label)
+            output = w.redact(output)
+            if row['exit_code'] == 0 and ran_no_tests(args, output, cwd):
+                row['no_tests_ran'] = True
+            row = dict(command=shown, **row, output=output)
+            hint = advice(output, row)
+            if hint:
+                row['hint'] = hint
+            rows.append(row)
+            if row['exit_code'] != 0 or row.get('no_tests_ran'):
+                break
+    return rows
+
+
+def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
+    """Do the checks that just passed notice this deliberate bug? Only a temporary copy is changed."""
+    files, changed = broken
+    scratch.mkdir()
+    assemble(w, folder, scratch)
+    for name in changed:
+        target = scratch/name
+        if name in files:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(files[name].encode())
+        else:
+            target.unlink(missing_ok=True)
+    rows = run_steps(w, plan, folder, scratch, scratch.parent/'broken-log.txt', input_text, deadline)
+    last = rows[-1]
+    # Code that cannot even load fails every test, which says nothing about the tests.
+    unusable = re.search(r'(?m)^\W*(?:\w+\.)*(?:SyntaxError|IndentationError|TabError|ImportError|ModuleNotFoundError)\b', last['output'])
+    result = dict(changed=changed, tests_caught_it=bool(last['exit_code']) and not unusable and not last.get('no_tests_ran'),
+                  exit_code=last['exit_code'], output=clip(last['output'], 1500), kept='Nothing. This copy was temporary')
+    if last.get('stopped') or unusable or last.get('no_tests_ran'):
+        result['hint'] = ('This proves nothing about the tests: '+('the broken code does not load' if unusable else 'no test ran' if last.get('no_tests_ran')
+                          else 'the run was stopped ('+last['stopped']+')')+'. Use a small bug that still runs.')
+    elif not result['tests_caught_it']:
+        result['hint'] = 'Every check still passes with this bug, so nothing tests it yet. Add or tighten a test for exactly this case, then repeat.'
+    return result
+
+
 def register(w):
     @w.tool(write=True, online=True, destructive=True)
     def run_project(folder: str, commands: list[str], timeout_seconds: int = 120, input_text: str = '',
-                    edits: list[dict[str, Any]] = []) -> str:
-        """Run tests, scripts or builds in a throwaway copy of Inbox/Name or Results/Code-... and return exit codes and output. Pass edits, as in revise_project, to fix and rerun in one call. Examples: ["python -m unittest"], ["npm install","npm test"]. Stops at the first failure. New files are saved in Results. No shell pipes."""
+                    edits: list[dict[str, Any]] = [], break_code: list[dict[str, Any]] = []) -> str:
+        """Run tests, scripts or builds in a throwaway copy of Inbox/Name or Results/Code-... and return the output. edits (as in revise_project) are staged first. To prove tests catch a bug, put the bug in break_code (same form): tried after a pass, never saved. Example: ["npm install","npm test"]. No shell pipes."""
         cfg = settings()
         w.check(cfg['enabled'] == 'on', 'The owner turned off project runs in Run settings.json')
         w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
@@ -345,65 +425,30 @@ def register(w):
             # One call instead of two: stage the change, then test exactly that copy.
             staged = json.loads(w.revise_project(folder, edits))
             folder = staged['relative_folder']
-        rows = []
+        broken = tried = None
+        problem = 'Not tried, because the commands did not pass on the unbroken code. Fix that first.'
+        if break_code:
+            # A mistake here must not cost the real run, or the copy just staged.
+            try:
+                files, _, assets = w.bundle(folder)
+                changed_text, _ = w.edited(folder, files, assets, break_code)
+                broken = changed_text, [n for n in {**files, **changed_text} if files.get(n) != changed_text.get(n)]
+                w.check(any(not TEST_FILE.search(n) for n in broken[1]), 'It must change the code under test, not the tests')
+            except (ValueError, OSError) as exc:
+                broken, problem = None, 'break_code was not tried. '+w.explain(exc)
         with tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
             scratch = Path(temp).resolve()/'project'
             scratch.mkdir()
             project, tally = assemble(w, folder, scratch)
-            env = environment(scratch)
             before = stamp(scratch)
             deadline = time.monotonic()+timeout_seconds
-            cwd = scratch
-            log_path = scratch.parent/'log.txt'
-            with log_path.open('w+b') as log:
-                for args in plan:
-                    args = from_inside(args, folder, cwd)
-                    shown = subprocess.list2cmdline(args)
-                    extra = {}
-                    while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):
-                        key, _, value = args[0].partition('=')
-                        extra[key] = value
-                        args = args[1:]
-                    w.check(args, 'Put a command after '+shown)
-                    if args[0].lower() == 'cd':
-                        target = (cwd/(args[1] if len(args) > 1 else '.')).resolve()
-                        w.check(target.is_dir() and target.is_relative_to(scratch), f'{shown}: no such folder in this project')
-                        cwd = target
-                        continue
-                    log.write(f'$ {shown}\n'.encode())
-                    log.flush()
-                    try:
-                        real = resolve(args, cwd, w)
-                        # Scripts that call python or an installed tool find the project's own first.
-                        tools = Path(project_python()).parent if (WORK/'run-env').is_dir() else None
-                        path = next((k for k in env if k.upper() == 'PATH'), 'PATH')
-                        if tools and not env.get(path, '').startswith(str(tools)):
-                            env[path] = str(tools)+os.pathsep+env.get(path, '')
-                        row, offset = execute(real, cwd, {**env, **extra}, input_text, max(1, deadline-time.monotonic()), log)
-                    except (ValueError, OSError) as exc:
-                        offset = log.tell()
-                        log.write((w.explain(exc)+'\n').encode())
-                        log.flush()
-                        row = dict(exit_code=None, seconds=0, stopped='could not start')
-                    log.seek(offset)
-                    output = log.read(MAX_LOG).decode('utf8', 'replace')
-                    log.seek(0, os.SEEK_END)
-                    for private, label in ((str(scratch), '.'), (str(WORK), '<work>'), (str(Path.home()), '<home>')):
-                        output = output.replace(private, label)
-                    output = w.redact(output)
-                    if row['exit_code'] == 0 and ran_no_tests(args, output, cwd):
-                        row['no_tests_ran'] = True
-                    row = dict(command=shown, **row, output=output)
-                    hint = advice(output, row)
-                    if hint:
-                        row['hint'] = hint
-                    rows.append(row)
-                    if row['exit_code'] != 0 or row.get('no_tests_ran'):
-                        break
+            rows = run_steps(w, plan, folder, scratch, scratch.parent/'log.txt', input_text, deadline)
             w.check(rows, 'Add a command to run after cd')
             after = stamp(scratch)
             made = [n for n in after if before.get(n) != after[n]]
             passed = all(r['exit_code'] == 0 and not r.get('no_tests_ran') for r in rows) and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
+            if broken and passed:
+                tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
             source = w.BOX.parent/Path(*w.parts(folder.rstrip('/\\')))
             manifest = source/'verification.json'
             with w.pending('Run') as (tmp, final):
@@ -427,6 +472,7 @@ def register(w):
                 (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
                 (tmp/'run.json').write_text(w.js(dict(
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
+                    **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
                     manifest_sha256=w.digest(manifest.read_bytes()) if manifest.is_file() else '',
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
         learned = w.learning.ran(project, folder, [r['command'] for r in rows], rows[-1]['output'], passed)
@@ -437,6 +483,8 @@ def register(w):
         if staged:
             result['staged'] = {k: staged[k] for k in ('changed', 'edit_notes', 'deleted', 'warnings') if staged.get(k)}
             result['staged']['diff'] = staged['diff_preview'][:1500]
+        if break_code:
+            result['break_code'] = tried or dict(tests_caught_it=False, hint=problem)
         result.update(learned)
         skipped_steps = [subprocess.list2cmdline(a) for a in plan if a[0].lower() != 'cd'][len(rows):]
         if skipped_steps:
