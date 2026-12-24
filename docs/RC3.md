@@ -54,7 +54,7 @@ Unsloth Studio lists every tool to the model only while the list stays within 10
 
 ## Update an existing installation
 
-**Source or customized installation.** Download this repository to a new folder, open Unsloth Studio, then double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It checks the download, saves every replaced file in one `Backup-source-...zip`, leaves your settings, projects, memory and models alone, reconnects the tools and offers to update the saved favorite. Lines you added to the favorite's instructions are kept at the end. Files you had edited are listed. To go back, run `"Update Glimmer.cmd" --restore`.
+**Source or customized installation.** Download this repository to a new folder, open Unsloth Studio, then double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It checks the download, saves every replaced file in one `Backup-source-...zip`, leaves your settings, projects, memory and models alone, reconnects the tools and offers to update the saved favorite. Lines you added to the favorite's instructions are kept at the end. Files you edited stay as they are when the release did not change them. If it did, the updater asks whether to keep yours or install the new one, and lists what it kept and replaced. A folder without a `SHA256SUMS` list cannot show which files were edited, so there they are replaced and backed up. To go back, run `"Update Glimmer.cmd" --restore`.
 
 **Windows app installation.** This needs a signed RC3 `Glimmer.exe`, which only the owner's signing key can produce. Build it with `work/windows/build.py` and follow [the release steps](HARNESS-V2.md#reproducing-the-checks).
 

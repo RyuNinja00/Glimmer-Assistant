@@ -64,7 +64,7 @@ December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Prelimina
 
 ## Use it
 
-1. Download `main` to a new folder and update with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation).
+1. Download `main` to a new folder and update with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation). Always use the updater from the new download. Copies from before December 24, 2026 replace files you edited.
 2. Load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It usually takes 10 to 30 minutes.
 3. Work normally for a week, then open **Learning.cmd** and compare the failure rate by week.
 

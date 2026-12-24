@@ -1,7 +1,8 @@
 """Update an existing, customized Glimmer folder from this checkout, or put it back.
 
 Run Update Glimmer.cmd from a fresh download of the repository. Every replaced file goes into one
-backup first. Projects, results, memory, tasks, settings, models and credentials are never touched.
+backup first. Files the owner edited are kept unless the release changed them too, and then it asks.
+Projects, results, memory, tasks, settings, models and credentials are never touched.
 """
 import argparse
 import hashlib
@@ -35,6 +36,12 @@ def digest(data):
 def manifest(folder):
     rows = (line.split("  ", 1) for line in (folder/"SHA256SUMS").read_text("utf8").splitlines())
     return {name: sha for sha, name in rows}
+
+
+def is_release(data, sha):
+    """True for the released file, also when Git or an editor only converted its line endings."""
+    text = data.replace(b"\r\n", b"\n")
+    return sha in (digest(data), digest(text), digest(text.replace(b"\n", b"\r\n")))
 
 
 def plain(root, name):
@@ -87,7 +94,11 @@ def write_all(root, wanted, before):
         raise
 
 
-def update(root, package=PACKAGE):
+def update(root, package=PACKAGE, keep_mine=lambda name: False):
+    """Return the backup, the files written, the edited files replaced and the edited files kept.
+
+    keep_mine(name) decides only when both the owner and the release changed a file.
+    """
     root = root.resolve()
     check_folder(root)
     new = manifest(package)
@@ -102,9 +113,15 @@ def update(root, package=PACKAGE):
     before = {name: plain(root, name) for name in files}
     wanted = {name: data for name, data in files.items()
               if before[name] != data and not (name in KEEP and before[name] is not None)}
-    edited = [n for n in wanted if n in released and before[n] is not None and digest(before[n]) != released[n]]
+    # Without the installed release list nobody can tell an edit from an older version.
+    edited = [n for n in wanted if released and n != "SHA256SUMS" and before[n] is not None
+              and not (n in released and is_release(before[n], released[n]))]
+    kept = [n for n in edited if released.get(n) == new[n] or keep_mine(n)]
+    for name in kept:
+        del wanted[name]
+    edited = [n for n in edited if n not in kept]
     if not wanted:
-        return None, [], []
+        return None, [], [], kept
     backup = root/(PREFIX+time.strftime("%Y%m%d-%H%M%S")+".zip")
     record = dict(before={n: digest(before[n]) if before[n] is not None else None for n in wanted},
                   after={n: digest(d) for n, d in wanted.items()})
@@ -117,7 +134,7 @@ def update(root, package=PACKAGE):
         require(z.testzip() is None and all(z.read("files/"+n) == before[n] for n in wanted if before[n] is not None),
                 "The backup did not verify. Nothing was changed")
     write_all(root, wanted, before)
-    return backup, sorted(wanted), edited
+    return backup, sorted(wanted), edited, kept
 
 
 def restore(root, backup=None):
@@ -218,13 +235,20 @@ def main():
         if args.restore:
             print("Restored", len(restore(root)), "files.")
         else:
-            backup, names, edited = update(root)
+            listed = (root/"SHA256SUMS").is_file()
+            backup, names, edited, kept = update(root, keep_mine=lambda name: not ask(
+                f"You edited {name} and this update changes it too. Replace yours with the new one? Yours goes in the backup"))
             if not backup:
                 print("Already up to date.")
             else:
                 print(f"Updated {len(names)} files. Backup: {backup.name}")
                 for name in edited:
-                    print("  You had edited", name+". Your version is in the backup.")
+                    print("  Replaced", name+", which you had edited. Your version is in the backup.")
+                if not listed:
+                    print("  This folder had no SHA256SUMS list, so edited files could not be recognized. "
+                          "Any you changed are in the backup. The next update will recognize them.")
+            for name in kept:
+                print("  Kept your edited", name)
     finally:
         if not args.files_only:
             helper(root, "enable")
