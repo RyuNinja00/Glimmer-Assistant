@@ -1,10 +1,12 @@
 """Find the fastest load settings for this PC with a test shaped like real assistant work.
 
 Each candidate reloads the current model in Unsloth Studio, reads a long prompt, writes code, then reads
-a tool result and continues. Context size, model and GPU layers never change. The owner decides whether
-to keep the result. Nothing runs in the background.
+a tool result and continues. A setting that looks faster is measured again, in turns with the best one so
+far, and wins only if the gain is larger than the normal variation between runs. Context size, model and
+GPU layers never change. The owner decides whether to keep the result. Nothing runs in the background.
 """
 import argparse
+from itertools import combinations
 import json
 from pathlib import Path
 import subprocess
@@ -16,6 +18,8 @@ D = Path(__file__).resolve().parent
 SAVED = D/'Speed profile.json'
 BASE = 'http://127.0.0.1:8888'
 SPARE_MIB = 400
+MIN_GAIN = .04  # Smaller gains are not worth a change.
+MAX_CHANCE = .01  # How often shuffled timings may show a gain this large.
 CARRY = ('gpu_memory_mode', 'gpu_layers', 'n_cpu_moe', 'cache_type_kv', 'disable_vision', 'speculative_type',
          'n_batch', 'n_ubatch', 'ctx_checkpoints', 'cache_ram', 'spec_draft_n_max')
 
@@ -88,26 +92,37 @@ def workload(size):
     return ask, dict(role='user', content='Test output:\n'+result+'\nFix the problem. Show only the corrected function.')
 
 
-def measure(studio, model, size=8000, tokens=320, rounds=2):
+def measure(studio, model, size=8000, tokens=320, rounds=4):
     rows = []
-    for _ in range(rounds):
+    for _ in range(rounds+1):
         ask, follow = workload(size)
         thread = 'speed-'+uuid.uuid4().hex
         read, used, wrote, text = studio.chat(model, ask, tokens, thread)
         again, used2, wrote2, _ = studio.chat(model, ask+[dict(role='assistant', content=text or 'Done.'), follow], tokens//2, thread)
         rows.append((read, again, (used+used2)/max(.01, wrote+wrote2)))
-    middle = lambda i: sorted(r[i] for r in rows)[len(rows)//2] if len(rows) % 2 else sum(r[i] for r in rows)/len(rows)
-    read, again, rate = middle(0), middle(1), middle(2)
+    # The first round after a load is not typical: ngram speculation has nothing to draw on yet.
+    rows = rows[1:]
+    mean = lambda values: sum(values)/len(values)
     # A typical tool step: read a new result, write about 250 tokens, and now and then re-read the chat.
-    return dict(first_read_s=round(read, 2), follow_up_s=round(again, 2), tokens_per_s=round(rate, 1),
-                step_s=round(again+250/rate+.15*read, 2))
+    steps = [round(again+250/rate+.15*read, 2) for read, again, rate in rows]
+    return dict(first_read_s=round(mean([r[0] for r in rows]), 2), follow_up_s=round(mean([r[1] for r in rows]), 2),
+                tokens_per_s=round(mean([r[2] for r in rows]), 1), step_s=round(mean(steps), 2), steps=steps)
+
+
+def compare(old, new):
+    """(gain, chance): the share of time saved, and how often shuffling the timings gives a gain at least as large."""
+    gain = 1-(sum(new)/len(new))/(sum(old)/len(old))
+    pool, limit = old+new, sum(new)+1e-9
+    draws = [sum(c) <= limit for c in combinations(pool, len(new))]
+    return gain, sum(draws)/len(draws)
 
 
 def tune(studio, base, trial=measure, vram=free_vram, say=print):
-    """Change one thing at a time and keep it only when it is clearly faster. Returns (best options, rows)."""
+    """Change one thing at a time and keep it only when it is clearly faster. Returns (best options, rows, percent saved)."""
     rows = []
 
     def attempt(label, options):
+        """Load, measure and check one setting. A row with 'skipped' cannot be used."""
         row = dict(name=label, options={k: v for k, v in options.items() if k != 'model_path'})
         try:
             state = studio.load(dict(options, force_reload=True))
@@ -126,29 +141,51 @@ def tune(studio, base, trial=measure, vram=free_vram, say=print):
         except Exception as exc:
             row['skipped'] = str(exc)[:160]
             say(f"{label:26} skipped: {row['skipped']}")
-        rows.append(row)
         return row
 
+    def confirm(row, options):
+        """Measure the leader and the challenger in turns, so drift and luck do not decide. Returns the gain or None."""
+        say(f"{row['name']:26} looked faster. Checking it against the best settings so far...")
+        times = {False: [], True: []}
+        for challenger in (False, True, True, False):
+            again = attempt('  '+(row['name'] if challenger else 'Best so far'), options if challenger else best)
+            if 'skipped' in again:
+                row['confirmation'] = dict(kept=False, reason=again['skipped'])
+                return None
+            times[challenger] += again['steps']
+        gain, chance = compare(times[False], times[True])
+        kept = gain >= MIN_GAIN and chance <= MAX_CHANCE
+        row['confirmation'] = dict(kept=kept, gain_percent=round(100*gain, 1), chance=round(chance, 4),
+                                   best_so_far_steps=times[False], steps=times[True])
+        say(f"{row['name']:26} "+(f'confirmed, {100*gain:.0f}% faster' if kept else 'not kept: no clear gain when repeated'))
+        return gain if kept else None
+
     best, first = dict(base), attempt('Current settings', base)
+    rows.append(first)
     if 'skipped' in first:
         raise RuntimeError('The current settings could not be measured: '+first['skipped'])
-    top = first['step_s']
+    top, left = first['step_s'], 1.0
 
     def try_set(changes):
-        nonlocal best, top
-        leader = best
+        nonlocal best, top, left
+        found = []
         for label, change in changes:
             if all(best.get(k) == v for k, v in change.items()):
                 continue
             row = attempt(label, {**best, **change})
-            # Differences under 4% are within normal variation.
-            if 'skipped' not in row and row['step_s'] < top*.96:
-                leader, top = {**best, **change}, row['step_s']
-        best = leader
+            rows.append(row)
+            if 'skipped' not in row and row['step_s'] < top:
+                found.append((row['step_s'], row, {**best, **change}))
+        # Fastest first. The first pass only picks what to repeat. It never decides.
+        for step, row, options in sorted(found, key=lambda x: x[0]):
+            gain = confirm(row, options)
+            if gain is not None:
+                best, top, left = options, step, left*(1-gain)
+                break
     try_set([('Prompt batch 1024', dict(n_ubatch=1024, n_batch=2048)), ('Prompt batch 2048', dict(n_ubatch=2048, n_batch=2048))])
     try_set([('Speculation: ngram', dict(speculative_type='ngram')), ('Speculation: drafter', dict(speculative_type='dflash')),
              ('Speculation: off', dict(speculative_type='off'))])
-    return best, rows, round(100*(first['step_s']-top)/first['step_s'], 1)
+    return best, rows, round(100*(1-left), 1)
 
 
 def current(state, model_path):
@@ -189,15 +226,15 @@ def main():
         model = Path(chosen)
     base = current(state, model)
     print('Current settings:', {k: v for k, v in base.items() if k != 'model_path'})
-    if not args.yes and input('This reloads the model up to six times and takes several minutes. Close other chats. Start? [y/N] ').strip().lower() not in ('y', 'yes'):
+    if not args.yes and input('This reloads the model many times and usually takes 10 to 30 minutes. Close other chats. Start? [y/N] ').strip().lower() not in ('y', 'yes'):
         return
-    trial = (lambda s, m: measure(s, m, 800, 48, 1)) if args.quick else measure
+    trial = (lambda s, m: measure(s, m, 800, 48, 3)) if args.quick else measure
     keep = base
     try:
         best, rows, gain = tune(studio, base, trial)
         (D/'Speed results.json').write_text(json.dumps(rows, indent=2), encoding='utf8')
         if best == base:
-            print('Your current settings are already the fastest of those tested.')
+            print('Nothing tested was clearly faster than your current settings.')
         else:
             print(f'Fastest settings save about {gain}% per step:', {k: v for k, v in best.items() if base.get(k) != v})
             if args.yes or input('Use them now and save them? [y/N] ').strip().lower() in ('y', 'yes'):

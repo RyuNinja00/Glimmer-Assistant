@@ -4,7 +4,7 @@
 
 `main` holds a preliminary **2.0.0-rc.4** as source, merged at the owner's request before it was measured on the owner's PC. To go back to RC3, check out `6e32fa9`. Read [the RC4 plan and record](docs/RC4.md). New files are [learning.py](outputs/Glimmer-Studio/learning.py), [call_repair.py](outputs/Glimmer-Studio/call_repair.py), [speed_tune.py](outputs/Glimmer-Studio/speed_tune.py) and [learning_admin.py](outputs/Glimmer-Studio/learning_admin.py), tested by [harness_rc4.py](tests/harness_rc4.py).
 
-Two rules for this work: learned text goes only into tool results, never the prompt or tool list, and learning must fail silently so it can never break a tool. Start with the owner's speed test and the two-round benchmark listed under "Next for RC4".
+Two rules for this work: learned text goes only into tool results, never the prompt or tool list, and learning must fail silently so it can never break a tool. The speed test has been run on the owner's 4070 Ti and is recorded in the RC4 record. Continue with "Next for RC4".
 
 ## RC3 · December 22, 2026
 

@@ -1,6 +1,7 @@
 """RC4 learning, call repair and speed tuning. Portable, offline, synthetic data only. Run with -I -B."""
 import asyncio
 import json
+import random
 from pathlib import Path
 import sqlite3
 import sys
@@ -229,8 +230,8 @@ class Speed(unittest.TestCase):
                     raise RuntimeError("load refused, HTTP 400")
                 return dict(active_model="m", context_length=context if options.get("n_ubatch") != 2048 else 49152)
         def trial(studio, model):
-            value = step(loads[-1])
-            return dict(first_read_s=1, follow_up_s=1, tokens_per_s=40, step_s=value)
+            steps = [step(loads[-1]) for _ in range(4)]
+            return dict(first_read_s=1, follow_up_s=1, tokens_per_s=40, step_s=sum(steps)/4, steps=steps)
         best, rows, gain = speed_tune.tune(Fake(), self.BASE, trial, lambda: (vram(loads[-1]), 12282), lambda *_: None)
         return best, rows, gain, loads
 
@@ -251,10 +252,54 @@ class Speed(unittest.TestCase):
                 self.spec = options["speculative_type"]
                 return dict(active_model="m", context_length=49152, spec_drafter_kind="ngram", spec_fallback_reason="drafter not found" if self.spec == "dflash" else None)
         fake = Fake()
-        best, rows, _ = speed_tune.tune(fake, self.BASE, lambda *_: dict(first_read_s=1, follow_up_s=1, tokens_per_s=40, step_s=5 if fake.spec == "dflash" else 10),
+        best, rows, _ = speed_tune.tune(fake, self.BASE, lambda *_: dict(first_read_s=1, follow_up_s=1, tokens_per_s=40, step_s=5 if fake.spec == "dflash" else 10, steps=[10]*4),
                                         lambda: None, lambda *_: None)
         self.assertEqual(best, self.BASE)
         self.assertIn("no drafter", next(r["skipped"] for r in rows if "drafter" in r["name"]))
+
+    def test_noise_is_not_a_gain(self):
+        """Every setting is equally fast. The spread is the one measured on the owner's 4070 Ti, about 6% of a step."""
+        kept = 0
+        for seed in range(150):
+            rng = random.Random(seed)
+            best, *_ = self.run_tune(lambda o: rng.gauss(6.5, .4))
+            kept += best != self.BASE
+        self.assertLessEqual(kept, 8)
+
+    def test_a_lucky_first_pass_is_repeated_and_dropped(self):
+        """The fault seen on the owner's PC: one short measurement put equal settings 21% apart."""
+        seen = []
+        def step(options):
+            seen.append(options["speculative_type"])
+            return 5.0 if options["speculative_type"] == "ngram" and seen.count("ngram") <= 4 else 6.4
+        best, rows, gain, _ = self.run_tune(step)
+        self.assertEqual((best, gain), (self.BASE, 0.0))
+        self.assertFalse(next(r for r in rows if r["name"] == "Speculation: ngram")["confirmation"]["kept"])
+
+    def test_real_gains_survive_noise(self):
+        found = 0
+        for seed in range(40):
+            rng = random.Random(seed)
+            best, *_ = self.run_tune(lambda o: rng.gauss(6.7 if o["speculative_type"] != "off" else 5.7, .4))
+            found += best["speculative_type"] == "off"
+        self.assertGreaterEqual(found, 36)
+
+    def test_low_memory_when_repeated_is_rejected(self):
+        loads = []
+        def vram(options):
+            loads.append(options["n_ubatch"])
+            return 100 if loads.count(1024) > 1 and options["n_ubatch"] == 1024 else 900
+        best, rows, gain, _ = self.run_tune(lambda o: 5 if o["n_ubatch"] == 1024 else 10, vram=vram)
+        self.assertEqual((best, gain), (self.BASE, 0.0))
+
+    def test_first_round_after_a_load_is_ignored(self):
+        class Fake:
+            calls = 0
+            def chat(self, *_):
+                self.calls += 1
+                return (1, 100, 100 if self.calls <= 2 else 2, "x")
+        out = speed_tune.measure(Fake(), "m", 100, 10, 3)
+        self.assertEqual((len(out["steps"]), out["tokens_per_s"]), (3, 50.0))
 
     def test_stops_when_current_settings_fail(self):
         with self.assertRaises(RuntimeError):

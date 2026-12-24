@@ -60,17 +60,17 @@ December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Prelimina
 
 - **Edit and test in one call.** `run_project` accepts `edits`. Each round of fixing now takes one model turn instead of two.
 - **Stable start of the chat.** A test proves that nothing learned changes the tool list or prompt, which keeps prompt caching effective.
-- **Speed test.cmd** measures your card. It reloads the current model with larger prompt batches and different speculation modes, runs an agent-like test and keeps a setting only if it is at least 4% faster and leaves 400 MiB of graphics memory free. It never changes model, context or GPU layers. You decide whether to keep the result.
+- **Speed test.cmd** measures your card. It reloads the current model with larger prompt batches and different speculation modes, and runs an agent-like test. A setting that looks faster is measured again, in turns with the best one so far. It is kept only if the repeat is at least 4% faster, the gain is larger than normal variation and 400 MiB of graphics memory stays free. It never changes model, context or GPU layers. You decide whether to keep the result.
 
 ## Use it
 
 1. Download `main` to a new folder and update with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation).
-2. Load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It takes several minutes.
+2. Load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It usually takes 10 to 30 minutes.
 3. Work normally for a week, then open **Learning.cmd** and compare the failure rate by week.
 
 ## Tests
 
-`tests/harness_rc4.py` has 23 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. Every RC3 and earlier suite also passes. 
+`tests/harness_rc4.py` has 28 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. Every RC3 and earlier suite also passes. 
 
 | Windows check | Result |
 | --- | --- |
@@ -79,11 +79,25 @@ December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Prelimina
 | Speed tuner | Reloaded, measured and restored a model through the real load API. That machine has no graphics card, so its numbers mean nothing for a 4070 Ti |
 | Live chat with a small 4B stand-in model | The model found and corrected the sample bug, checked independently. It ran out of time before proving it, on a machine without a graphics card. Earlier runs exposed two harness faults that are now fixed: a run without tests counted as passed, and an unmatched filter looked like an empty file |
 
-**Not tested.** Whether learning raises the real pass rate, and any speed figure on the 4070 Ti. Both need the owner's PC. `tests/harness_hard.py --learn` measures the first. Without that option each task starts fresh, which gives the baseline.
+**Not tested.** Whether learning raises the real pass rate. That needs the owner's PC. `tests/harness_hard.py --learn` measures it. Without that option each task starts fresh, which gives the baseline.
+
+### Speed test on the 4070 Ti · December 23, 2026
+
+Muse-Glimmer 1.5 30B IQ3_XXS, 49,152 context, 53 GPU layers, q8_0 cache. Eight timings per setting over two loads each, in mixed order. The first timing after each load is included.
+
+| Setting | Writing speed | Typical tool step |
+| --- | --- | --- |
+| Speculation auto, prompt batch 512 (current) | 50.1 tokens/s | 6.67 s |
+| Speculation ngram, which auto also picks | 48.8 tokens/s | 6.82 s |
+| Prompt batch 1024 | 42.7 tokens/s | 7.47 s |
+| Speculation off | 39.4 tokens/s | 7.94 s |
+
+Nothing beat the current settings. Prompt batch 2048 left too little graphics memory and no drafter is available for this model.
+
+**Fault found and fixed.** The first version timed each setting twice and accepted any 4% difference. It measured auto and ngram 21% apart although both use ngram, so it could recommend a change that does nothing. The tuner now ignores the first round after a load and repeats every apparent gain in turns before keeping it. On the same PC the fixed version kept the current settings. Started with speculation off, it confirmed ngram as 19% faster. `--quick` uses the same rule with a smaller test. The GitHub Windows check has not been rerun.
 
 ## Next for RC4
 
-1. Run the speed test on the 4070 Ti and record the numbers here.
-2. Run `tests/harness_hard.py --repeat 4 --learn C:\glimmer-learning --out learned.jsonl`. It keeps what was learned between rounds and compares them. This is the direct test of "gets better with use".
-3. If the drafter is refused or slow at 12 GB, test it with a smaller model file against quality in `harness_hard.py`.
-4. Use the common problems list from **Learning.cmd** to improve tool descriptions within the size budget.
+1. Run `tests/harness_hard.py --repeat 4 --learn C:\glimmer-learning --out learned.jsonl`. It keeps what was learned between rounds and compares them. This is the direct test of "gets better with use".
+2. If the drafter is refused or slow at 12 GB, test it with a smaller model file against quality in `harness_hard.py`.
+3. Use the common problems list from **Learning.cmd** to improve tool descriptions within the size budget.
