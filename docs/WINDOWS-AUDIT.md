@@ -1,5 +1,7 @@
 # Windows validation of the 23-tool harness
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 December 22, 2026 · Development source on `codex/harness-v2`. Keep stable 1.6.3 and the existing RC2 download separate. The customized installation still uses the previous 21-tool runtime.
 
 ## What changed after review

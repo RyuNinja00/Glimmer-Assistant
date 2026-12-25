@@ -1,10 +1,12 @@
 # Choosing a model for an NVIDIA GPU
 
+The downloads on this page are offered by the Windows app. The [source installation](SETUP.md#install-rc4-from-source) uses a model you load yourself.
+
 **Desktop RTX 5070 Ti** — the app suggests **IQ4_XS** in [Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). If Unsloth Studio already has a model running, unload it first to try this one. For a first try, IQ3_XXS has the smaller download and completed the sample question on the Windows CPU test machine. No manual layer count is needed.
 
 | Option | Model download | Starting settings | Evidence |
 | --- | ---: | --- | --- |
-| RTX 5070 Ti desktop | [IQ4_XS](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/blob/main/Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS.gguf), 15.2 GB | 16,384 tokens requested (49,152 in RC3, falling back to 32,768 and 16,384), automatic GPU placement | The [Windows installation test](WINDOWS-TEST.md) downloaded and loaded this model on CPU. The first CPU chat timed out and the repeat lost its local connection. GPU placement, speed and fit still need a 5070 Ti trial. |
+| RTX 5070 Ti desktop | [IQ4_XS](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/blob/main/Muse-Glimmer-1.5-30B-Uncensored-IQ4_XS.gguf), 15.2 GB | The 1.6.3 app requests 16,384 tokens. An app built from RC3 or later requests 49,152 and falls back to 32,768 and 16,384. Both use automatic GPU placement | The [Windows installation test](WINDOWS-TEST.md) downloaded and loaded this model on CPU. The first CPU chat timed out and the repeat lost its local connection. GPU placement, speed and fit still need a 5070 Ti trial. |
 | Lighter download | [IQ3_XXS](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/blob/main/Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS.gguf), 11.1 GB | Same automatic placement and context request | [Windows installation and CPU load](WINDOWS-TEST.md) checked. The [existing 4070 Ti installation](RECOMMENDED.md) uses a separately tuned 49,152-token profile. The publisher's files may differ from those earlier weights. |
 | Use my loaded model | None | Existing settings unchanged | Choose a local GGUF model that supports tools. Check the sample result. |
 

@@ -1,5 +1,7 @@
 # Workshop capability changes and verification
 
+Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
+
 ## Proving tests and exact CSV answers · December 24, 2026
 
 **Approval.** The owner asked for the two weakest benchmark tasks to be improved. See [the findings](RC4.md#weakest-tasks--december-24-2026).
@@ -9,6 +11,15 @@
 - **Permissions.** Unchanged. The bug exists only in a temporary copy. CSV formulas are read by a small parser and never run as code.
 - **Reverse it.** Restore the previous version with `Update Glimmer.cmd --restore`, or check out `7670423`.
 
+## Updater keeps edited files · December 24, 2026
+
+**Approval.** The owner asked for this after an update replaced five files that held their own paths or wording.
+
+- **Changed.** **Update Glimmer.cmd** compares each installed file with the installed `SHA256SUMS`. A file the owner edited stays when the release did not change it. If both changed it, the updater asks and keeps the owner's version by default. It lists what it kept and replaced.
+- **Side effects.** A kept file can miss a fix in the new release. A folder without a `SHA256SUMS` list cannot show edits, so those files are still replaced and backed up.
+- **Tests.** `tests/source_update.py` covers kept and declined edits, interruption, repeat and restore.
+- **Reverse it.** Use the updater from `36db0a2`. Any update can be undone with [the restore steps](SETUP.md#update-a-source-installation).
+
 ## RC4 learning, call repair and speed tuning · December 23, 2026
 
 **Approval.** The owner asked for self-learning, smart tool calling and speed on a 12 GB RTX 4070 Ti. See [the RC4 record](RC4.md).
@@ -17,7 +28,7 @@
 - **Fixed.** **Speed test.cmd** repeats an apparent gain before keeping it, so timing noise is no longer reported as a faster setting. It takes longer. See [the measurements](RC4.md#speed-test-on-the-4070-ti--december-23-2026).
 - **Side effects.** Failed calls can carry one extra sentence. Finished plans can carry up to two earlier examples. A learned hint can be wrong and costs a few tokens until it is retired.
 - **Permissions.** `run_project` with `edits` stages a copy and runs it under the approval `run_project` already asks for. `revise_project` still never runs anything.
-- **Reverse it.** Switch learning off or delete it in **Learning.cmd**. Remove the Learning folder to erase all of it. Restore RC3 with `Update Glimmer.cmd --restore`.
+- **Reverse it.** Switch learning off or delete it in **Learning.cmd**. Remove the Learning folder to erase all of it. `Update Glimmer.cmd --restore` returns to the version you updated from.
 
 ## RC3 competence tools and visible errors · December 22, 2026
 

@@ -18,6 +18,7 @@ See the [recommended profile](../docs/RECOMMENDED.md) and [installed verificatio
 
 | Evidence | What it contains |
 | --- | --- |
+| [RC4 measurements](../docs/RC4.md#rc4-against-rc3--december-23-2026) | RC3 against RC4, the speed test and the CSV and test-writing tasks. Summaries only. The raw runs are kept privately. |
 | [Windows installation tests](../docs/WINDOWS-TEST.md) | GitHub downloads, both installation choices, prerequisite consent, first-run checks and limits. |
 | [Large projects](scale.json) | Five installed conversations, clipping, model reads and independent checks. See [fixtures and limitations](../docs/LARGE-PROJECTS.md). |
 | [Tool loading](tool-loading.json) | Isolated real-model trials, answer checks, initial tool lists, cache counters and 42 ranking probes. See [method and limitations](../docs/TOOL-LOADING.md). |
@@ -25,7 +26,7 @@ See the [recommended profile](../docs/RECOMMENDED.md) and [installed verificatio
 | [Registered workflows](tool-workflows.json) | Reconstructed history, pre-tool text and approvals, dual-server tasks, CAD and copy checks, offline comparisons and edit retries. See [the decision and scoring rules](../docs/TOOL-WORKFLOWS.md). |
 | [Global instruction trials](edit-checks.json) and [project map trials](map-checks.json) | Paired source reads, paginated files, unchanged-copy and missing-file controls, exact replies, denial and a CAD regression. The global prompt change was withdrawn. See [source verification](../docs/EDIT-CHECKS.md). |
 | [Project memory trials](learning.json) | Matched local recall tests, negative controls, format failures and independent chat results. See [the learning report](../docs/LEARNING.md). |
-| [Current environment](workshop-environment.json) | Observed Desktop, API, Python, Node and Playwright versions, selected model settings and Workshop defaults. See [installation](../docs/SETUP.md) and [handoff](../HANDOFF.md). |
+| [Reference environment](workshop-environment.json), December 21 | Recorded for the 21-tool release. Observed Desktop, API, Python, Node and Playwright versions, selected model settings and Workshop defaults. See [installation](../docs/SETUP.md) and [handoff](../HANDOFF.md). |
 | [Workshop capability trials](workshop-capabilities.json) | Live tool choices, elapsed seconds, successful research actions, denied Reddit retrieval and unverified Amazon results. See the [capability record](../docs/CAPABILITIES.md). |
 | [Baseline](../outputs/glimmer-baseline.md) · [agent trials](../outputs/agent-trials.csv) | Early control, effort and runner comparisons. A single successful trial is weak evidence. |
 | [Context](../outputs/context-trials.csv) · [Auto speed](../outputs/auto-speed.csv) · [64K agent comparison](../outputs/comparison-agents.csv) | Window sizes, measured prompt counts, timings and task-level outcomes. |

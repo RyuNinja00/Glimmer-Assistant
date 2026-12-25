@@ -1,5 +1,7 @@
 # Glimmer Workshop tool loading
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 **Keep all 21 original descriptions available by default.** The [follow-up in Unsloth Studio](TOOL-VALIDATION.md) confirmed a 790-token saving and compared revised descriptions, a fixed set of frequently needed tools and conditional guidance. The [later workflow tests](TOOL-WORKFLOWS.md) found regressions with compact descriptions. This page records the original direct tests. The installed assistant is unchanged.
 
 ## What was tested

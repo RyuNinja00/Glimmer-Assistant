@@ -1,17 +1,17 @@
 # Manual Windows setup and developer checks
 
-**Most users can follow [the guided installation](SETUP.md) and skip this page.** Use these commands to inspect individual steps, reproduce tests or install manually. Pick one registration path. If you already completed setup with Glimmer.exe or Install Glimmer.cmd, skip section 4. For testing a separate copy, use sections 1 and 3 only. The [handoff](../HANDOFF.md) records the current release and remaining work.
+**Most users can follow [the guided installation](SETUP.md) and skip this page.** It covers `main`, currently 2.0.0-rc.4. Use these commands to inspect individual steps, reproduce tests or install manually. Pick one registration path. If you already completed setup with Glimmer.exe or Install Glimmer.cmd, skip section 4. For testing a separate copy, use sections 1 and 3 only. The [handoff](../HANDOFF.md) records the current release and remaining work.
 
 | Starting point | Action |
 | --- | --- |
 | Working Workshop on the original PC | Run **Start Glimmer.cmd** inside **outputs/Glimmer-Studio**, then **Check Workshop.cmd**. Open the existing favorite and start a fresh chat. Skip registration. |
 | Manual install on a new PC or disposable Unsloth Studio installation | Follow sections 1–5 in order. Registration writes to the local Unsloth Studio instance. |
-| An existing installation needs an update or recovery | Use the [operations guide](OPERATIONS.md). The original PC has private rollback packs. A clone has public code and templates. |
+| An existing installation needs an update or recovery | Use the [update steps](SETUP.md#update-a-source-installation) or the [operations guide](OPERATIONS.md). The original PC has private rollback packs. A clone has public code and templates. |
 | Review without installing | Read [the architecture](BACKGROUND.md), [capability changes](CAPABILITIES.md) and [test evidence](../evidence/README.md). Run the offline checks on a compatible Windows host. |
 
 ## Windows app build
 
-For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The candidate builder writes an unsigned executable under <code>work/launchcheck/build-2.0.0-rc.2</code>. See [candidate verification](HARNESS-V2.md#reproducing-the-checks) before signing. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) uses Authenticode after compilation. The 1.6.3 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
+For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The builder writes an unsigned executable under `work/launchcheck/build-2.0.0-rc.4`. See [candidate verification](HARNESS-V2.md#reproducing-the-checks) before signing. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) uses Authenticode after compilation. The 1.6.3 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
 
 ~~~powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
@@ -21,9 +21,9 @@ $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scrip
 & $studioPython -I -B work/windows/build.py
 ~~~
 
-The smoke test compiles a separate harness, renders the window offscreen, checks hardware suggestions, exercises extraction and retry and runs dependency setup from the embedded copy. It downloads packages as needed and skips model loading and registration. The final command builds the launchable `work/launchcheck/Glimmer.exe` from the same files. Publish only that app as the release asset. The [model downloader](../work/windows_model.py) pins the public revision, sizes and hashes.
+The smoke test compiles a separate harness, renders the window offscreen, checks hardware suggestions, exercises extraction and retry and runs dependency setup from the embedded copy. It downloads packages as needed and skips model loading and registration. The final command builds the launchable `Glimmer.exe` in that build folder from the same files. Publish only that app as the release asset. The [model downloader](../work/windows_model.py) pins the public revision, sizes and hashes.
 
-For the original guided command-file installation, [download the source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip), extract all files into a permanent private folder, load a local model in Unsloth Studio and open **Install Glimmer.cmd**. Accept the package prompt if desired. Reuse **Start Glimmer.cmd** on that installation. Keep source and app installations separate.
+For the guided source installation without these commands, see [Install RC4 from source](SETUP.md#install-rc4-from-source). Keep source and app installations separate.
 
 ## 1. Prepare the workstation
 
@@ -69,7 +69,7 @@ Obtain a compatible GGUF file, then select and load its local entry in Unsloth S
 | CPU MoE layers | 0 |
 | Assistant generation | Medium thinking effort, temperature 0.15 |
 | Assistant tools | Native web search, URL fetch, code tools and Workshop MCP on. Native full-report Deep Research off. |
-| Workshop search | Off by default in RC2. Owner can choose on, moderate or off. |
+| Workshop SafeSearch | Off by default since RC2. Owner can choose on, moderate or off. |
 
 The first seven rows describe the loaded model. The remaining rows are assistant and Workshop settings. Unsloth Studio registration does not load a model or enforce its context size. The [earlier baseline](../outputs/glimmer-baseline.md) and OpenCode launchers include different generation settings. The 8,128-token limit belongs to those launchers. The [64K research](../outputs/Glimmer-64K.md) covers an optional 65,536-token coding profile and extra long-prompt cost. Keep the daily profile for ordinary work. If changing profiles for a benchmark, record the original settings, leave other sessions idle and restore the original profile afterward. No driver, clock or BIOS changes are needed for this setup.
 
@@ -93,6 +93,8 @@ $cadPython = Join-Path (Get-Location).Path 'work\cad-env\Scripts\python.exe'
 & $studioPython -I -B work/learning/check.py full
 & $studioPython -I -B work/learning/deploy.py --check
 ~~~
+
+To run every offline suite at once and see one result for each, use `& $studioPython -I -B tests/run_all.py`. Add part of a name, such as `rc4`, to run only matching suites.
 
 Expect successful Chromium viewport and dynamic reply tests, a document and CAD continuity pass, a measured lid height of 5.2 mm and a newly generated 60 × 40 × 4 mm plate in STEP and STL. Exports can vary in bytes across CAD versions. Validate the geometry before accepting any changed reference hashes.
 
@@ -120,7 +122,7 @@ Compare the profile to section 2 before proceeding. Inventory saves the first ba
 
 1. `connect` creates a Windows-protected local credential, starts the helper, checks anonymous access is rejected, tests Unsloth Studio discovery, registers one connector and refreshes the tools. The connector ID is stored in `work/studio-install/server.json`.
 2. `setup` reads [defaults.json](../outputs/Glimmer-Studio/defaults.json) and [Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt), binds the local server ID, creates one favorite and saves `character.json` alongside `server.json`. It also writes a private `Workshop assistant.json` export in the Workshop directory. The empty connector list in the public template is intentional.
-3. Health checks the connector identity, enabled tool names, helper identity, assistant selection, local dependencies and seven reference hashes. Inventory should show one Workshop favorite, one enabled Workshop connector, 21 distinct tools and the same resident profile. Other unrelated assistants may exist. The card has eight starters. Preferences displays the live switches.
+3. Health checks the connector identity, enabled tool names, helper identity, assistant selection, local dependencies and seven reference hashes. Inventory should show one Workshop favorite, one enabled Workshop connector, 27 distinct tools and the same resident profile. Other unrelated assistants may exist. The card has eight starters. Preferences displays the live switches.
 
 If the connector was created but the card was not, inspect both the Unsloth Studio UI and the local records before retrying. A saved connector with no card can proceed to `setup` after its identity is verified. If the UI and stored IDs disagree, follow [recovery](OPERATIONS.md). Do not delete the credential or run setup repeatedly.
 

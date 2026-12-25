@@ -1,6 +1,13 @@
 # Install Glimmer Workshop on Windows
 
-**New here?** Use the [Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). It includes setup and the daily launcher. You can ignore GitHub’s Code button, source ZIPs and developer commands.
+| Your situation | What to do |
+| --- | --- |
+| **New here** | Use the [Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe), version 1.6.3, and follow steps 1 to 3. You can ignore GitHub’s Code button and source ZIPs. |
+| **New, and you want the newest features** | [Install RC4 from source](#install-rc4-from-source). It is preliminary. |
+| **You start Glimmer with Start Glimmer.cmd** | You have a source installation. [Update it](#update-a-source-installation). |
+| **You start Glimmer with Glimmer.exe** | Keep using it. There is no signed RC4 app yet, and the source updater does not accept app installations. |
+
+Use one installation per Windows account. A second copy cannot take over the first one.
 
 ## 1. Open Unsloth Studio
 
@@ -12,6 +19,8 @@
 [Unsloth’s illustrated Windows guide](https://unsloth.ai/docs/get-started/install/windows-installation)
 
 ## 2. Run the installer
+
+This is the 1.6.3 app. For RC4, go to [Install RC4 from source](#install-rc4-from-source).
 
 1. Open **[Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** from Downloads. Windows may show an unknown publisher because this app is self-signed. The optional .cer file is for verification only. Leave it uninstalled. If you’re unsure, cancel and check the [release and source](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) with the person who shared it. Keep Windows protections on.
 2. Check the dropdown. Start with **IQ3_XXS** for the smaller download and tested sample answer. On a **desktop RTX 5070 Ti**, the app suggests **IQ4_XS**. Its chat performance on that card still needs testing. Both use automatic GPU placement. If you want to use your own model, load it in Unsloth Studio first. Glimmer keeps any model already running.
@@ -30,7 +39,7 @@ Review any approval request. You should see **inspect_cad** run and report **5.2
 
 ## Everyday use
 
-Open the **Glimmer Workshop** desktop shortcut and click **Start Glimmer**. If you skipped the shortcut, use the same download again or enter `%LOCALAPPDATA%\GlimmerWorkshop` in File Explorer’s address bar and open **Glimmer.exe**. This folder holds your installation. Keep it in place.
+Open the **Glimmer Workshop** desktop shortcut and click **Start Glimmer**. Do this again after each Windows restart, because Glimmer’s tools do not start with Windows. If you skipped the shortcut, use the same download again or enter `%LOCALAPPDATA%\GlimmerWorkshop` in File Explorer’s address bar and open **Glimmer.exe**. This folder holds your installation. Keep it in place.
 
 - Click **Add files** to copy a document into Inbox. Ask “Summarize the document I just added and cite the relevant pages.”
 - **View results** opens saved work. **Open my files** opens the folder containing Inbox and Results. Put a trusted project copy in a named Inbox subfolder. [More examples](../outputs/Glimmer-Studio/Start%20here.md)
@@ -42,15 +51,43 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glim
 
 [Release checksums and certificate](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Microsoft’s explanation of SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
-## Trying the release candidate
+## Install RC4 from source
 
-[RC3](RC3.md) is available as source on `main`. Its [update steps](RC3.md#update-an-existing-installation) cover an existing source installation. The download links above still point to 1.6.3. If you received the verified **2.0.0-rc.2** executable for testing, use that file in step 2. Check its title before proceeding. For an existing installation, read the [update and restore instructions](HARNESS-V2.md#update-and-restore) first.
+Only for a PC without Glimmer. If you already have it, see the table at the top. A full first installation this way has not been tested on a clean PC.
+
+1. Set up Unsloth Studio as in [section 1](#1-open-unsloth-studio).
+2. Load a local GGUF model with tool support in Unsloth Studio. The source installer does not download one. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. Below about 36,000, Unsloth Studio makes the model search for each tool, which is slower and less reliable.
+3. [Download the ZIP of `main`](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
+4. Double-click **Install Glimmer.cmd**. It asks before installing missing Node.js or Python 3.12, then downloads the browser and CAD tools. This can take several minutes.
+5. When it says **Workshop is ready**, do [the 5.2 mm check](#3-try-it-once).
+
+After each Windows restart, double-click **Start Glimmer.cmd** in that folder.
+
+## Update a source installation
+
+1. [Download the ZIP of `main`](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) and extract it into a **new** folder. Always use the updater from the new download.
+2. Open Unsloth Studio and let active chats finish.
+3. In the new folder, double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It is the one that contains **Start Glimmer.cmd** and **work**.
+4. Type `y` to start. If you edited a file that the update also changes, it asks whether to replace yours. Press Enter to keep yours. Then it offers to update the favorite’s instructions. Say yes so the model knows the new tools. Lines you added are kept at the end.
+5. Run **Start Glimmer.cmd** in your usual folder and start a new chat. **Check Workshop.cmd** in **outputs/Glimmer-Studio** should report 27 tools.
+
+**What it keeps.** Your settings, projects, results, memory, learning and models are left alone. Every replaced file goes into one `Backup-source-...zip` in your Glimmer folder. Files you edited stay when the release did not change them. An old folder without a `SHA256SUMS` list cannot show which files were edited, so there they are replaced and backed up.
+
+**To go back,** keep the new download, open PowerShell in it and run the line below. Choose your Glimmer folder again. It undoes the most recent update. If you accepted new instructions, paste the older `prompt-....txt` from **work/studio-install** back into the favorite.
+
+~~~powershell
+& '.\Update Glimmer.cmd' --restore
+~~~
+
+It stops without changing anything if you edited an updated file since then.
 
 ## If setup stops
 
 | What happened | What to do |
 | --- | --- |
 | Windows blocks the app | Leave protection enabled. Cancel and ask the sender to review the [release](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3). |
+| The assistant answers but its tools are offline | Run **Start Glimmer** again. This is normal after a Windows restart. |
+| Update Glimmer.cmd stops | Read its message. Open Unsloth Studio, wait for chat and retry from the new download. Choose the folder that contains **Start Glimmer.cmd** and **work**. |
 | Unsloth Studio shows Get Started | Choose **Chat only** if you only want the assistant, click **Get Started** and wait for setup to finish. Leave the install folder unchanged. |
 | Unsloth Studio is missing or still starting | Open Unsloth Studio under the same Windows account. Wait for chat and try again. The default install location and local port 8888 are required. |
 | Node.js or Python is missing | If automatic setup failed, install only the missing [Node.js LTS with npm](https://nodejs.org/en/download) or [Python 3.12 for Windows x64 with pip](https://www.python.org/downloads/release/python-31210/) in the default location. Reopen Glimmer. |
@@ -63,6 +100,6 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glim
 
 Closing the launcher leaves the local helper available. To stop using Workshop, disable its connector in Unsloth Studio and sign out of Windows to stop the helper. Glimmer adds no automatic sign-in task.
 
-Before removing anything, save copies of **Inbox**, **Results** and **Memory** if present. To remove Workshop completely, remove only the Glimmer Workshop favorite and its matching connector in Unsloth Studio. After signing out and back in, remove its desktop shortcut and the private **GlimmerWorkshop** folder only if you no longer need its contents, including the model files. Unsloth Studio, chats, shared browser downloads, Python and Node.js are separate. Other apps may depend on them.
+Before removing anything, save copies of **Inbox**, **Results**, **Memory**, **Tasks** and **Learning** if present. To remove Workshop completely, remove only the Glimmer Workshop favorite and its matching connector in Unsloth Studio. After signing out and back in, remove its desktop shortcut and the private installation folder (**GlimmerWorkshop** for the app, or your own folder for a source installation) only if you no longer need its contents, including the model files. Unsloth Studio, chats, shared browser downloads, Python and Node.js are separate. Other apps may depend on them.
 
 [Privacy](OPERATIONS.md#data-and-permissions) · [Advanced source installation](MANUAL.md) · [Recovery](OPERATIONS.md)

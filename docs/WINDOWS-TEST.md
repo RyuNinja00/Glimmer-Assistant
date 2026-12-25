@@ -1,5 +1,7 @@
 # Windows first-run test · December 21, 2026
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 **For installation, use the [quick start](../README.md#start-here).** This report records which steps ran on clean Windows machines, where the previous build stopped and what still needs testing.
 
 ## Candidate testing

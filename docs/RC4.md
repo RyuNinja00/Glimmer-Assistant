@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.4 · preliminary
 
-December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
+December 23, 2026, updated December 24 · Source release on `main`, built on [RC3](RC3.md). Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
 
 **Goal.** Glimmer should get better the more it is used, choose and call tools well, and run as fast as an RTX 4070 Ti (12 GB), 32 GB RAM and an NVMe drive allow. It stays local, uncensored and under the owner's control.
 
@@ -64,13 +64,15 @@ December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Prelimina
 
 ## Use it
 
-1. Download `main` to a new folder and update with **Update Glimmer.cmd** as described for [RC3](RC3.md#update-an-existing-installation). Always use the updater from the new download. Copies from before December 24, 2026 replace files you edited.
-2. Load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It usually takes 10 to 30 minutes.
+1. [Install it](SETUP.md#install-rc4-from-source) or [update a source installation](SETUP.md#update-a-source-installation). Always use the updater from the new download. Copies from before December 24, 2026 replace files you edited.
+2. Optional: load your usual model, close other chats and run **Speed test.cmd** in `outputs/Glimmer-Studio`. It usually takes 10 to 30 minutes. On the 4070 Ti profile below it found nothing faster, so it is mainly useful after changing the model or graphics card. Saved settings are not applied by themselves. After loading a model another way, run `& '.\Speed test.cmd' --load-saved` in PowerShell from that folder.
 3. Work normally for a week, then open **Learning.cmd** and compare the failure rate by week.
 
 ## Tests
 
-`tests/harness_rc4.py` has 28 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. Every RC3 and earlier suite also passes. 
+`tests/harness_rc4.py` has 28 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. `tests/harness_proof.py` has 15 for `break_code` and exact CSV answers. Every RC3 and earlier suite also passes.
+
+The Windows checks below ran on December 23. They have not been repeated for the speed test fix, the updater change or the December 24 tools.
 
 | Windows check | Result |
 | --- | --- |
@@ -79,7 +81,25 @@ December 23, 2026 · Source release on `main`, built on [RC3](RC3.md). Prelimina
 | Speed tuner | Reloaded, measured and restored a model through the real load API. That machine has no graphics card, so its numbers mean nothing for a 4070 Ti |
 | Live chat with a small 4B stand-in model | The model found and corrected the sample bug, checked independently. It ran out of time before proving it, on a machine without a graphics card. Earlier runs exposed two harness faults that are now fixed: a run without tests counted as passed, and an unmatched filter looked like an empty file |
 
-**Not tested.** Whether learning raises the real pass rate. That needs the owner's PC. `tests/harness_hard.py --learn` measures it. Without that option each task starts fresh, which gives the baseline.
+### Not tested
+
+- Whether learning helps over weeks of real work. The [benchmark below](#rc4-against-rc3--december-23-2026) showed no clear gain.
+- A full chat in the visible Unsloth Studio window.
+- A signed installer, a first source installation on a clean PC, and other graphics cards.
+
+An existing source installation older than RC3 was updated on the owner's PC. All 27 tools connected and a test call worked. The updater of that day replaced five files the owner had edited, which is [now fixed](CAPABILITIES.md#updater-keeps-edited-files--december-24-2026).
+
+### RC4 against RC3 · December 23, 2026
+
+RC3 (`6e32fa9`) and RC4 (`22bd817`) on the owner's PC with the same model and settings as the speed test. Each row is the same 24 hard tasks run four times.
+
+| Version | Passed | Average per task | Tool calls per task |
+| --- | --- | --- | --- |
+| RC3 | 88 of 96 | 38.0 s | 6.6 |
+| RC4, learning reset for each task | 87 of 96 | 38.3 s | 6.9 |
+| RC4, learning kept between tasks | 89 of 96 | 36.6 s | 6.5 |
+
+**A tie.** These gaps are small enough to be chance. With learning kept, the four rounds scored 23, 21, 22 and 23 of 24, which is no steady improvement. One failure there was an Unsloth Studio server error. The two weakest tasks are covered [below](#weakest-tasks--december-24-2026).
 
 ### Speed test on the 4070 Ti · December 23, 2026
 
@@ -94,7 +114,7 @@ Muse-Glimmer 1.5 30B IQ3_XXS, 49,152 context, 53 GPU layers, q8_0 cache. Eight t
 
 Nothing beat the current settings. Prompt batch 2048 left too little graphics memory and no drafter is available for this model.
 
-**Fault found and fixed.** The first version timed each setting twice and accepted any 4% difference. It measured auto and ngram 21% apart although both use ngram, so it could recommend a change that does nothing. The tuner now ignores the first round after a load and repeats every apparent gain in turns before keeping it. On the same PC the fixed version kept the current settings. Started with speculation off, it confirmed ngram as 19% faster. `--quick` uses the same rule with a smaller test. The GitHub Windows check has not been rerun.
+**Fault found and fixed.** The first version timed each setting twice and accepted any 4% difference. It measured auto and ngram 21% apart although both use ngram, so it could recommend a change that does nothing. The tuner now ignores the first round after a load and repeats every apparent gain in turns before keeping it. On the same PC the fixed version kept the current settings. Started with speculation off, it confirmed ngram as 19% faster. `--quick` uses the same rule with a smaller test.
 
 ### Weakest tasks · December 24, 2026
 
@@ -110,12 +130,14 @@ RC4 (`7670423`) and this version, same PC, model and settings as the speed test.
 
 **CSV.** RC4 had no way to filter rows, so the model added them by hand. In an earlier set of six, three runs failed by resending a calculation over the old 300-character limit. An earlier build of this version passed 6 of 6 in 6.5 s. `summarize_csv` now filters, multiplies and groups in one exact call, and `calculate` takes 2,000 characters.
 
-**Tests.** The earlier score of 1 in 12 was mostly the benchmark's fault. The model wrote good tests, then broke the code on purpose to prove them and left that broken copy as the newest one. The benchmark graded that copy. It now grades the copy handed over. The habit was still a risk, because work continued later could pick up the broken copy. `break_code` runs the same proof on a temporary copy and saves nothing broken.
+**Tests.** In the RC4 against RC3 runs, only 1 of 12 attempts at writing tests passed. That was mostly the benchmark's fault. The model wrote good tests, then broke the code on purpose to prove them and left that broken copy as the newest one. The benchmark graded that copy. It now grades the copy handed over. The habit was still a risk, because work continued later could pick up the broken copy. `break_code` runs the same proof on a temporary copy and saves nothing broken.
 
 **Read with care.** Two to four runs per task can show a large change, such as the CSV time. They cannot show small ones. The test-writing scores and times are too close to call a gain. RC4's one failure there was a delivered `parse.py` that had been changed.
 
 ## Next for RC4
 
-1. Run `tests/harness_hard.py --repeat 4 --learn C:\glimmer-learning --out learned.jsonl`. It keeps what was learned between rounds and compares them. This is the direct test of "gets better with use".
-2. If the drafter is refused or slow at 12 GB, test it with a smaller model file against quality in `harness_hard.py`.
-3. Use the common problems list from **Learning.cmd** to improve tool descriptions within the size budget.
+1. Use it for daily work, then check the failure rate by week in **Learning.cmd**. The benchmark test of learning is done and showed no clear gain.
+2. Use the common problems list from **Learning.cmd** to improve tool descriptions within the size budget.
+3. Add harder benchmark tasks before comparing further versions. The latest version passed all 60 runs.
+
+The [handoff](../HANDOFF.md#next-in-order) has the full order of work.

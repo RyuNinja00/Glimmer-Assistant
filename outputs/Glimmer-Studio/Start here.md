@@ -1,12 +1,12 @@
 # Glimmer Workshop
 
-On a new PC, follow [Windows setup](../../docs/SETUP.md). For upgrades, settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
+On a new PC, follow [Windows setup](../../docs/SETUP.md). To update, see [the update steps](../../docs/SETUP.md#update-a-source-installation). For settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
 
 Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 27 tools and eight conversation starters. No version selection or JSON import is needed.
 
 ## Daily use
 
-1. Open the **Glimmer Workshop** shortcut and click **Start Glimmer**. Earlier or source installs use **Start Glimmer.cmd**. Open the saved favorite in Unsloth Studio. Review tool requests before granting permission.
+1. Open the **Glimmer Workshop** shortcut and click **Start Glimmer**. Source installs use **Start Glimmer.cmd**. Do this after each Windows restart, because the tools do not start with Windows. Open the saved favorite in Unsloth Studio. Review tool requests before granting permission.
 2. For individual files, click **Add files** in the app (or **Add files.cmd** for a source install), select up to 25 files and use the names shown. Duplicate files receive new names. For whole projects put trusted copies in **Inbox**. Use a named subfolder such as Inbox/MySite for related files. Chat attachments are separate. Keep unrelated projects, passwords, tokens and private material out of this shared folder.
 3. Ask for the result you need. For a behavior test give an example input and expected result. Ask for a handoff by project name before ending a work session.
 4. Click **View results** or look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
@@ -23,7 +23,9 @@ Running a project starts real programs with your Windows permissions. Read the a
 ## New in RC4
 
 - Glimmer remembers what fixed earlier mistakes, which test commands work for each project and how finished tasks were done. Open **Learning.cmd** to see, delete or switch off anything it learned.
-- **Speed test.cmd** finds the fastest settings for your graphics card. Load your usual model first.
+- **Speed test.cmd** checks whether other settings are faster on your graphics card. Load your usual model first. It asks before keeping a change.
+- “In orders.csv, what is the total of qty times price for the bolts?” Glimmer filters, multiplies and groups table rows exactly.
+- “Write tests for this and prove they catch a bug.” Glimmer breaks a temporary copy on purpose and checks that the tests notice.
 
 ## What happens automatically
 
@@ -90,7 +92,7 @@ An Amazon ASIN can replace the URL for the US store. Use a numeric price, a thre
 
 ## Browser reading and discussions
 
-In the development version after RC2, try “Show me three book covers from https://books.toscrape.com/ and link the source.” Look for the pictures in the **browser_read** tool result. An ordinary link opens the source. Ask for “the next two covers” to continue, or “titles only” for text. If a picture is missing, check the reported attachment count and source. The site might require a sign-in, or the file may be too large or in an unsupported format.
+Try “Show me three book covers from https://books.toscrape.com/ and link the source.” Look for the pictures in the **browser_read** tool result. An ordinary link opens the source. Ask for “the next two covers” to continue, or “titles only” for text. If a picture is missing, check the reported attachment count and source. The site might require a sign-in, or the file may be too large or in an unsupported format.
 
 Picture requests can contact the public image host separately from the page. An interactive browser request can also need your decision in the Unsloth Studio browser panel.
 
@@ -125,6 +127,6 @@ Resume and project mapping surface saved notes and up to two recent checked nume
 
 Use **Check Workshop.cmd** with Unsloth Studio open to check the saved assistant, selected connector, registered tool names, helper identity, local dependencies and sample hashes. This check does not run a model task. **Disable Workshop.cmd** stops the helper and disconnects the tools. **Enable Workshop.cmd** reconnects and refreshes them. Leave Unsloth Studio open and wait for active requests to finish first.
 
-On the original PC, **Restore previous build.cmd** returns to the 20-tool build. **Return to unified Workshop.cmd** restores the 21-tool build with project memory. Both require Unsloth Studio to be idle and the helper enabled. The private Memory folder stays on disk. Private backups are outside this repository. For a fresh checkout see [setup and recovery](../../docs/SETUP.md).
+To undo an update, use [the restore steps](../../docs/SETUP.md#update-a-source-installation). Your projects, Memory and Learning folders stay in place. The older **Recovery** launchers on the original PC are for builds from before RC3 and do not work after an update.
 
 [Review continuity checks](Continuity%20checks.md) · [Review the earlier merge tests and known limitations](Verification.md).
