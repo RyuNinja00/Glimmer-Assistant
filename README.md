@@ -2,15 +2,21 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
-**`main` holds 2.0.0-rc.4, a preliminary source release.** The download below is the signed stable 1.6.3 and does not include it. [How to update](docs/RC3.md#update-an-existing-installation) · [what is untested](docs/RC4.md#tests)
+## Two versions
 
-RC4 adds [learning from use, better tool calling and a speed tuner](docs/RC4.md).
+| | 1.6.3, stable | 2.0.0-rc.4, preliminary |
+| --- | --- | --- |
+| **Get it** | [Signed Windows app](#start-here) | [Install from source](docs/SETUP.md#install-rc4-from-source) or [update a source installation](docs/SETUP.md#update-a-source-installation) |
+| **Tools** | 21 | 27 |
+| **Adds** | | [Run a project's tests and fix what fails, apply a change to your real folder with undo, keep a plan across chats, work on public GitHub projects](docs/RC3.md). [Learning from use, exact CSV totals and a speed test](docs/RC4.md) |
 
-[RC3](docs/RC3.md) lets Glimmer run a project's tests and fix what fails, apply an approved change to your real folder with undo, keep a plan across chats and work on public GitHub projects. It stays local and uncensored.
+Both run locally with the same uncensored models. There is no signed RC4 app yet, so a 1.6.3 app installation cannot be updated to it. [What is untested in RC4](docs/RC4.md#not-tested)
 
 Earlier records: [RC1 and RC2](docs/HARNESS-V2.md) · [owner goals and history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
 ## Start here
+
+These steps install the stable 1.6.3 app.
 
 **[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Help](docs/SETUP.md#if-setup-stops)
 
@@ -34,9 +40,9 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 ## What gets installed
 
-- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 since RC3). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
+- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 in RC4). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
 - **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
-- **Optional in the candidate** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
+- **Optional, RC4 only** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
 - **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
 
 [First-time help](docs/SETUP.md) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [How to stop or remove it](docs/SETUP.md#stop-or-remove-glimmer)
@@ -48,8 +54,8 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 | Goal | Starting point |
 | --- | --- |
-| Set up or recover Workshop | [Windows installation and model settings](docs/SETUP.md) · [daily controls, updates and rollback](docs/OPERATIONS.md) |
-| Continue development | [Handoff](HANDOFF.md) and [manual setup and tests](docs/MANUAL.md) |
+| Set up, update or recover Workshop | [Installation and updates](docs/SETUP.md) · [model settings](docs/RECOMMENDED.md) · [daily controls, updates and rollback](docs/OPERATIONS.md) |
+| Continue development | [Handoff](HANDOFF.md), [its history](docs/HANDOFF-HISTORY.md) and [manual setup and tests](docs/MANUAL.md) |
 | Check how project edits work | [Source reads, file verification and limitations](docs/EDIT-CHECKS.md) |
 | Compare ways to load tools | [CAD and edit checks in Unsloth Studio](docs/TOOL-WORKFLOWS.md), [workflow evidence](evidence/tool-workflows.json), [timing comparison](docs/TOOL-VALIDATION.md) and [earlier direct tests](docs/TOOL-LOADING.md) |
 | Check the release | [Fresh Windows test](docs/WINDOWS-TEST.md) · [Observed versions and profile](evidence/workshop-environment.json) · [checksums](SHA256SUMS) · [simulated registration](tests/registration.py) |
@@ -65,6 +71,8 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 The test machine used an RTX 4070 Ti with 12,282 MiB of VRAM. The resident Glimmer 1.5 30B IQ3_XXS profile was restored to 49,152 tokens. The 65,536-token coding profile retained 53 GPU layers and Q8_0 KV cache. Short-prompt median generation was 41.06 tokens/s at both window sizes with speculation off. At roughly 63K input, 64K produced 38.25 tokens/s with 39.38 seconds to the first streamed token. Long prompts still cost time to process.
 
+On December 23, RC3 and RC4 tied on 24 harder tasks (88 and 87 of 96 passed). An update on December 24 cut filtered CSV totals from 79 to 7 seconds. [Details and limits](docs/RC4.md#rc4-against-rc3--december-23-2026)
+
 In the six matched autonomous coding runs per model, Glimmer passed five and Qwen passed three within budget. Qwen was faster at the ordered retrieval probe. Both results apply to the tested builds and small task set. They measure different things.
 
 ## Developer verification
@@ -78,11 +86,11 @@ $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scrip
 & $studioPython -I -B tests/check.py
 ```
 
-Add `--browser` after installing the test browser as described in [manual setup](docs/MANUAL.md). The online research tools are optional. Public queries leave the PC. The MCP browser can navigate public pages, load scripts, expand replies and use GET search forms. Site rules and interactive prompts still affect access. See the [capability ledger](docs/CAPABILITIES.md) for live results, settings and recovery. Read [the owner rules](AGENTS.md) before contributing.
+After installing the browser and CAD tools as described in [manual setup](docs/MANUAL.md#3-install-browser-and-cad-dependencies), run `tests/run_all.py` for every offline suite. The online research tools are optional. Public queries leave the PC. The MCP browser can navigate public pages, load scripts, expand replies and use GET search forms. Site rules and interactive prompts still affect access. See the [capability ledger](docs/CAPABILITIES.md) for live results, settings and recovery. Read [the owner rules](AGENTS.md) before contributing.
 
 ## Repository boundaries
 
-After installing the browser and CAD dependencies, run `work/learning/check.py full` with Unsloth Studio Python for the isolated memory tests. Use the checksum check on an unmodified checkout. It covers the published files and compares the portable settings to the recorded profile. Changing the local search preference will change its checksum. Use **Check Workshop.cmd** for a running installation.
+Use the checksum check on an unmodified checkout. It covers the published files and compares the portable settings to the recorded profile. Changing the local search preference will change its checksum. Use **Check Workshop.cmd** for a running installation.
 
 Keep the relative layout of `outputs` and `work`. The Workshop resolves its helper scripts, test browser, CAD interpreter and reference hashes through those paths. The public release contains a de-identified project history and selected reproducible evidence. Private project memory, local chat history, personal projects, account credentials, machine-specific connector records, full runtime backups, downloaded dependencies and model weights stay outside Git.
 

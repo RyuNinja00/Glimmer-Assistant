@@ -1,5 +1,7 @@
 # Glimmer Workshop 2.0.0-rc.2
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 RC2 includes [project context improvements](PROJECT-CONTEXT.md) and [new Workshop search defaults](CAPABILITIES.md#search-defaults-in-rc2). Fresh installations ask for SafeSearch off. Use **Workshop settings.cmd** to choose moderate or on. Existing installations retain the saved filter and favorite, including their earlier routing instructions. To apply a different setting to one search, ask for “deep_research with safe_search off” or specify on or moderate. Native Unsloth Studio search is independent.
 
 **For Windows testing. Keep 1.6.3 as the stable download.** The original V2 measurements and release checks below cover RC1 at [cf71e39](https://github.com/RyuNinja00/Glimmer-Assistant/commit/cf71e399922ccbaa402638e89865ea6fbfc1733a). RC2 keeps the 21 tools, default permissions and model profiles. The launcher supports upgrading the signed 1.6.3 download only. Keep RC1 and source installations separate.

@@ -1,5 +1,7 @@
 # Windows validation of Harness V2 visual tools
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 December 22, 2026 · [Source measured](https://github.com/RyuNinja00/Glimmer-Assistant/commit/fa2bf5dcdfe9138dc392fe1c6c2f41aa0a635098) · [Per-task measurements](../evidence/windows-visual-validation.json) · [Earlier comparison](WINDOWS-AUDIT.md)
 
 **Hold stable promotion.** The new source spent about 8% fewer prompt tokens and made four fewer tool calls. The model took the same number of turns and the runs took longer. The compact CPU worker is fast enough to try, with accuracy limits. Keep visual verification optional.

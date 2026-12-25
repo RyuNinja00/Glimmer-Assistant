@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.3
 
-December 22, 2026 · Included in [RC4](RC4.md), which is now on `main`. RC3 alone is commit `6e32fa9`. Stable signed download: 1.6.3.
+December 22, 2026 · Included in [RC4](RC4.md), which is on `main`. RC3 alone is commit `6e32fa9`. This page is the RC3 record. Figures that changed later say so. Stable signed download: 1.6.3.
 
 RC2 could read, edit and package a project. It could not run the project's code, could not tell the model why a tool failed, and left every change in a separate folder. RC3 closes those gaps.
 
@@ -43,7 +43,7 @@ New installations ask for 49,152 tokens of context, the size of the tuned 12 GB 
 
 ### Why context size matters for tools
 
-Unsloth Studio lists every tool to the model only while the list stays within 10% of the context window. Past that it hides **all** of them, and the model has to search for each one first. A real run at 32,768 showed the cost: four searches before any work. RC3's 27 tools take 3,489 tokens with the real Muse-Glimmer tokenizer, so they are listed directly from about 35,000 tokens of context, including the tuned 49,152. Empty defaults were removed from the advertised list to keep it small. Every tool and parameter is still accepted, and a test holds the size. **Check Workshop.cmd** says which case applies.
+Unsloth Studio lists every tool to the model only while the list stays within 10% of the context window. Past that it hides **all** of them, and the model has to search for each one first. A real run at 32,768 showed the cost: four searches before any work. RC3's 27 tools take 3,489 tokens with the real Muse-Glimmer tokenizer (about 3,524 after the December 24 update), so they are listed directly from about 36,000 tokens of context, including the tuned 49,152. Empty defaults were removed from the advertised list to keep it small. Every tool and parameter is still accepted, and a test holds the size. **Check Workshop.cmd** says which case applies.
 
 ## Things to know before using it
 
@@ -54,16 +54,16 @@ Unsloth Studio lists every tool to the model only while the list stays within 10
 
 ## Update an existing installation
 
-**Source or customized installation.** Download this repository to a new folder, open Unsloth Studio, then double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It checks the download, saves every replaced file in one `Backup-source-...zip`, leaves your settings, projects, memory and models alone, reconnects the tools and offers to update the saved favorite. Lines you added to the favorite's instructions are kept at the end. Files you edited stay as they are when the release did not change them. If it did, the updater asks whether to keep yours or install the new one, and lists what it kept and replaced. A folder without a `SHA256SUMS` list cannot show which files were edited, so there they are replaced and backed up. To go back, run `"Update Glimmer.cmd" --restore`.
+**Source or customized installation.** Follow [the update steps](SETUP.md#update-a-source-installation). They cover updating, what is kept and going back.
 
-**Windows app installation.** This needs a signed RC3 `Glimmer.exe`, which only the owner's signing key can produce. Build it with `work/windows/build.py` and follow [the release steps](HARNESS-V2.md#reproducing-the-checks).
+**Windows app installation.** This needs a signed `Glimmer.exe` of the new version, which only the owner's signing key can produce. None exists yet. [Build steps](MANUAL.md#windows-app-build).
 
 ## Tests
 
 | Check | Result |
 | --- | --- |
 | `tests/harness_rc3.py` | 27 tests through a real MCP session: errors, awkward projects, credentials, the run and fix loop, process cleanup, apply, conflicts, undo, rollback, linked folders, import, saved plans, CAD outline and unchanged uncensored defaults |
-| `tests/harness_hard.py --self-test` | 24 tasks. Every checker accepts a worked solution and rejects no work |
+| `tests/harness_hard.py --self-test` | 24 tasks in RC3. Every checker accepts a worked solution and rejects no work |
 | A run that executes no tests | Reported as not passed, with the right command. Found when a live model ran a test file directly, saw exit code 0 and claimed success |
 | `import_github` | Downloaded and unpacked this repository's 1.6.3 release from GitHub |
 | `tests/source_update.py` | Update, edited files, interruption, restore and prompt merge |
@@ -75,13 +75,13 @@ Tests that expected the old behavior were changed, not removed. Credential tests
 
 ### Not tested
 
-- The Muse-Glimmer model has not used RC3 yet. The new tools are verified, the model's skill with them is not.
+- Muse-Glimmer had not used RC3 when this was written. It has since passed [88 of 96 hard benchmark runs](RC4.md#rc4-against-rc3--december-23-2026).
 - The Unsloth Studio desktop window. The tests used its real server and chat API, not the visible app. The live chat used a small 4B stand-in model. In the last run it corrected the sample bug, though it ran out of time before proving it with a test. That says little about Muse-Glimmer.
 - A signed installer.
 
 ## Measure the model
 
-Earlier benchmarks had eight easy tasks that nearly always passed, so they could not show progress. `tests/harness_hard.py` has 24 harder ones with hidden checks: failing tests, two-file bugs, Klipper edits, algorithms, slow code, migrations, resuming, undoing, admitting missing data and ignoring planted instructions.
+Earlier benchmarks had eight easy tasks that nearly always passed, so they could not show progress. `tests/harness_hard.py` had 24 harder ones with hidden checks in RC3 and has 26 now: failing tests, two-file bugs, Klipper edits, algorithms, slow code, migrations, resuming, undoing, admitting missing data and ignoring planted instructions.
 
 ~~~powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'

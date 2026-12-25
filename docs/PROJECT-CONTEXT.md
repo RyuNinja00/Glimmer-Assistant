@@ -1,5 +1,7 @@
 # Project context after RC1
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 Development source on `codex/harness-v2` · December 21, 2026
 
 The goal is to get the relevant project files, edit verification and saved next steps into the model's first response. The 21 tools, public instructions, permissions, on-disk receipts and hardware settings remain available. The signed RC1 executable predates these changes.

@@ -1,5 +1,7 @@
 # Choosing tool descriptions for Glimmer Workshop
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 **Keep the full tool descriptions and Unsloth Studio's automatic 10% threshold.** The first short set saved 790 tokens in the [earlier comparison](TOOL-VALIDATION.md), but the model sometimes skipped a measurement and could not reliably construct complex arguments. A faster answer that skips verification is a failure.
 
 These are local development tests. No change to the installer, saved assistant, permissions, original projects or model settings is needed. The [per-request evidence](../evidence/tool-workflows.json) contains measurements, tool names, classifications and file identities. It excludes private credentials, server identifiers, conversation text and model reasoning.

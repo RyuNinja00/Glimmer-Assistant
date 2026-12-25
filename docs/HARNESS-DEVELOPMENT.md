@@ -1,5 +1,7 @@
 # Glimmer Assistant · Harness V2 development record
 
+> The [owner goals](#what-the-owner-wants) still apply. The version table, test results and next steps describe December 22, 2026, before RC3. See the [handoff](../HANDOFF.md) for the present state.
+
 Updated December 22, 2026 on [codex/harness-v2](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/harness-v2). See the [Windows audit and comparison](WINDOWS-AUDIT.md).
 
 **Keep 1.6.3 stable.** The development PC has the customized 21-tool installation. The 23-tool source was evaluated using separate projects and a temporary assistant. The [desktop retest](#what-the-owner-retest-exposed) is the reason for the image changes. The historical results below describe earlier builds.

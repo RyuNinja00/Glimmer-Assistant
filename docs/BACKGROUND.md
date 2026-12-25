@@ -17,20 +17,24 @@ A previous guide was referenced as `Glimmer-1.5-4070-Ti.html`. The original HTML
 | Continuity | Store project identity and verification fingerprints with each staged build. Separate a newer draft from the previous passing copy. | [Continuity results](../outputs/Glimmer-Studio/Continuity%20checks.md) |
 | Research and browser | Distinguish indexed leads, fetched passages, structured product offers and user-supplied snapshots. Test citations and navigation through the model. | [Research checks](../outputs/Glimmer-Studio/Research%20checks.md) · [browser runs](../evidence/browser-runs.json) |
 | Project memory | Keep explicit corrections under stable project keys and use verified output history for CAD and test reminders. Compare with recent handoffs alone. | [Memory and Pi](LEARNING.md) · [recall evidence](../evidence/learning.json) |
+| Work loop and learning | Run the project, fix, apply with undo and keep a plan. Then learn from tool outcomes and prove new tests. | [RC3](RC3.md) · [RC4](RC4.md) |
 
 ## Execution path
 
 The Unsloth Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions.txt) and a connector ID created on the local machine. [bridge.py](../outputs/Glimmer-Studio/bridge.py) runs a loopback MCP endpoint with a per-user Windows-protected key. The helper verifies the client address, host, origin and authorization. It has a challenge-response health check. Never expose it through a public tunnel.
 
-[workshop.py](../outputs/Glimmer-Studio/workshop.py) defines 17 tools directly. [Research](../outputs/Glimmer-Studio/research_tools.py) adds two, [the browser](../outputs/Glimmer-Studio/browser_reader.py) adds one and [project memory](../outputs/Glimmer-Studio/project_memory.py) adds one. Unsloth Studio discovers 21 tools on the same connector.
+Unsloth Studio discovers 27 tools on one connector. [workshop.py](../outputs/Glimmer-Studio/workshop.py) defines 17 of them and loads the rest from the modules listed in the [code map](../HANDOFF.md#code-map).
 
 | Purpose | Tools |
 | --- | --- |
 | Files, documents and CSVs | list_files, read_file, summarize_csv |
 | Measurements and CAD | calculate, check_fit, inspect_cad, tray_report, build_cad |
-| Code and browser verification | project_map, stage_code, patch_copy, revise_project, test_page |
+| Code and browser verification | project_map, search_project, stage_code, patch_copy, revise_project, run_project, test_page |
+| Applying changes and longer jobs | apply_project, track_task, import_github |
 | Continuity and public code research | save_handoff, find_handoffs, resume_project, project_memory, github_snapshot |
-| Web and products | deep_research, shop_compare, browser_read |
+| Web, products and pictures | deep_research, shop_compare, browser_read, inspect_image |
+
+[Call repair](../outputs/Glimmer-Studio/call_repair.py) fixes small argument mistakes before a tool runs. [Learning](../outputs/Glimmer-Studio/learning.py) records tool outcomes on the PC and adds hints to later tool results. Neither changes the prompt, the tool list or the model.
 
 When a user names a project, resume_project and project_map can retrieve preferences and evidence from that project. The memory module stores explicit preferences in a private JSON file per project. It derives test hints and CAD inputs from checked records in Results. Progress handoffs stay separate. The [optional Pi advisor](../outputs/Glimmer-Studio/pi_advice.py) supplies selected context through a [Pi extension](../outputs/Glimmer-Studio/pi-memory.mjs) in a temporary process. Pi uses the local Unsloth Studio endpoint and has no Workshop tool access in this mode.
 

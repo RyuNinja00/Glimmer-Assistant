@@ -1,5 +1,7 @@
 # Prompt reuse, tool turns and image checks on Windows
 
+> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+
 December 22, 2026 · [Measurements](../evidence/windows-prompt-reuse.json) · [Earlier Windows checks](WINDOWS-VISUAL-VALIDATION.md)
 
 ## Why the previous cache counter stayed at zero
