@@ -2,6 +2,27 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC4 run history and test evidence · December 26, 2026
+
+The owner requested a harness review and continued development. The review compared `c1f81de` with `main` at `9e87c77`. The development branch `codex/rc4-run-evidence` includes the prior search and CSV audit at `0877d4b`. The following changes leave the prompt, tool signatures, search choices, execution permissions and saved model settings alone.
+
+### Reproduced failures and corrections
+
+| What happened on RC4 | What changed |
+| --- | --- |
+| A synthetic password in a command reached the MCP reply, run log, saved command record and learned suggestions. | `run_project` passes the original arguments to the program and masks recognized credential arguments in command displays, including skipped commands. It masks their exact values in the command's output. Learning leaves private command plans out of reusable checks. Resume and suggested checks also screen older commands. |
+| A setup command exited with code 2 before any test ran on the changed copy. The harness claimed the tests caught the bug. Editing both the code and a test could also earn credit. | `break_code` reports which command failed and looks for a test failure in its output. Ambiguous failures are inconclusive. Changes to recognizable test files belong in `edits`, even when the deliberate bug also touches production code. A failed second attempt preserves the first result. |
+| A task finished without a run could inherit a previous task's passing command, even a version check. Short lowercase argument values could enter hints. | New plans record their start time. A recipe takes the latest run recorded during that plan and describes a command result. Older open plans without a start time have no associated evidence. Hints describe text arguments by type. |
+| Five benchmark graders counted a successful tool exchange even when the command failed. Skipping CAD still counted it in the self-test total. A misspelled suite selector could print success after running nothing. | The graders check the latest result against the graded copy's manifest. The self-test counts actual checks, reports skips and fails an empty run. The suite runner reports selections, surfaces skips and rejects unknown selectors. |
+
+### Limits and recovery
+
+Credential matching is best effort. A harmless option such as `--token` may hide the command. Avoid secrets in arguments, program output and generated files. Existing logs, tasks, recipes and databases are left intact. Treat them as private. The owner can use **Learning.cmd** to clear learning separately from saved results. A process still runs with the user's access.
+
+Proof depends on file names and runner output. Custom formats, fixture errors or hard-to-classify failures can require manual review. A script can print a misleading summary. A passing command alone cannot demonstrate test quality or prove it addressed the task. Projects with overlapping tasks can share run history.
+
+The regression cases are in [harness_proof](../tests/harness_proof.py), [harness_rc4](../tests/harness_rc4.py) and [harness_rc3](../tests/harness_rc3.py). The latter also checks four runtime defaults omitted from compact tool schemas. The [benchmark](../tests/harness_hard.py) self-test exercises scripted solutions and empty submissions. See [the handoff](../HANDOFF.md) for results. To reproduce the earlier behavior, use a separate checkout of `0877d4b`, or `9e87c77` to omit both audits. No installation was changed.
+
 ## RC4 search, browser and CSV audit · December 25, 2026
 
 The owner requested a check for errors and unintended content restrictions. The baseline was GitHub `main` at `9e87c77`, 17 commits ahead of `codex/harness-v2`. The fixes are on `codex/rc4-audit`. To undo them in source, revert the audit commit or use the baseline in a separate checkout. The audit did not deploy an update, change the 27 tools, edit instructions or alter saved settings, permissions or model profiles.

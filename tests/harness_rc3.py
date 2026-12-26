@@ -3,6 +3,7 @@
 Run with -I -B. Most checks go through a real in-memory MCP session, the path the model uses.
 """
 import asyncio
+import inspect
 import io
 import json
 import logging
@@ -477,6 +478,18 @@ class Tasks(Workspace):
 
 
 class OwnerChoices(unittest.TestCase):
+    def test_runtime_defaults_omitted_from_compact_schemas(self):
+        # A type check on the advertised schema cannot catch a change to the real default.
+        for name, parameter, expected in (("browser_read", "image_count", 0),
+                                          ("browser_read", "vision_question", ""),
+                                          ("project_map", "full", False),
+                                          ("revise_project", "full", False)):
+            with self.subTest(name=name, parameter=parameter):
+                fn = w.server._tool_manager.get_tool(name).fn
+                actual = inspect.signature(fn).parameters[parameter].default
+                self.assertIs(type(actual), type(expected))
+                self.assertEqual(actual, expected)
+
     def test_uncensored_defaults_are_unchanged(self):
         """The owner's core requirement. RC3 adds abilities and must not add content limits."""
         sys.path.insert(0, str(ROOT/"work"))

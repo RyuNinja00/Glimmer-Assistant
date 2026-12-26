@@ -1,6 +1,14 @@
 # Glimmer Workshop development handoff
 
-Updated December 25, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
+Updated December 26, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
+
+## RC4 run evidence branch · December 26
+
+`codex/rc4-run-evidence` builds on the December 25 audit. See [the capability record](docs/CAPABILITIES.md#rc4-run-history-and-test-evidence--december-26-2026) for command privacy, test evidence, task history and rollback. Existing private records stay on disk. The 27 tools, prompt and settings are unchanged. Keep the installation hold below.
+
+The Linux run passed 21 of 24 suites. Windows credential support and the Windows Python launcher were unavailable. Separate checks passed 18 portable regressions and the capability fixtures with the Windows controls import isolated. The focused RC3, RC4 and proof suites passed 83 tests after the added assertions. All 26 benchmark self-tests passed with Chromium and CAD, including the five stricter graders. These checks used scripted solutions. A separate 12-topic probe through three MCP tools preserved the text and requested search mode in all 36 calls on each of main and this branch. Providers were fixtures.
+
+The [Windows run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/51963947579) passed both jobs at runtime commit `d6e1866`. The suites job passed all 24 suites with CAD installed and compiled the unsigned launcher. The Studio job discovered all 27 tools twice and removed its temporary profile. It skipped the CAD test because that job has no CAD environment. Later changes only affect tests, documentation and release hashes. Live model performance, desktop chat, provider coverage, the owner's installation and signing remain untested here.
 
 ## RC4 audit branch · December 25
 
