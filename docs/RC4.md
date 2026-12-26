@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.4 · preliminary
 
-December 23, 2026, updated December 24 · Source release on `main`, built on [RC3](RC3.md). Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
+December 23, 2026, updated December 25 · Source release on `main`, built on [RC3](RC3.md). Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
 
 **Goal.** Glimmer should get better the more it is used, choose and call tools well, and run as fast as an RTX 4070 Ti (12 GB), 32 GB RAM and an NVMe drive allow. It stays local, uncensored and under the owner's control.
 
@@ -72,11 +72,18 @@ December 23, 2026, updated December 24 · Source release on `main`, built on [RC
 
 `tests/harness_rc4.py` has 28 tests through a real MCP session: call repair and its limits, remembered fixes, retiring bad hints, privacy, project separation, recipes, damage to the learning file, switching off, deletion, cost per call and the tuner on a simulated machine. `tests/harness_proof.py` has 15 for `break_code` and exact CSV answers. Every RC3 and earlier suite also passes.
 
-The Windows checks below ran on December 23. They have not been repeated for the speed test fix, the updater change or the December 24 tools.
+The [Windows check of `main`](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/51899455771) at `ae571e4` passed on December 25, 2026. It includes the speed test fix, the updater change and the December 24 tools.
 
-| Windows check | Result |
+| Windows check · December 25 | Result |
 | --- | --- |
-| Every suite on Windows Server 2025 | Passed |
+| All 24 suites on Windows Server 2025 | Passed |
+| Real Unsloth Studio 2026.12.16 | Glimmer registered with a temporary profile and all 27 tools were found |
+| Unsigned launcher | Compiled |
+
+These deeper checks ran on December 23 and were not repeated for the later changes.
+
+| Windows check · December 23 | Result |
+| --- | --- |
 | Real Unsloth Studio 2026.12.14 | 27 tools registered and listed directly to the model (3,512 tokens). A 1.6.3 installation updated, restored and updated again |
 | Speed tuner | Reloaded, measured and restored a model through the real load API. That machine has no graphics card, so its numbers mean nothing for a 4070 Ti |
 | Live chat with a small 4B stand-in model | The model found and corrected the sample bug, checked independently. It ran out of time before proving it, on a machine without a graphics card. Earlier runs exposed two harness faults that are now fixed: a run without tests counted as passed, and an unmatched filter looked like an empty file |

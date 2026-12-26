@@ -25,12 +25,13 @@ Updated December 25, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older han
 
 **What the measurements say.** RC3 and RC4 [tied on the hard benchmark](docs/RC4.md#rc4-against-rc3--december-23-2026), and learning showed no clear gain yet. The December 24 update made filtered CSV totals about ten times faster. It passed all 60 benchmark runs, so that benchmark is now too easy to show further progress.
 
+**Windows check.** The manual [Windows check](.github/workflows/source-checks.yml) [passed on `main`](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/51899455771) at `ae571e4` on December 25, with every change above included. Run it again after behavior changes. Read both jobs, because the run still shows green if only the Unsloth Studio job fails.
+
 ## Next, in order
 
 1. **Update the owner's PC when they ask.** Follow [the update steps](docs/SETUP.md#update-a-source-installation). Five files there hold the owner's own paths or wording, including `outputs/Start-Glimmer.cmd` and `outputs/Start-Glimmer-64K.cmd`. Keep them when the updater asks. Then run a full chat in the Unsloth Studio window, including `run_project` and `apply_project`. No RC3 or RC4 desktop chat has been recorded.
-2. **Run the manual [Windows check](.github/workflows/source-checks.yml)** on `main`. Its last run was on December 23, before the last three changes above.
-3. **Check learning in daily use.** After about a week, compare the failure rate by week in **Learning.cmd**.
-4. **Build, sign and test an installer.** Only the owner's key can sign. See [the build steps](docs/MANUAL.md#windows-app-build).
+2. **Check learning in daily use.** After about a week, compare the failure rate by week in **Learning.cmd**.
+3. **Build, sign and test an installer.** Only the owner's key can sign. See [the build steps](docs/MANUAL.md#windows-app-build).
 
 Suggested to the owner and not approved: a harder benchmark based on their own projects, and starting the helper with Windows.
 
