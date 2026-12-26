@@ -780,17 +780,22 @@ class VisionManager:
         if mode in ('verify', 'describe'):
             cache_question = re.sub(r'^(What|Where|How|Which|Is|Are|Does|Do|Can) ', lambda m: m[0].lower(), question)
         system = SYSTEM_PROMPTS[mode]
-        identity = None
+        identity = count = None
         if cad_layout:
             # Supplied only by our own STL renderer. User files and web images
             # never provide system text, even if their PNG metadata names views.
-            from cad_preview import panel_identity
+            from cad_preview import panel_identity, hole_claim
             identity = panel_identity(question, cad_layout)
+            count = hole_claim(question, cad_layout)
             if identity:
                 # Identify the printed label independently. Neither the expected
                 # label nor the proposed identity is passed to the image model.
                 system = ('Transcribe the projection name printed at the top left of this CAD panel. '
                           'Reply with just one word: FRONT, RIGHT, TOP, ISOMETRIC or UNCERTAIN.')
+            elif count:
+                # Ask independently. Neither the claim nor the renderer count
+                # should prime a small model to repeat the proposed number.
+                system = 'Describe this single CAD projection. Answer in one short sentence.'
             else:
                 panels = ', '.join(f'{place} = {label}' for place, label in cad_layout.items())
                 system += (f' This is one part shown four times. Panel positions: {panels}. '
@@ -808,9 +813,9 @@ class VisionManager:
                 return cached_out
 
         # Preprocess image before acquiring the worker slot so encoding overlaps cleanly.
-        if identity:
+        if identity or count:
             from cad_preview import panel_crop
-            data = panel_crop(data, identity['position'])
+            data = panel_crop(data, (identity or count)['position'])
         encoded, mime, resized, preprocess_ms = preprocess_for_vision(data, chosen_detail)
         data_uri = f'data:{mime};base64,' + base64.b64encode(encoded).decode('ascii')
         prompt_text = question or {
@@ -821,6 +826,8 @@ class VisionManager:
         }[mode]
         if identity:
             prompt_text = 'Read the printed view name. Omit the axes.'
+        elif count:
+            prompt_text = 'Count the pale circular holes in the blue part. Give the number in digits.'
         payload = {
             'model': target['model_label'],
             # Greedy decoding for repeatable CAD comparisons. Other image
@@ -940,6 +947,12 @@ class VisionManager:
             result['panel_read'] = label if label in ('front', 'right', 'top', 'isometric') else None
             result['verdict'] = ('uncertain' if not result['panel_read'] else
                                  'match' if label == identity['claimed_view'] else 'mismatch')
+        elif count:
+            match = re.fullmatch(r'\s*(\d{1,4})[.]?\s*', text)
+            found = int(match[1]) if match else None
+            result['model_count'] = found
+            result['verdict'] = ('uncertain' if found is None else
+                                 'match' if found == count['claimed'] else 'mismatch')
         elif mode == 'verify':
             result['verdict'] = verification_verdict(text)
         with self._lock:

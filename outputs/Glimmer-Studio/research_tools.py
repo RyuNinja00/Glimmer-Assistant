@@ -1,5 +1,7 @@
 """Bounded public research and price discovery. No account sessions. Optional Reddit app access is separate."""
 import csv, concurrent.futures as cf, datetime as dt, html, ipaddress, json, re, socket, sys, subprocess, threading, time
+from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal,InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit,urlunsplit,urljoin,parse_qsl,urlencode,unquote,quote_plus
@@ -79,12 +81,33 @@ def search_mode(value=''):
     ensure(value in ('on','moderate','off'),'safe_search must be on, moderate or off')
     return value
 
+_PAGE_POOLS = ContextVar('glimmer_page_pools', default=None)
+
+@contextmanager
+def page_connections():
+    """Share TLS only during a single synchronous Chromium render, never between pages."""
+    pools = {}
+    token = _PAGE_POOLS.set(pools)
+    try:
+        yield
+    finally:
+        _PAGE_POOLS.reset(token)
+        for pool in pools.values():
+            pool.close()
+
 def raw(url,deadline,limit=LIMIT,asset_types=()):
     u=urlsplit(safe(url));h=u.hostname
     left=deadline-time.monotonic()
     ensure(left>0,'Time budget reached')
     ip=resolve(h)
-    pool=urllib3.HTTPSConnectionPool(ip,port=443,cert_reqs='CERT_REQUIRED',ca_certs=certifi.where(),assert_hostname=h,server_hostname=h)
+    # Resolve and validate on every request, even when a connection is idle.
+    # The host, SNI, certificate name and selected public IP must all match.
+    pools=_PAGE_POOLS.get()
+    key=(h,ip)
+    pool=pools.get(key) if pools is not None else None
+    if pool is None:
+        pool=urllib3.HTTPSConnectionPool(ip,port=443,cert_reqs='CERT_REQUIRED',ca_certs=certifi.where(),assert_hostname=h,server_hostname=h)
+    complete=False
     try:
         res=pool.urlopen('GET',urlunsplit(('','',u.path,u.query,'')),headers={'Host':h,'User-Agent':UA+'/1.0 (personal research)','Accept':', '.join(asset_types) if asset_types else 'text/html,application/xhtml+xml,text/plain,application/pdf','Accept-Encoding':'identity'},redirect=False,retries=False,preload_content=False,timeout=urllib3.Timeout(connect=min(4,left),read=min(6,left),total=min(9,left)))
         try:
@@ -100,9 +123,18 @@ def raw(url,deadline,limit=LIMIT,asset_types=()):
                 buf.extend(b)
                 ensure(len(buf)<=limit,'Response over size limit')
                 ensure(time.monotonic()<deadline,'Time budget reached')
+            complete=True
             return code,kind,bytes(buf),dest
         finally:res.close()
-    finally:pool.close()
+    finally:
+        # Never keep an interrupted, rejected or partially consumed response.
+        if pools is None or not complete:
+            if pools is not None:pools.pop(key,None)
+            pool.close()
+        else:
+            if key not in pools and len(pools)>=4:
+                pools.pop(next(iter(pools))).close()
+            pools[key]=pool
 def pace(h,delay,deadline,minimum=1.2):
     with LOCK:
         now=time.monotonic()

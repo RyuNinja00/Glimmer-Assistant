@@ -2,6 +2,16 @@
 
 Updated December 26, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC5 Windows validation branch · December 26
+
+`codex/rc5-validation` builds on `194aa3d`. See the
+[capability record](docs/CAPABILITIES.md) for the live failure, changes,
+timings, limits and rollback. The two new visual checks concern named fields
+in browser screenshots and counts in generated CAD projections. Browser
+connections are now scoped to a single render. No profile update is required.
+The live OCR and CAD pass needs the optional local CPU model and projector.
+The ordinary offline suite alone did not catch the original failure.
+
 ## RC5 recipe and vision lifecycle follow-up · December 26
 
 Development branch `codex/rc5-recipe-vision`, based on RC5 `a8ce0d1`.

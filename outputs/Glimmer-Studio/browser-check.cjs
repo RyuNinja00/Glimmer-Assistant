@@ -101,6 +101,28 @@ const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src
    if(overflowElements.length)extraRow.overflow_elements=overflowElements;
    if(availableIds.length)extraRow.available_ids=availableIds;
    if(input.capture_screenshots&&(width===390||width===1280)){
+    if(input.ocr_fields?.length){
+     // Only the boolean leaves this process. No question or expected values
+     // are given to the staged page or added to the screenshot.
+     const labels=await page.evaluate(()=>{
+      const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      const found=[];
+      for(let n=walker.nextNode(),i=0;n&&i<2500;n=walker.nextNode(),i++){
+       if(!n.data.includes(':')||!n.parentElement?.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
+       const range=document.createRange();
+       range.selectNodeContents(n);
+       for(const m of n.data.slice(0,500).matchAll(/([\p{L}\p{N}_ -]{1,72}):/gu)){
+        range.setStart(n,m.index);
+        range.setEnd(n,m.index+m[0].length);
+        const r=range.getBoundingClientRect();
+        if(r.width>0&&r.height>0&&r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight)
+         found.push(m[1].trim().replace(/\s+/g,' ').toLowerCase());
+       }
+      }
+      return found;
+     }).catch(()=>[]);
+     extraRow._fields_labelled=input.ocr_fields.every(f=>labels.some(label=>label===f||label.endsWith(' '+f)));
+    }
     const shot=await page.screenshot({type:'png',fullPage:false}).catch(()=>null);
     if(shot&&shot.length<=1500000)extraRow._screenshot_b64=shot.toString('base64');
    }

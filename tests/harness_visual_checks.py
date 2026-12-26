@@ -195,6 +195,50 @@ class VisualChecksTests(unittest.TestCase):
                   "Read the text color.", "Readability?", "Read this and identify overlapping text."):
             self.assertEqual(self.w._screenshot_mode(q), "ui")
 
+    def test_read_field_names(self):
+        self.assertEqual(self.w._ocr_fields("Read the channel and connection status."),["channel","connection status"])
+        self.assertEqual(self.w._ocr_fields("Please read the pressure, the flow rate."),["pressure","flow rate"])
+        for question in ("Read the pressure and", "What time is it?", "Transcribe all text."):
+            self.assertEqual(self.w._ocr_fields(question),[])
+
+    def test_blind_hole_count_needs_agreement(self):
+        layout = {"lower left": "TOP (X-Y)", "lower right": "ISOMETRIC"}
+        claim = "Does the bottom left top view show exactly three mounting holes?"
+        self.assertEqual(self.cp.hole_claim(claim,layout), dict(position="lower left", claimed=3))
+        self.assertEqual(self.cp.hole_claim("Does the top view have 2 holes?",layout)["claimed"], 2)
+        for q in ("Does the bottom right top view have 3 holes?", "Does the top view have at least 3 holes?",
+                  "Does the top view show 3 holes or 2?", "Does the isometric view show three holes?",
+                  "Does the top view show 3 holes of diameter 4?"):
+            self.assertIsNone(self.cp.hole_claim(q,layout))
+        def fixture(shape=None):
+            im = Image.new("RGB", (800,800), self.cp.PANEL_BACKGROUND)
+            draw = ImageDraw.Draw(im)
+            draw.rectangle((48,480,350,730),fill="#305080")
+            for x in (97,192,281):
+                draw.ellipse((x,540,x+24,564),fill=self.cp.PANEL_BACKGROUND)
+            if shape:
+                draw.rectangle(shape,fill=self.cp.PANEL_BACKGROUND)
+            data = io.BytesIO()
+            im.save(data,format="PNG")
+            return data.getvalue()
+        meta = dict(view_layout=layout,extents_mm=[80,44,4],triangles_total=60,triangles_rendered=60)
+        for number,expected in ((3,"match"),(4,"uncertain"),(None,"uncertain")):
+            fake = dict(status="inspected",visually_verified=True,model_count=number,observation=str(number),verdict="match")
+            with patch.object(self.vw,"inspect_bytes",return_value=fake):
+                row = self.w._cad_vision(fixture(),meta,claim,"fast")
+                self.assertEqual(row["projection"]["round_openings"],3)
+                self.assertEqual(row["vision"]["observation"],str(number))
+                self.assertEqual(row["vision"]["verdict"],expected)
+                self.assertEqual(row["visually_verified"],number==3)
+        with patch.object(self.vw,"inspect_bytes",return_value=dict(status="vision_unavailable")):
+            for shape in ((125,610,161,627),(125,610,126,611),(125,610,145,630)):
+                row = self.w._cad_vision(fixture(shape),meta,claim,"fast")
+                self.assertIsNone(row["projection"]["round_openings"])
+                self.assertFalse(row["visually_verified"])
+            meta["triangles_rendered"]=40
+            row = self.w._cad_vision(fixture(),meta,claim,"fast")
+            self.assertIsNone(row["projection"]["round_openings"])
+
     def test_panel_identity_is_limited_to_renderer_facts(self):
         layout = {"upper left": "FRONT (X-Z)", "upper right": "RIGHT (Y-Z)",
                   "lower left": "TOP (X-Y)", "lower right": "ISOMETRIC"}

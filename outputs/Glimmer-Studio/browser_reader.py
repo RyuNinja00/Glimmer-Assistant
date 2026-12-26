@@ -173,7 +173,9 @@ def read_one(w,url,source,keys,offset,deadline,follow_text='',search_text='',exp
     else:url=r.safe(url)
     session=Session(url,local,deadline)
     config=dict(entry=url,local=local,html=text if local else '',follow=follow_text,search=search_text,expand=expand_replies,preview=preview,loadPageImages=load_page_images)
-    try:raw=render(w,config,session)
+    try:
+        with r.page_connections():
+            raw=render(w,config,session)
     except Exception as exc:
         status,msg=r.failure(exc);raw=dict(error=status,reason=msg)
     url=session.docs[-1] if session.docs else url

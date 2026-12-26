@@ -88,6 +88,61 @@ class BrowserStackTests(unittest.TestCase):
     def setUpClass(cls):
         cls.w, cls.r, cls.br = _install_offline_stubs()
 
+    def test_page_connection_scope_and_cleanup(self):
+        r = self.r
+        deadline = time.monotonic()+90
+        with patch.object(r, "resolve", return_value="93.184.216.34") as dns, \
+             patch.object(r.urllib3, "HTTPSConnectionPool", autospec=True) as factory:
+            # Distinct mocks let us check that a bad response cannot poison a later one.
+            from unittest.mock import MagicMock
+            def create(*args, **kwargs):
+                pool = MagicMock()
+                response = pool.urlopen.return_value
+                response.status = 200
+                response.headers = {"Content-Type": "text/plain"}
+                response.stream.return_value = [b"book"]
+                return pool
+            factory.side_effect = create
+            self.assertIsNone(r._PAGE_POOLS.get())
+            with self.assertRaisesRegex(RuntimeError, "render failed"):
+                with r.page_connections():
+                    self.assertEqual(r.raw(URL, deadline)[2], b"book")
+                    first = next(iter(r._PAGE_POOLS.get().values()))
+                    r.raw(URL+"?p=2", deadline)
+                    self.assertEqual((dns.call_count, factory.call_count, first.urlopen.call_count), (2, 1, 2))
+                    self.assertEqual(factory.call_args.args[0], dns.return_value)
+                    tls = factory.call_args.kwargs
+                    self.assertEqual((tls["cert_reqs"], tls["server_hostname"], tls["assert_hostname"]),
+                                     ("CERT_REQUIRED", "example.com", "example.com"))
+                    self.assertFalse(first.urlopen.call_args.kwargs["redirect"])
+                    self.assertFalse(first.urlopen.call_args.kwargs["retries"])
+                    # The same IP with a different hostname must use a separate pool.
+                    r.raw(CDN, deadline)
+                    dns.return_value = "93.184.216.35"
+                    r.raw(URL, deadline)
+                    self.assertEqual(factory.call_count, 3)
+                    # A page-local pool never bypasses a failed address check.
+                    dns.side_effect = ValueError("Only public destinations")
+                    with self.assertRaisesRegex(ValueError, "Only public"):
+                        r.raw(URL, deadline)
+                    dns.side_effect = None
+                    current = r._PAGE_POOLS.get()[("example.com", dns.return_value)]
+                    with self.assertRaisesRegex(ValueError, "size limit"):
+                        r.raw(URL, deadline, 2)
+                    current.close.assert_called_once()
+                    r.raw(URL, deadline)
+                    self.assertEqual(factory.call_count, 4)
+                    pools = list(r._PAGE_POOLS.get().values())
+                    raise RuntimeError("render failed")
+            self.assertIsNone(r._PAGE_POOLS.get())
+            for pool in pools:
+                pool.close.assert_called_once()
+            with r.page_connections():
+                r.raw(URL, deadline)
+            r.raw(URL, deadline)
+            r.raw(URL, deadline)
+            self.assertEqual(factory.call_count, 7)
+
     def setUp(self):
         self.br.reset_traversal_state()
         self.r.ROBOTS.clear()

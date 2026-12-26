@@ -92,6 +92,7 @@ async def exercise(client, root, live_vision):
             assert re.search(r"\bchannel\b(?:\s+is)?[\s:=-]+Juniper\s+408\b", plain, re.I)
             assert re.search(r"\bstatus\b(?:\s+is)?[\s:=-]+connected\b", plain, re.I)
             assert not re.search(r"\b(?:disconnected|not\s+connected)\b", plain, re.I)
+            assert not re.search(r"\bunlabel(?:l)?ed\b", plain, re.I), observation
     else:
         assert page["visually_verified_count"] == 0
     for name, width in zip(page["screenshots"], (390, 1280)):
@@ -101,6 +102,21 @@ async def exercise(client, root, live_vision):
     assert digest(root / file) == original
     assert w.saved_tests(folder, json.loads(report)["manifest"])[0]["passed"]
     print("PASS interactive Chromium at three widths, two viewport PNGs and linked browser report")
+
+    # Same page, one field label only visible at the wide breakpoint. Hidden
+    # and off-screen nodes must not suppress the missing-label reminder.
+    markup = """<meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>@media(max-width:600px){b{display:none}}</style>
+    <p>Station: Maple 715</p><b>Signal: Offline</b><span style="opacity:0">Signal: Test</span>
+    <p style="position:absolute;top:3000px">Signal: Old</p>"""
+    demo = await call("stage_code", files={"index.html": markup}, project="Responsive")
+    query = "Read the station and signal."
+    with patch.object(w.vision_worker, "prewarm_async", return_value=False), \
+         patch.object(w.vision_worker, "inspect_bytes", return_value={"status":"vision_unavailable"}) as probe:
+        answer = await call("test_page", file=demo["relative_folder"]+"/index.html", vision_question=query)
+        assert [c.kwargs["question"] for c in probe.call_args_list] == [query+w._OCR_NOTE,query]
+        assert "_fields_labelled" not in str(answer)
+    print("PASS responsive labels, hidden text and original question preservation")
 
     plate = dict(width=80, depth=44, height=4, radius=6, holes=[[-38, -14, 4.5]])
     rejected = await client.call_tool("build_cad", dict(kind="plate", parameters=plate, preview=True))
@@ -112,6 +128,8 @@ async def exercise(client, root, live_vision):
     if live_vision:
         row = result["visual_checks"][0]
         print("Build", row["vision"], flush=True)
+        assert row["projection"]["round_openings"] == row["vision"]["model_count"] == 4
+        assert row["projection"]["model_agrees"] is True
         assert result["vision_matches"] == 1 and row["view_layout"]["lower left"] == "TOP (X-Y)"
         assert not re.search(r"(?:bottom|lower)[ -]left[^.\n]{0,32}\bisometric\b", row["vision"]["observation"], re.I)
     assert len(result["preview_images"]) == 1
@@ -141,6 +159,8 @@ async def exercise(client, root, live_vision):
                     assert visual["vision"]["panel_read"] == ("top" if "left" in claim else "isometric")
                 else:
                     assert "panel_identity" not in visual
+                    assert visual["projection"]["claimed"] == 3
+                    assert visual["projection"]["round_openings"] == visual["vision"]["model_count"] == 4
                 assert visual["visually_verified"] and visual["vision"]["verdict"] == expected
         assert measured[flag] and len(measured["extents"]) == 3
         assert all(abs(x - y) < .03 for x, y in zip(measured["extents"], (80, 44, 4)))

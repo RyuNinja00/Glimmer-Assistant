@@ -18,6 +18,7 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 HEADER_HEIGHT = 36
+PANEL_BACKGROUND = (244, 246, 249)
 MAX_STL_BYTES = 50_000_000
 MAX_TRIANGLES = 250_000
 MAX_RENDER_TRIANGLES = 25_000
@@ -59,6 +60,81 @@ def panel_identity(question, layout):
     return dict(position=position, label=label, claimed_view=expected,
                 verdict="match" if actual == expected else "mismatch",
                 verified_by="cad_renderer_layout")
+
+
+def hole_claim(question, layout):
+    """Only simple exact counts on one identified orthographic view."""
+    match = re.fullmatch(
+        r'does (?:the )?(?:(upper|lower|top|bottom)[ -](left|right) )?'
+        r'(top|front|right) view (?:show|have|contain) (?:exactly )?'
+        r'(\d{1,4}|[a-z]+) (?:mounting |circular |round )?holes?[?.]?',
+        ' '.join(question.lower().split()))
+    if not match:
+        return None
+    vertical, side, view, amount = match.groups()
+    words = 'zero one two three four five six seven eight nine ten eleven twelve'.split()
+    if not amount.isdecimal() and amount not in words:
+        return None
+    matches = [p for p, label in layout.items() if label.split()[0].lower() == view]
+    if len(matches) != 1:
+        return None
+    if side and matches[0] != ('upper' if vertical in ('top', 'upper') else 'lower') + ' ' + side:
+        return None
+    return dict(position=matches[0], claimed=int(amount) if amount.isdecimal() else words.index(amount))
+
+
+def round_openings(panel):
+    """Count round background islands in a lossless generated panel, never a user photo.
+
+    Return None on small, non-round or clipped features. This measures the
+    projection only. It cannot establish purpose, depth or machining tolerances.
+    """
+    with Image.open(io.BytesIO(panel)) as image:
+        w, h = image.size
+        if min(w, h) < 96:
+            return None
+        # Exclude the border, panel title and dimension caption inside renderer padding.
+        body = image.crop((3, 27, w-3, h-21)).convert('RGB')
+    w, h = body.size
+    pixels = body.load()
+    background = PANEL_BACKGROUND
+    # Mark the outside using the exact pre-compression background color.
+    # Renderer padding should separate the part from the crop edges.
+    if any(pixels[x, 0] != background or pixels[x, h-1] != background for x in range(w)):
+        return None
+    if any(pixels[0, y] != background or pixels[w-1, y] != background for y in range(h)):
+        return None
+    ImageDraw.floodfill(body, (0, 0), (0, 0, 0))
+    count = 0
+    ink = False
+    for y in range(h):
+        for x in range(w):
+            if pixels[x, y] != background:
+                ink |= pixels[x, y] != (0, 0, 0)
+                continue
+            todo = [(x, y)]
+            pixels[x, y] = (0, 0, 0)
+            area = 0
+            left = right = x
+            top = bottom = y
+            while todo:
+                a, b = todo.pop()
+                if a in (0, w-1) or b in (0, h-1):
+                    return None
+                area += 1
+                left, right = min(left, a), max(right, a)
+                top, bottom = min(top, b), max(bottom, b)
+                for q in ((a-1, b), (a+1, b), (a, b-1), (a, b+1)):
+                    if pixels[q] == background:
+                        pixels[q] = (0, 0, 0)
+                        todo.append(q)
+            dx, dy = right-left+1, bottom-top+1
+            if min(dx, dy) < 6 or abs(dx-dy) > max(1, .12*min(dx, dy)):
+                return None
+            if not .64 <= area/(dx*dy) <= .90:
+                return None
+            count += 1
+    return count if ink else None
 
 
 def panel_crop(data, position):
@@ -301,7 +377,7 @@ def _render_panel(
     x0_box, y0_box, x1_box, y1_box = panel_box
     pw = x1_box - x0_box
     ph = y1_box - y0_box
-    draw.rectangle(panel_box, fill=(244, 246, 249), outline=(203, 213, 225), width=1)
+    draw.rectangle(panel_box, fill=PANEL_BACKGROUND, outline=(203, 213, 225), width=1)
 
     cx, cy, cz = center
     ux, uy, uz = u_axis
@@ -423,7 +499,7 @@ def render_stl_views(
     mesh = load_stl_triangles(source)
     size = max(400, min(1600, int(size)))
     header_h = HEADER_HEIGHT
-    img = Image.new("RGB", (size, size), (244, 246, 249))
+    img = Image.new("RGB", (size, size), PANEL_BACKGROUND)
     draw = ImageDraw.Draw(img)
     title_font = _load_font(14)
     label_font = _load_font(12)

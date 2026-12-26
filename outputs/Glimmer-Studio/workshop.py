@@ -478,8 +478,15 @@ def _screenshot_mode(question):
         return 'ocr'
     return 'ui'
 
+def _ocr_fields(question):
+    """Named fields only. Other OCR questions retain the normal missing-label hint."""
+    match=re.fullmatch(r'(?:please\s+)?read\s+(?:the\s+)?([\w ,\-]+)[.?]?',question.strip(),re.I)
+    if not match:return []
+    fields=[re.sub(r'^the\s+','',field.strip()) for field in re.split(r',|\band\b',match[1].lower())]
+    return fields if fields and all(fields) else []
+
 def _trim_vision(vr:dict)->dict:
-    return {k:vr[k] for k in ('status','verdict','panel_read','visually_verified','verified_by','observation','reason',
+    return {k:vr[k] for k in ('status','verdict','panel_read','model_count','visually_verified','verified_by','observation','reason',
             'cached','cold_start','load_ms','inference_ms') if k in vr}
 
 def _cad_vision(png,meta,question,detail):
@@ -495,6 +502,19 @@ def _cad_vision(png,meta,question,detail):
             identity['model_agrees']=vr['verdict']==identity['verdict']
             if vr.get('panel_read'):
                 identity['model_agrees']=vr['panel_read']==identity['label'].split()[0].casefold()
+    claim=cad_preview.hole_claim(question,layout)
+    if claim:
+        # This is independent evidence from the uncompressed renderer, never
+        # a replacement for the worker's observation or an engineering check.
+        number=None
+        if meta['triangles_rendered']==meta['triangles_total']:
+            number=cad_preview.round_openings(cad_preview.panel_crop(png,claim['position']))
+        agrees=number is not None and number==vr.get('model_count')
+        evidence['projection']=dict(**claim,round_openings=number,model_agrees=agrees if number is not None and vr.get('model_count') is not None else None,
+                                    scope='Enclosed circular gaps in this view only. Purpose, depth and dimensions are unverified.')
+        if not agrees and vr.get('status')=='inspected':
+            vr=dict(vr,verdict='uncertain',visually_verified=False,
+                    reason='Could not corroborate the model count with the rendered projection. Check the geometry.')
     evidence['vision']=_trim_vision(vr)
     evidence['visually_verified']=vr.get('status')=='inspected' and bool(vr.get('visually_verified'))
     return evidence
@@ -1245,7 +1265,8 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
         check(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,72}',step[1]) and len(step[-1])<=160,'Use simple IDs and short values')
     capture=bool(screenshots or vision_question)
     prewarmed=vision_worker.prewarm_async() if vision_question else False
-    payload=js(dict(files=served,entry=entry,steps=steps,interactive=interactive,capture_screenshots=capture))
+    fields=_ocr_fields(vision_question) if _screenshot_mode(vision_question)=='ocr' else []
+    payload=js(dict(files=served,entry=entry,steps=steps,interactive=interactive,capture_screenshots=capture,ocr_fields=fields))
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
     env['PLAYWRIGHT_BROWSERS_PATH']=str(Path.home()/'AppData/Local/ms-playwright')
     proc=subprocess.run([node_exe() or str(NODE),str(Path(__file__).with_name('browser-check.cjs'))],cwd=ROOT,env=env,input=payload.encode(),capture_output=True,timeout=65,creationflags=NO_WINDOW)
@@ -1255,6 +1276,7 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
     check_dir=fresh('Check')
     saved_shots=[];visually_verified=0
     for row in rows:
+        labelled=row.pop('_fields_labelled',False)
         b64=row.pop('_screenshot_b64',None)
         if not (capture and isinstance(b64,str) and b64):continue
         try:raw_png=base64.b64decode(b64,validate=True)
@@ -1268,7 +1290,9 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
         if vision_question:
             mode=_screenshot_mode(vision_question)
             prompt=vision_question
-            if mode=='ocr':
+            # Small vision models can echo UNLABELED even after reading all
+            # the labels. In that case ask the original question as written.
+            if mode=='ocr' and not (fields and labelled):
                 prompt+=_OCR_NOTE
             vr=vision_worker.inspect_bytes(raw_png,question=prompt,mode=mode,detail=vision_detail)
             row['vision']=dict(mode=mode,**_trim_vision(vr))

@@ -2,6 +2,60 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## Windows validation of RC5 · December 26, 2026
+
+Baseline `194aa3d` on `codex/rc5-recipe-vision`. This branch addresses
+observed browser latency and visual verification errors. It leaves the 27
+tool schemas, assistant instructions, search defaults, learning settings,
+permissions, model files and installer settings unchanged.
+
+* **Browser**. Previously each document or resource paid for a separate TLS
+  connection. `browser_read` can now reuse a connection during one Chromium
+  render. Every request still checks the public destination and uses the
+  selected IP with the same hostname, SNI and certificate validation.
+  Pacing, robots handling, resource budgets, timeouts and redirect handling
+  remain in force. No cookie jar is introduced. A failed or unfinished
+  response discards that connection. All pools close when the render ends,
+  including on error. A server can close a connection early. A later page
+  starts independently.
+* **Screenshots**. The compact CPU vision model added UNLABELED to labelled
+  fields when that word was in the missing-label hint. For a simple named
+  OCR request such as "Read the channel and connection status", Chromium
+  now checks visible colon labels separately at each screenshot width.
+  If all requested labels appear, the model gets the original question.
+  Otherwise it still gets the missing-label hint. The check supplies no
+  field values to the model. Offscreen and hidden examples are tested.
+  Overlapping content, split DOM text, repeated labels, canvas and unusual
+  typography can still confuse the check. Inspect the saved PNG when in doubt.
+* **CAD**. On a plate with four openings the original worker could confirm
+  an incorrect claim of three. For simple exact counts in one named
+  orthographic view, the worker now sees that panel without either number.
+  An independent check counts enclosed, approximately circular background
+  gaps on the full-resolution renderer output. The result includes the
+  projection evidence and the model reading. If the mesh was sampled, the
+  count is ambiguous, or the two disagree, a model observation alone cannot
+  verify the count. Other questions keep the existing path. A projection
+  can hide geometry, and rounded shapes can resemble holes. This is
+  visual evidence only. Use part measurements or geometry for engineering.
+
+**Checks**. RC5's ordinary offline suite passed even though live CPU vision
+failed the negative count check. Tests now reject the contradictory label
+and check the model reading and projection separately. Qwen3-VL-2B Q4_K_M
+with the F16 projector was tested on Windows with actual Chromium and CAD.
+A prompt-only experiment on eight generated plates reached at most four
+correct counts per prompt. The projection check counted all eight fixtures.
+The public Books to Scrape catalog returned identical decoded cover hashes
+and continuation positions in two orders. Mean elapsed time across six
+calls per build fell from 7.17 to 4.73 seconds on this machine. These calls
+tested one website with text only, two attachments and one continuation.
+Site traffic, connection behavior and other workloads can change timings.
+The measurements apply to Workshop's `browser_read` only.
+
+**Recovery**. To roll back this source change, run the earlier `194aa3d`
+tree separately or restore its matching Workshop source from a backup
+with the helper closed. Reopen Glimmer Workshop and verify tool discovery.
+Keep projects and settings in place. No state migration is needed.
+
 ## RC5 recipe/vision follow-up · December 26, 2026
 
 Baseline `a8ce0d1` on `codex/rc5`. Reproduced two recipe regressions through
