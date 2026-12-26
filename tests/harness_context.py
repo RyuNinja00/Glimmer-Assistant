@@ -35,6 +35,13 @@ async def exercise(client):
         assert not result.is_error, text[:300]
         return json.loads(text), len(text)
 
+    # Exercise the syntax advertised by the actual registered tool, including recovery.
+    assert "backticks" in tools["summarize_csv"].description
+    (w.BOX/"orders.csv").write_text("Site,Unit cost,Qty\nA,2.00,3\nB,1.50,2\nA,3.00,2\n", encoding="utf8")
+    await call("summarize_csv", error="backticks", file="Inbox/orders.csv", value="Qty * Unit cost")
+    totals, _ = await call("summarize_csv", file="Inbox/orders.csv", value="Qty * `Unit cost`", group_by="Site")
+    assert [(g["group"],g["total"]) for g in totals["groups"]] == [("A",12),("B",3)]
+
     folder = "Inbox/Estimator"
     src = w.BOX/"Estimator"
     original, expected = scale.populate(src)

@@ -2,6 +2,25 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## Grouped CSV calculations · December 26, 2026
+
+The Windows comparison of the RC5 validation branch with main uncovered a
+recoverable formula syntax error. On the same live 260-row grouping task,
+three of four runs with the original tool needed a retry for a spaced column
+name. A short description example using `Unit cost` in backticks eliminated
+those retries in four alternating trials. All eight final totals were correct.
+This is one repeated task, so do not generalize the timing. Appending the
+full hint exceeded the tool listing budget (3541 vs the 3530 ceiling). The
+first compact version fit the budget but still needed two retries across
+four trials. The selected version keeps a quoted text filter and puts a
+backtick-quoted header in the value formula. In a separate four-run trial
+it needed nine calls with no errors, versus 11 calls and three errors for
+the original. Elapsed time was 99.5 versus 95 seconds. This is a syntax
+improvement on one task, with no demonstrated speed gain. The parser,
+function arguments and permissions are unchanged. The MCP context test checks both the error and corrected
+totals. Restore the previous tool description from `e69e7bd` to reverse
+this hint. No profile change is needed.
+
 ## Windows validation of RC5 · December 26, 2026
 
 Baseline `194aa3d` on `codex/rc5-recipe-vision`. This branch addresses

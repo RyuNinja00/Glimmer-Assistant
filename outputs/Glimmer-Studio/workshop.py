@@ -351,7 +351,7 @@ def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,en
 
 @tool()
 def summarize_csv(file:str,where:str='',value:str='',group_by:str='')->str:
-    """Exact CSV totals and statistics. Never add rows by hand: where filters ("kind == 'bolt' and mm > 2"), value totals a formula ("mm*grams"), group_by splits by a column."""
+    """Exact CSV stats. Never sum by hand. where filters (kind == 'bolt' and mm > 2), value sums (qty * `Unit cost`), group_by splits by column. Use backticks for spaced headers."""
     rows=csv.reader(io.StringIO(read(file)))
     headers=[h.strip() for h in next(rows,[])]
     check(0<len(headers)<=60 and len(set(headers))==len(headers) and all(0<len(x)<=90 for x in headers),'Need unique column names')

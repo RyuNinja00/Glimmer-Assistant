@@ -2,6 +2,14 @@
 
 Updated December 26, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## CSV follow-up · December 26
+
+The `summarize_csv` description now shows how to quote column names with
+spaces. The [capability record](docs/CAPABILITIES.md) includes the live
+comparison. Verify the hint and calculation through `tests/harness_context.py`.
+Restart the Workshop helper when testing a new export so the client sees the
+current tool descriptions.
+
 ## RC5 Windows validation branch · December 26
 
 `codex/rc5-validation` builds on `194aa3d`. See the
