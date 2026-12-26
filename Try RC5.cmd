@@ -10,14 +10,19 @@ if not exist "%studio%" (
 if errorlevel 1 goto failed
 echo.
 echo Optional live comparison. Run from the updated installation with a local model loaded.
-echo Tests 26 hard tasks in pairs over three rounds. Allow several hours.
+echo T compares changing rules in 12 runs. F runs all 26 hard tasks 6 times each.
+echo Allow several hours for the full comparison.
 echo The model can run real programs with your account permissions.
 echo Use a disposable Windows account. Temporary project copies do not sandbox programs.
 echo See docs\RC5.md for details and smaller trials.
-choice /C NY /N /M "Run the live benchmark now? [N/Y] "
-if errorlevel 3 goto failed
-if errorlevel 2 (
+choice /C NTF /N /M "N to finish, T for changing rules, F for all hard tasks [N/T/F] "
+if errorlevel 4 goto failed
+if errorlevel 3 (
     "%studio%" -I -B -u "%~dp0tests\paired_hard.py" --live
+    if errorlevel 1 goto failed
+    pause
+) else if errorlevel 2 (
+    "%studio%" -I -B -u "%~dp0tests\paired_hard.py" --live --transfer
     if errorlevel 1 goto failed
     pause
 )

@@ -83,6 +83,15 @@ class Repeat(Workspace):
         self.assertNotIn("repair_candidate", self.ok("project_map", folder=self.folder))
         self.assertNotIn("seen_before", self.run_check())
 
+    def test_changed_written_contract_overrides_old_passing_repair(self):
+        contract = self.src/"RULES.md"
+        contract.write_text("Discount starts above five.")
+        self.teach()
+        self.assertIn("repair_candidate", self.ok("project_map", folder=self.folder))
+        contract.write_text("New contract. Discount starts at five. The old tests need updating.")
+        self.assertNotIn("repair_candidate", self.ok("project_map", folder=self.folder))
+        self.assertNotIn("repair_candidate", self.run_check())
+
     def test_wrong_check_or_changed_test_does_not_teach_a_fix(self):
         for edits, commands in ((FIX, ["python -V"]), (FIX+[dict(file="test_rates.py", old="charge(5)", new="charge(4)")], CMD)):
             self.run_check()

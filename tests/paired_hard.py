@@ -93,10 +93,15 @@ def sha(path):
 
 async def run(args, dest):
     import local_studio as local
-    cases = args.cases or list(hard.TASKS)
+    transfer = None
+    if getattr(args, "transfer", False):
+        import transfer_cases as transfer
+        if args.rounds != 3:
+            raise ValueError("The changing-rule challenge uses three rounds")
+    cases = list(transfer.FAMILIES) if transfer else args.cases or list(hard.TASKS)
     if not __debug__ or len(set(cases)) != len(cases) or args.rounds < 1:
         raise ValueError("Use unique cases and at least one round, without -O")
-    missing = [c for c in cases if not hard.available(c)]
+    missing = [c for c in cases if not transfer and not hard.available(c)]
     if missing:
         raise ValueError("Missing prerequisites for "+", ".join(missing)+". Run from the installed folder.")
     status = local.status
@@ -111,6 +116,8 @@ async def run(args, dest):
     protocol = dict(cases=cases, rounds=args.rounds, seed=args.seed, profile=model,
                     prompt=sha(hard.DESK/"Instructions.txt"), grader=sha(hard.__file__), driver=sha(__file__),
                     effort=args.effort, temperature=args.temperature, turns=30, max_tokens=4096)
+    if transfer:
+        protocol["transfer"] = sha(transfer.__file__)
     report = dict(protocol=protocol, build=sha(hard.ROOT/"SHA256SUMS"), rows=[])
     dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("x", encoding="utf8") as f:
@@ -136,7 +143,9 @@ async def run(args, dest):
             opts = argparse.Namespace(repeat=1, turns=30, max_tokens=4096, temperature=args.temperature,
                                       effort=args.effort, out=str(out))
             print(f"[{n}/{total}] round {i+1} {case} {arm}", flush=True)
-            with (patch.object(hard, "LEARN", learn), patch.object(hard.learning, "SETTINGS", root/"settings.json"),
+            variants = {case: transfer.FAMILIES[case](i, args.seed)} if transfer else {}
+            with (patch.dict(hard.TASKS, variants),
+                  patch.object(hard, "LEARN", learn), patch.object(hard.learning, "SETTINGS", root/"settings.json"),
                   patch.object(hard.w.project_run, "WORK", root/arm/"work"), patch.object(local, "status", matched),
                   redirect_stdout(io.StringIO())):
                 await hard.live(opts, [case])
@@ -163,7 +172,9 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--seed", type=int, default=417)
-    parser.add_argument("--cases", choices=list(hard.TASKS), nargs="+")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--cases", choices=list(hard.TASKS), nargs="+")
+    selection.add_argument("--transfer", action="store_true", help="Two extra task families with changing rules over three rounds")
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--temperature", type=float, default=0.15)
     args = parser.parse_args()

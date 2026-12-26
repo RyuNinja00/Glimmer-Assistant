@@ -315,33 +315,29 @@ def _repair(parent, folder, previous, current, plan):
     edit = _one_edit(name, old[name], new[name])
     if not edit or len(json.dumps(plan)) > 600 or any(re.search(r'\s-(?:c|e)\s', c) for c in plan):
         return
-    return dict(edits=[edit], commands=plan, file_sha=w.digest(old[name].encode()), tests_sha=fingerprint(tests),
+    return dict(edits=[edit], commands=plan, project_sha=previous['snapshot'],
                 fixed_folder=folder, proof=current['proof'])
-
-
-def _match(files, info):
-    edit = info['edits'][0]
-    body = files.get(edit['file'])
-    return (body is not None and w.digest(body.encode()) == info['file_sha']
-            and fingerprint(_test_files(files)) == info['tests_sha'] and body.count(edit['old']) == 1
-            and reusable(info['commands']))
 
 
 def _candidate(db, project, files=None, folder='', sig=''):
     rows = db.execute("SELECT id,sig,error,evidence,seen FROM repairs WHERE project=? AND kind='code' "
                       "AND evidence!='{}' AND failed<=helped+1 AND (?='' OR sig=?) "
                       "ORDER BY helped-failed DESC, seen DESC, ts DESC LIMIT 24", (project, sig, sig)).fetchall()
+    if not rows:
+        return
+    if files is None:
+        files = w.bundle(folder)[0]
+    # A new written requirement can invalidate an earlier edit even if all visible tests still pass.
+    current = fingerprint(files)
     matches = []
     for ident, _, failure, raw, seen in rows:
         info = json.loads(raw)
-        if files is None:
-            files = w.bundle(folder)[0]
-        if _match(files, info):
+        if info.get('project_sha') == current and reusable(info['commands']):
             if matches and info['edits'] != matches[0]['edits']:
                 return  # Two plausible fixes. Don't pick one for the owner.
             matches.append(dict(id=f'repair:{ident}', failure=failure, edits=info['edits'], commands=info['commands'],
                                 passing_runs=seen, tests_caught_bug=info['proof'],
-                                note='Past fix for matching source and tests. Check the current goal, read the target and retest. No edit applied.'))
+                                note='Past fix for matching project text. Check the current goal, read the target and retest. No edit applied.'))
     return matches[0] if matches else None
 
 

@@ -17,6 +17,8 @@ The first ten RC5 checks on audited RC4 had five failures, four missing-result e
 
 Learning adds SQLite columns and an argument mapping table on first use. Earlier records stay available. Owner controls in **Learning.cmd** include inspecting entries, deleting individual IDs, switching learning off and clearing history. Back up the private Learning directory with the helper stopped before a trial if its exact previous state is needed. Restore source files with `Update Glimmer.cmd --restore` from the new download. Source rollback leaves the private database in place.
 
+The changing-rule challenge caught a defect in the first RC5 build. An edit could still be offered when the written contract changed but the code and tests did not. That regression failed first. RC5 now compares the entire mapped text fingerprint. This can suppress a valid suggestion after an unrelated document change. It does not cover excluded files, images or changes described only in chat. The [six extra cases](../tests/transfer_cases.py) are scored separately, including a former solution that passes the visible tests and fails a hidden boundary.
+
 The runner reads recognized summaries. Logs can imitate those formats, and custom or truncated output can hide outcomes. A candidate is advice about an earlier test, never authority to change files. Review ambiguous arguments, paths and suggested code. The paired live benchmark executes real programs with account permissions and can take hours. See [the trial guide](RC5.md) for results, limits and recovery.
 
 ## RC4 run history and test evidence · December 26, 2026
