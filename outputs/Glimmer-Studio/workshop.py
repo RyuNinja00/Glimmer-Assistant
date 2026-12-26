@@ -25,9 +25,18 @@ class WorkshopServer(MCPServer):
         item=next((t for t in self._tool_manager.list_tools() if t.name==name),None)
         properties=item.parameters.get('properties',{}) if item else {}
         arguments,count=call_repair.repair(arguments,properties)
+        alias=learning.alias_for(name,arguments,properties)
+        if alias:
+            old,new=alias
+            arguments[new]=arguments.pop(old)
+            count+=1
         token=REPAIRED.set(count)
-        try:return await super().call_tool(name,arguments,context)
+        try:
+            result=await super().call_tool(name,arguments,context)
+            if alias:learning.alias_result(name,alias,True)
+            return result
         except ToolError as exc:
+            if alias:learning.alias_result(name,alias,False)
             if not hasattr(exc.__cause__,'errors'):raise
             text=call_repair.explain_arguments(exc.__cause__,properties,item.parameters.get('required',[]))
             note=learning.failed(name,arguments,text)
@@ -1081,6 +1090,9 @@ def map_data(folder,query,any_of):
             references=dict(local_links=sample,links_truncated=len(links)>len(sample))
     advice=suggested_checks(files,project)
     if advice:references['suggested_checks']=advice
+    if project:
+        repair=learning.candidate(project,files=files)
+        if repair:references['repair_candidate']=repair
     return dict(folder=folder,file_count=len(rows),image_count=len(assets),omitted_count=len(skipped),
                 before_edit="Previews are incomplete. Batch targets with read_file(files=[...]), following next to the end. "
                             "Read all targets before one revise_project call. Verify staged changes. Skip for an unchanged copy.",
@@ -1441,14 +1453,26 @@ def resume_project(project:str='')->str:
         _,p,rec=records[0]
         answer['latest']=latest_summary(p,rec)
         tests=answer['latest']['browser_tests']
-        if rec['kind']=='Code' and (not tests or not tests[0]['passed']):
+        need_browser=not tests or not tests[0]['passed']
+        need_run=not answer['latest'].get('last_run',{}).get('passed')
+        if rec['kind']=='Code' and need_run and answer['latest']['integrity']=='recorded files match':
+            repair=learning.candidate(query,folder=rel(p))
+            if repair:answer['repair_candidate']=repair
+        if rec['kind']=='Code' and (need_browser or need_run):
             for _,prior,r in records[1:4]:
                 if r['kind']!='Code':continue
                 old=latest_summary(prior,r)
                 tests=old['browser_tests']
-                if tests and tests[0]['passed']:
+                if need_browser and tests and tests[0]['passed']:
                     answer['previous_passing_copy']=dict(folder=old['folder'],test=tests[0],applies_to_latest=False)
-                    break
+                    need_browser=False
+                if need_run and old.get('last_run',{}).get('passed'):
+                    answer['previous_passing_run']=dict(folder=old['folder'],run=old['last_run'],applies_to_latest=False)
+                    need_run=False
+                if not (need_browser or need_run):break
+    elif source:
+        repair=learning.candidate(query,folder=source)
+        if repair:answer['repair_candidate']=repair
     work=tasks.summary(query)
     if work:answer['task']=work
     hints=memory.context(sys.modules[__name__],query)

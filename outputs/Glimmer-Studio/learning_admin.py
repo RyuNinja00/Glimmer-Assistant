@@ -13,6 +13,8 @@ def show(data):
         print('Nothing learned yet. Use Glimmer for a while and look again.')
         return
     print(f"{data['calls']} tool calls, {data['failed']} failed, {data['repaired']} corrected automatically.")
+    runs = data['run_outcomes']
+    print(f"Recent project runs (up to 60 per project): {runs['total']}, {runs['failed']} failed, {runs['with_passing_tests']} with passing tests.")
     print('\nFailure rate by week, oldest first. Lower is better.')
     for row in data['by_week']:
         when = 'this week' if row['weeks_ago'] == 0 else f"{row['weeks_ago']} weeks ago"
@@ -22,12 +24,13 @@ def show(data):
         for row in data['common_failures'][:6]:
             print(f"  {row['times']:4}x {row['tool']}: {row['problem'][:100]}")
     for title, key, text in (('Hints that fixed tool calls', 'hints', lambda r: f"{r['tool']}: {r['hint']}"),
-                             ('Past project repairs', 'repairs', lambda r: f"{r['project']}: {r['error'][:70]} -> {r['change'][:90]}"),
+                             ('Learned argument names', 'aliases', lambda r: f"{r['tool']}: {r['alias']} -> {r['target']} ({r['examples']} examples, {r['used']} used, {r['failed']} failed)"),
+                             ('Past project repairs', 'repairs', lambda r: f"{r['project']} ({'tested' if r['tested'] else 'suggestion'}, {r['helped']} repeat fixes): {r['error'][:70]} -> {r['change'][:90]}"),
                              ('Recipes from finished tasks', 'recipes', lambda r: f"{r['project']}: {r['goal'][:80]}"+(f" | {r['lesson'][:80]}" if r['lesson'] else ''))):
         if data[key]:
             print('\n'+title)
             for row in data[key][:15]:
-                print(f"  [{row['id']}]{'' if row['active'] else ' (retired)'} {text(row)}")
+                print(f"  [{row['id']}]{'' if row['active'] else ' (inactive)'} {text(row)}")
 
 
 def switch(value):

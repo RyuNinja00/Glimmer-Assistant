@@ -14,9 +14,9 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("2.0.0.4")]
-[assembly: AssemblyFileVersion("2.0.0.4")]
-[assembly: AssemblyInformationalVersion("2.0.0-rc.4")]
+[assembly: AssemblyVersion("2.0.0.5")]
+[assembly: AssemblyFileVersion("2.0.0.5")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.5")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
@@ -75,7 +75,7 @@ internal sealed class Glimmer : Form {
         external = Registered && File.Exists(Installed) &&
             !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
-        Text = "Glimmer Workshop 2.0.0-rc.4";
+        Text = "Glimmer Workshop 2.0.0-rc.5";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -238,7 +238,7 @@ internal sealed class Glimmer : Form {
     async Task SwitchBuild(bool undo) {
         if (busy) return;
         string message = undo ? "Restore the previous 1.6.3 files from the local backup?" :
-            "Install 2.0.0-rc.4 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
+            "Install 2.0.0-rc.5 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;

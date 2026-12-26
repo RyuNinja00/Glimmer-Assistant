@@ -2,6 +2,23 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 learning and comparison · December 26, 2026
+
+The owner requested continued development, prioritized learning, authorized an installation change and asked to keep the harder comparisons meaningful. The baseline is audited RC4 at `d21fd59`. Its hard tasks, hidden checks, scoring, prompt, 27 tools, model configuration and execution permissions are unchanged.
+
+| Reproduced behavior | RC5 behavior |
+| --- | --- |
+| A new failure could earn a repair. An assertion without a specific exception could be missed. | For code suggestions, look for a failed test and a passing rerun on a direct revision with matching commands, runner counts and unchanged test files. Match the target and tests again before suggesting the small edit. No automatic application. |
+| A version query could outrank tests. Directory changes were dropped. | Prefer plans with active passing tests. Preserve working directory changes. Distinguish successful tool delivery from the project outcome, including skipped suites and wrappers that return zero despite reported failures. |
+| A failed revision could be hard to distinguish from a prior success. | Report the run tied to the staged manifest in previews and distinguish an older passing run on resume. |
+| Repeated argument corrections kept costing turns. Similarity missed matching steps. | Learn one renamed argument after two matching corrections on selected local read tools. Conflicts stay manual and two failed uses deactivate a mapping. Include steps when matching earlier procedures. |
+
+The first ten RC5 checks on audited RC4 had five failures, four missing-result errors and one pass. An initial RC5 ranking change also failed the RC4 credential regression when a legacy timestamp was empty. The ranking now accepts missing dates without returning private commands. The [learning trial](../tests/learning_trial.py) exercises both Python and JavaScript repairs through MCP. The [paired driver](../tests/paired_hard.py) checks completion, model and task alignment. Its integration test uses simulated Studio replies. No inference gain has been established.
+
+Learning adds SQLite columns and an argument mapping table on first use. Earlier records stay available. Owner controls in **Learning.cmd** include inspecting entries, deleting individual IDs, switching learning off and clearing history. Back up the private Learning directory with the helper stopped before a trial if its exact previous state is needed. Restore source files with `Update Glimmer.cmd --restore` from the new download. Source rollback leaves the private database in place.
+
+The runner reads recognized summaries. Logs can imitate those formats, and custom or truncated output can hide outcomes. A candidate is advice about an earlier test, never authority to change files. Review ambiguous arguments, paths and suggested code. The paired live benchmark executes real programs with account permissions and can take hours. See [the trial guide](RC5.md) for results, limits and recovery.
+
 ## RC4 run history and test evidence · December 26, 2026
 
 The owner requested a harness review and continued development. The review compared `c1f81de` with `main` at `9e87c77`. The development branch `codex/rc4-run-evidence` includes the prior search and CSV audit at `0877d4b`. The following changes leave the prompt, tool signatures, search choices, execution permissions and saved model settings alone.

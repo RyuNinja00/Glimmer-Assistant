@@ -6,7 +6,6 @@ start of the chat never changes and prompt caching keeps working. A hint that do
 """
 from collections import deque
 from contextlib import contextmanager
-import difflib
 import json
 import re
 import sqlite3
@@ -22,6 +21,8 @@ w = None
 _recent = deque(maxlen=60)
 _shown = {}
 _ready = set()
+ALIAS_TARGETS = {'calculate': {'expression'}, 'check_fit': {'part_mm', 'space_mm'},
+                 'summarize_csv': {'file'}, 'read_file': {'file', 'files'}, 'project_map': {'folder'}}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS calls(id INTEGER PRIMARY KEY, ts REAL, tool TEXT, ok INTEGER, sig TEXT, ms INTEGER, repaired INTEGER);
@@ -34,6 +35,8 @@ CREATE TABLE IF NOT EXISTS repairs(id INTEGER PRIMARY KEY, project TEXT, sig TEX
   helped INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, ts REAL, UNIQUE(project, sig, change));
 CREATE TABLE IF NOT EXISTS recipes(id INTEGER PRIMARY KEY, project TEXT, goal TEXT, steps TEXT, plan TEXT, lesson TEXT, verified INTEGER,
   undone INTEGER DEFAULT 0, ts REAL);
+CREATE TABLE IF NOT EXISTS aliases(tool TEXT, alias TEXT, target TEXT, examples INTEGER DEFAULT 0, used INTEGER DEFAULT 0,
+  failed INTEGER DEFAULT 0, ts REAL, PRIMARY KEY(tool, alias, target));
 """
 
 
@@ -59,6 +62,10 @@ def database():
     try:
         if str(path) not in _ready or not path.stat().st_size:
             db.executescript(SCHEMA)
+            # Additive migration. The older helper uses named columns and can still open this database.
+            for table in ('runs', 'repairs'):
+                if 'evidence' not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN evidence TEXT DEFAULT '{{}}'")
             _ready.add(str(path))
         with db:
             yield db
@@ -85,7 +92,7 @@ def safe(default=None):
                     except OSError:
                         pass
                 return default() if callable(default) else default
-            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+            except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError, RecursionError):
                 return default() if callable(default) else default
         run.__name__, run.__doc__ = fn.__name__, fn.__doc__
         return run
@@ -142,16 +149,56 @@ def _target(args):
     return ''
 
 
+def learn_alias(db, tool, before, after, now):
+    """A corrected call must only rename one key. Never persist argument values."""
+    if tool not in ALIAS_TARGETS or len(before.keys()-after.keys()) != 1 or len(after.keys()-before.keys()) != 1:
+        return
+    old, new = next(iter(before.keys()-after.keys())), next(iter(after.keys()-before.keys()))
+    fields = w.server._tool_manager.get_tool(tool).parameters['properties']
+    if new not in ALIAS_TARGETS[tool] or old in fields or not re.fullmatch('[a-zA-Z][a-zA-Z_]{1,31}', old):
+        return
+    if before[old] != after[new] or not before[old] or any(before[k] != after[k] for k in before.keys() & after.keys()):
+        return
+    db.execute('INSERT INTO aliases(tool,alias,target,examples,ts) VALUES(?,?,?,1,?) '
+               'ON CONFLICT DO UPDATE SET examples=examples+1, ts=excluded.ts', (tool, old, new, now))
+
+
+@safe()
+def alias_for(tool, args, fields):
+    """Existing names and built-in repairs always win. Conflicting examples stay manual."""
+    if tool not in ALIAS_TARGETS or not isinstance(args, dict) or len(args.keys()-fields.keys()) != 1:
+        return
+    unknown = next(iter(args.keys()-fields.keys()))
+    with database() as db:
+        rows = db.execute('SELECT target,examples,failed FROM aliases WHERE tool=? AND alias=?', (tool, unknown)).fetchall()
+    if len(rows) != 1:
+        return
+    target, examples, failures = rows[0]
+    if (target not in ALIAS_TARGETS[tool] or target not in fields or target in args or examples < 2 or failures >= 2
+            or (tool == 'read_file' and ('file' in args or 'files' in args))):
+        return
+    return unknown, target
+
+
+@safe()
+def alias_result(tool, alias, ok):
+    column = 'used' if ok else 'failed'
+    with database() as db:
+        db.execute(f'UPDATE aliases SET {column}={column}+1 WHERE tool=? AND alias=? AND target=?', (tool, *alias))
+
+
 @safe('')
 def failed(tool, args, message, ms=0, repaired=0):
     """Log a failure. Returns text to add to the error, or nothing."""
     sig = signature(w.redact(message))
     now = time.time()
     frozen = json.dumps(args, sort_keys=True, default=str)
-    same = sum(1 for r in _recent if r['tool'] == tool and r['frozen'] == frozen and not r['ok'] and now-r['ts'] < 1800)
+    same = sum(1 for r in _recent if r['tool'] == tool and r['sig'] == sig and r['frozen'] == frozen and not r['ok'] and now-r['ts'] < 1800)
     notes = []
     with database() as db:
         db.execute('INSERT INTO calls(ts,tool,ok,sig,ms,repaired) VALUES(?,?,0,?,?,?)', (now, tool, sig, ms, repaired))
+        if db.execute('SELECT last_insert_rowid()').fetchone()[0] % 500 == 0:
+            db.execute('DELETE FROM calls WHERE id<=(SELECT MAX(id) FROM calls)-?', (KEEP_CALLS,))
         # A hint shown for this very problem did not prevent it from happening again.
         earlier = _shown.pop(tool, None)
         if earlier and earlier[0] == sig:
@@ -176,11 +223,14 @@ def succeeded(tool, args, ms=0, repaired=0):
             db.execute('DELETE FROM calls WHERE id<=?', (cursor.lastrowid-KEEP_CALLS,))
         previous = next((r for r in reversed(_recent) if r['tool'] == tool), None)
         if previous and not previous['ok'] and now-previous['ts'] < 900:
+            if not repaired:
+                learn_alias(db, tool, previous['args'], args, now)
             shown = _shown.pop(tool, None)
-            if shown and shown[0] == previous['sig']:
-                db.execute('UPDATE fixes SET helped=helped+1 WHERE tool=? AND sig=? AND hint=?', (tool, *shown))
             targets = _target(previous['args']), _target(args)
-            hint = lesson_from(previous['args'], args) if targets[0] == targets[1] or not all(targets) else ''
+            related = targets[0] == targets[1] or not all(targets)
+            hint = lesson_from(previous['args'], args) if related else ''
+            if shown and shown[0] == previous['sig'] and shown[1] == hint:
+                db.execute('UPDATE fixes SET helped=helped+1 WHERE tool=? AND sig=? AND hint=?', (tool, *shown))
             if hint:
                 db.execute('INSERT INTO fixes(tool,sig,hint,wins,ts) VALUES(?,?,?,1,?) ON CONFLICT DO UPDATE SET wins=wins+1, ts=excluded.ts',
                            (tool, previous['sig'], w.redact(hint), now))
@@ -207,21 +257,99 @@ def _error_key(error):
     return re.sub(r'\s+', ' ', re.sub(r'\d+', '#', error)).casefold()[:200]
 
 
-def _changes(before, after):
-    """What changed between two staged copies, as a short excerpt."""
-    out = []
-    try:
-        a, b = (json.loads((x/'verification.json').read_bytes()) for x in (before, after))
-        a, b = ({k.split('/', 2)[2]: v['sha256'] for k, v in x.items()} for x in (a, b))
-        for name in sorted(a.keys() | b.keys()):
-            if a.get(name) == b.get(name) or not w.typed(Path(name), w.TEXT):
-                continue
-            old, new = ((root/name).read_text('utf-8-sig').splitlines() if name in have else [] for root, have in ((before, a), (after, b)))
-            lines = [x for x in difflib.unified_diff(old, new, lineterm='', n=0) if x[:1] in '+-' and x[:3] not in ('+++', '---') and x[1:].strip()]
-            out.append(name+': '+' | '.join(x[0]+' '+x[1:].strip() for x in lines[:6]))
-    except (OSError, ValueError, KeyError, IndexError):
-        return ''
-    return w.redact('; '.join(out))[:500]
+def fingerprint(files):
+    # Hash normalized text, including file names, so CRLF and LF copies agree.
+    return w.digest(json.dumps([(n, w.digest(files[n].encode())) for n in sorted(files)]).encode())
+
+
+@safe('')
+def snapshot(folder):
+    """Identify the project text before execution. No new source snapshot is saved."""
+    return fingerprint(w.bundle(folder)[0])
+
+
+def _test_files(files):
+    return {n: text for n, text in files.items() if w.project_run.TEST_FILE.search(n)}
+
+
+def _one_edit(name, before, after):
+    """A short unique line replacement suitable for review with the existing edit tool."""
+    old, new = before.splitlines(True), after.splitlines(True)
+    start = 0
+    while start < min(len(old), len(new)) and old[start] == new[start]:
+        start += 1
+    while len(old) > start and len(new) > start and old[-1] == new[-1]:
+        old.pop()
+        new.pop()
+    left, right = ''.join(old[start:]), ''.join(new[start:])
+    if (not left.strip() or not right.strip() or len(left)+len(right) > 500 or before.count(left) != 1
+            or before.replace(left, right) != after or w.HIDDEN in left+right):
+        return
+    for value in (left, right):
+        if w.redact(value) != value or re.search(r'(?i)https?://|PRIVATE KEY|authorization:|bearer\s+', value):
+            return
+    return dict(file=name, old=left, new=right)
+
+
+def _repair(parent, folder, previous, current, plan):
+    """Tie a fix to a direct revision, unchanged tests and a passing repeat of the same checks."""
+    if not folder.startswith('Results/') or not previous.get('snapshot') or not current['snapshot']:
+        return
+    record = w.load_record(w.OUT.parent/folder)
+    if not record or record.get('source') != parent:
+        return
+    if (not previous.get('failed_test') or previous['checks'] != current['checks']
+            or not current['active'] or current['proof'] is False):
+        return
+    old, new = w.bundle(parent)[0], w.bundle(folder)[0]
+    if (old.keys() != new.keys() or fingerprint(old) != previous['snapshot']
+            or fingerprint(new) != current['snapshot']):
+        return
+    tests = _test_files(old)
+    if not tests or tests != _test_files(new):
+        return
+    changed = [n for n in old if old[n] != new[n]]
+    if len(changed) != 1:
+        return
+    name = changed[0]
+    edit = _one_edit(name, old[name], new[name])
+    if not edit or len(json.dumps(plan)) > 600 or any(re.search(r'\s-(?:c|e)\s', c) for c in plan):
+        return
+    return dict(edits=[edit], commands=plan, file_sha=w.digest(old[name].encode()), tests_sha=fingerprint(tests),
+                fixed_folder=folder, proof=current['proof'])
+
+
+def _match(files, info):
+    edit = info['edits'][0]
+    body = files.get(edit['file'])
+    return (body is not None and w.digest(body.encode()) == info['file_sha']
+            and fingerprint(_test_files(files)) == info['tests_sha'] and body.count(edit['old']) == 1
+            and reusable(info['commands']))
+
+
+def _candidate(db, project, files=None, folder='', sig=''):
+    rows = db.execute("SELECT id,sig,error,evidence,seen FROM repairs WHERE project=? AND kind='code' "
+                      "AND evidence!='{}' AND failed<=helped+1 AND (?='' OR sig=?) "
+                      "ORDER BY helped-failed DESC, seen DESC, ts DESC LIMIT 24", (project, sig, sig)).fetchall()
+    matches = []
+    for ident, _, failure, raw, seen in rows:
+        info = json.loads(raw)
+        if files is None:
+            files = w.bundle(folder)[0]
+        if _match(files, info):
+            if matches and info['edits'] != matches[0]['edits']:
+                return  # Two plausible fixes. Don't pick one for the owner.
+            matches.append(dict(id=f'repair:{ident}', failure=failure, edits=info['edits'], commands=info['commands'],
+                                passing_runs=seen, tests_caught_bug=info['proof'],
+                                note='Past fix for matching source and tests. Check the current goal, read the target and retest. No edit applied.'))
+    return matches[0] if matches else None
+
+
+@safe()
+def candidate(project, files=None, folder=''):
+    """Suggest one project-local repair, even before repeating the failed run."""
+    with database() as db:
+        return _candidate(db, project.casefold(), files, folder)
 
 
 def reusable(plan):
@@ -229,52 +357,93 @@ def reusable(plan):
     return bool(plan) and all(w.HIDDEN not in c and w.project_run.public_command(w, c) == c for c in plan)
 
 
+def _setup(before, plan):
+    if not before or len(plan) <= len(before) or plan[-len(before):] != before:
+        return ''
+    extra = plan[:-len(before)]
+    return 'run '+', '.join(extra)+' first'
+
+
 @safe(dict)
-def ran(project, folder, plan, output, passed):
-    """Learn from one project run. Returns a past repair when the same problem is back."""
-    key, error = project.casefold(), '' if passed else problem_in(output)
-    plan_text, now = json.dumps(plan if reusable(plan) else []), time.time()
-    sig = _error_key(error) if _specific(error) else ''
+def ran(project, folder, plan, output, passed, tests=(), snapshot='', proof=None):
+    """Learn from a completed run. A different failure never counts as recovery."""
+    key, now = project.casefold(), time.time()
+    error = '' if passed else w.redact(problem_in(output))
+    failure = next((t['failure'] for t in tests if t.get('failure')), '')
+    if failure and not passed:
+        error = w.redact(failure+' | '+error)[:260]
+        sig = 'test:'+w.redact(failure).casefold()
+    else:
+        sig = _error_key(error) if _specific(error) else ''
+    if not reusable(plan):
+        plan = []
+    plan_text = json.dumps(plan)
+    active = bool(tests) and all(t['passed'] > 0 and not t['failed'] for t in tests)
+    evidence = dict(snapshot=snapshot, checks=[[t['step'], t['runner'], t['total'], t['skipped']] for t in tests],
+                    failed_test=any(t['failed'] for t in tests), active=active, proof=proof)
     answer = {}
     with database() as db:
-        last = db.execute('SELECT folder,sig,error,passed,plan,id FROM runs WHERE project=? ORDER BY id DESC LIMIT 1', (key,)).fetchone()
-        db.execute('INSERT INTO runs(project,folder,sig,error,passed,plan,ts) VALUES(?,?,?,?,?,?,?)', (key, folder, sig, w.redact(error), int(passed), plan_text, now))
+        last = db.execute('SELECT folder,sig,error,passed,plan,evidence FROM runs WHERE project=? ORDER BY id DESC LIMIT 1', (key,)).fetchone()
+        db.execute('INSERT INTO runs(project,folder,sig,error,passed,plan,ts,evidence) VALUES(?,?,?,?,?,?,?,?)',
+                   (key, folder, sig, error, int(passed), plan_text, now, json.dumps(evidence)))
         db.execute('DELETE FROM runs WHERE project=? AND id NOT IN (SELECT id FROM runs WHERE project=? ORDER BY id DESC LIMIT 60)', (key, key))
-        if plan_text != '[]':
+        if plan:
             db.execute('INSERT INTO commands(project,plan,passes,fails,ts) VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET passes=passes+excluded.passes, fails=fails+excluded.fails, ts=excluded.ts',
                        (key, plan_text, int(passed), int(not passed), now))
         hinted = _shown.pop('run:'+key, None)
-        if hinted:
-            better = passed or sig != hinted[0]
-            db.execute(f"UPDATE repairs SET {'helped=helped+1' if better else 'failed=failed+1'} WHERE id=?", (hinted[1],))
-        if last and not last[3] and last[1] and (passed or sig != last[1]):
-            # The previous problem is gone. Remember what was different this time.
+        if last and not last[3] and last[1] and passed and plan:
             before = json.loads(last[4])
-            extra = [c for c in plan if c not in before]
-            if extra and reusable(before) and reusable(plan) and folder == last[0] and all(c in plan for c in before):
-                change, kind = 'run '+', '.join(extra)+' first', 'setup'
-            else:
-                change, kind = _changes(w.BOX.parent/last[0], w.BOX.parent/folder), 'code'
+            change = _setup(before, plan) if folder == last[0] and reusable(before) else ''
+            kind, info = 'setup', {}
+            if before == plan:
+                info = _repair(last[0], folder, json.loads(last[5]), evidence, plan) or {}
+                if info:
+                    edit = info['edits'][0]
+                    kind = 'code'
+                    change = edit['file']+': - '+edit['old'].strip()+' | + '+edit['new'].strip()
             if change:
-                db.execute('INSERT INTO repairs(project,sig,error,kind,change,ts) VALUES(?,?,?,?,?,?) ON CONFLICT DO UPDATE SET seen=seen+1, ts=excluded.ts',
-                           (key, last[1], last[2], kind, w.redact(change), now))
+                db.execute('INSERT INTO repairs(project,sig,error,kind,change,ts,evidence) VALUES(?,?,?,?,?,?,?) '
+                           'ON CONFLICT DO UPDATE SET seen=seen+1, ts=excluded.ts, evidence=excluded.evidence',
+                           (key, last[1], last[2], kind, w.redact(change), now, json.dumps(info)))
+                if hinted and hinted[0] == last[1]:
+                    db.execute('UPDATE repairs SET helped=helped+1 WHERE id=? AND change=?', (hinted[1], change))
+        if (hinted and not passed and sig == hinted[0] and last and last[4] == plan_text
+                and snapshot and snapshot != json.loads(last[5]).get('snapshot')):
+            db.execute('UPDATE repairs SET failed=failed+1 WHERE id=?', (hinted[1],))
         if sig:
-            # Code from one project is never shown in another. A setup step can help anywhere.
-            row = db.execute("SELECT id,change,project FROM repairs WHERE sig=? AND failed<=helped+1 AND (project=? OR kind='setup') "
-                             'ORDER BY project=? DESC, helped-failed DESC, seen DESC, ts DESC LIMIT 1', (sig, key, key)).fetchone()
-            if row:
-                answer['seen_before'] = 'The same error was fixed earlier by this change. Check that it applies here. '+row[1]
-                _shown['run:'+key] = (sig, row[0])
+            hit = _candidate(db, key, folder=folder, sig=sig)
+            if hit:
+                answer['repair_candidate'] = hit
+                edit = hit['edits'][0]
+                answer['seen_before'] = 'Earlier passing change to review: '+edit['file']+' | + '+edit['new'].strip()
+                _shown['run:'+key] = (sig, int(hit['id'].split(':')[1]))
+            else:
+                rows = db.execute("SELECT id,change,project,kind FROM repairs WHERE sig=? AND failed<=helped+1 AND evidence='{}' "
+                                  "AND (project=? OR kind='setup') ORDER BY project=? DESC, helped-failed DESC, seen DESC, ts DESC LIMIT 8",
+                                  (sig, key, key)).fetchall()
+                for ident, change, owner, kind in rows:
+                    # Only generic dependency installs can transfer. Keep paths, URLs and project code local.
+                    if owner != key and not re.fullmatch(r'run (?:pip|npm) install [\w.-]+ first', change):
+                        continue
+                    if kind == 'setup' and not reusable([change]):
+                        continue
+                    answer['seen_before'] = 'Earlier suggestion, verify before use: '+w.redact(change)[:500]
+                    _shown['run:'+key] = (sig, ident)
+                    break
     return answer
 
 
 @safe(list)
 def known_checks(project):
-    """Command plans that passed for this project, most reliable first."""
+    """Rank proven tests first. A frequent version query should not crowd them out."""
+    key = project.casefold()
     with database() as db:
-        rows = db.execute('SELECT plan FROM commands WHERE project=? AND passes>0 AND passes>=fails/3 ORDER BY passes DESC, ts DESC LIMIT 12', (project.casefold(),)).fetchall()
+        rows = db.execute('SELECT plan,passes,fails,COALESCE(ts,0) FROM commands WHERE project=? AND passes>0 AND passes>=fails/3 '
+                          'ORDER BY ts DESC LIMIT 100', (key,)).fetchall()
+        tested = {plan for plan, evidence in db.execute('SELECT plan,evidence FROM runs WHERE project=? AND passed=1', (key,))
+                  if json.loads(evidence).get('active')}
+    rows.sort(key=lambda r: (r[0] in tested, (r[1]+1)/(r[1]+r[2]+2), r[3]), reverse=True)
     plans = [json.loads(r[0]) for r in rows]
-    # One-off snippets are poor tests. Keep commands that name a tool or a file.
     return [p for p in plans if reusable(p) and not any(re.search(r'\s-(?:c|e)\s', c) for c in p)][:2]
 
 
@@ -312,11 +481,15 @@ def similar(project, goal):
     with database() as db:
         for name, old, steps, plan, lesson, verified, ts in db.execute(
                 'SELECT project,goal,steps,plan,lesson,verified,ts FROM recipes WHERE undone=0 ORDER BY id DESC'):
-            have = _words(old+' '+lesson)
-            shared = len(want & have)
-            score = shared/max(1, len(want | _words(old)))+(.15 if name == key else 0)+(.05 if verified else 0)
+            parts = json.loads(steps)
+            title = _words(old)
+            details = _words(' '.join(parts)+' '+lesson)
+            shared = len(want & (title | details))
+            # Matching a distinctive procedure can matter more than one word in the title.
+            weight = len(want & title) + .85*len((want & details)-title)
+            score = weight/max(1, len(want | title)) + (.15 if name == key else 0) + (.05 if verified else 0)
             if shared >= 2 and score >= .25 or name == key and shared >= 1 and lesson and score >= .3:
-                item = dict(goal=old[:200], steps=json.loads(steps)[:8], ended='commands passed' if verified else 'no passing run recorded')
+                item = dict(goal=old[:200], steps=parts[:8], ended='commands passed' if verified else 'no passing run recorded')
                 if lesson:
                     item['lesson'] = lesson
                 if name == key and reusable(json.loads(plan)):
@@ -326,10 +499,14 @@ def similar(project, goal):
 
 
 @safe()
-def undone(project):
+def undone(project, folder=''):
     """The owner reversed the result, so stop offering it as an example."""
     with database() as db:
         db.execute('UPDATE recipes SET undone=1 WHERE id=(SELECT id FROM recipes WHERE project=? AND undone=0 ORDER BY id DESC LIMIT 1)', (project.casefold(),))
+        if folder:
+            for ident, evidence in db.execute('SELECT id,evidence FROM repairs WHERE project=?', (project.casefold(),)):
+                if json.loads(evidence).get('fixed_folder') == folder:
+                    db.execute('UPDATE repairs SET failed=helped+2 WHERE id=?', (ident,))
 
 
 def report():
@@ -338,10 +515,16 @@ def report():
         return dict(calls=0)
     with LOCK, database() as db:
         one = lambda q, *a: db.execute(q, a).fetchone()[0]
-        weeks = db.execute("SELECT CAST((? - ts)/604800 AS INT) wk, COUNT(*), SUM(ok=0), SUM(repaired>0) FROM calls GROUP BY wk ORDER BY wk DESC LIMIT 8", (time.time(),)).fetchall()
+        weeks = db.execute("SELECT CAST((? - ts)/604800 AS INT) wk, COUNT(*), SUM(ok=0), SUM(repaired>0) FROM calls GROUP BY wk ORDER BY wk LIMIT 8", (time.time(),)).fetchall()[::-1]
         return dict(
             calls=one('SELECT COUNT(*) FROM calls'), failed=one('SELECT COUNT(*) FROM calls WHERE ok=0'),
             repaired=one('SELECT COUNT(*) FROM calls WHERE repaired>0'),
+            run_outcomes=dict(total=one('SELECT COUNT(*) FROM runs'), failed=one('SELECT COUNT(*) FROM runs WHERE passed=0'),
+                              with_passing_tests=sum(bool(json.loads(r[0]).get('active')) for r in db.execute('SELECT evidence FROM runs WHERE passed=1'))),
+            aliases=[dict(id=f'alias:{ident}', tool=tool, alias=alias, target=target, examples=n, used=used, failed=failed,
+                          active=n>=2 and failed<2 and variants==1 and target in ALIAS_TARGETS.get(tool, ()))
+                     for ident, tool, alias, target, n, used, failed, variants in db.execute(
+                         'SELECT rowid,tool,alias,target,examples,used,failed,COUNT(*) OVER(PARTITION BY tool,alias) FROM aliases ORDER BY ts DESC LIMIT 40')],
             by_week=[dict(weeks_ago=a, calls=b, failed_percent=round(100*c/b, 1), repaired=d) for a, b, c, d in weeks],
             common_failures=[dict(tool=a, problem=b, times=c) for a, b, c in db.execute(
                 'SELECT tool,sig,COUNT(*) n FROM calls WHERE ok=0 GROUP BY tool,sig ORDER BY n DESC LIMIT 10')],
@@ -349,8 +532,9 @@ def report():
                 'SELECT tool,AVG(ms) m,COUNT(*) FROM calls WHERE ok=1 GROUP BY tool ORDER BY m DESC LIMIT 5')],
             hints=[dict(id=f'fix:{r[0]}', tool=r[1], problem=r[2], hint=r[3], helped=r[4], failed=r[5], active=r[5] <= r[4]+1) for r in db.execute(
                 'SELECT rowid,tool,sig,hint,helped,failed FROM fixes ORDER BY ts DESC LIMIT 40')],
-            repairs=[dict(id=f'repair:{r[0]}', project=r[1], error=r[2], change=r[3], helped=r[4], failed=r[5], active=r[5] <= r[4]+1) for r in db.execute(
-                'SELECT id,project,error,change,helped,failed FROM repairs ORDER BY ts DESC LIMIT 40')],
+            repairs=[dict(id=f'repair:{r[0]}', project=r[1], error=r[2], change=r[3], helped=r[4], failed=r[5],
+                          active=r[5] <= r[4]+1, tested=r[6]!='{}', seen=r[7]) for r in db.execute(
+                'SELECT id,project,error,change,helped,failed,evidence,seen FROM repairs ORDER BY ts DESC LIMIT 40')],
             recipes=[dict(id=f'recipe:{r[0]}', project=r[1], goal=r[2], lesson=r[3], verified=bool(r[4]), active=not r[5]) for r in db.execute(
                 'SELECT id,project,goal,lesson,verified,undone FROM recipes ORDER BY id DESC LIMIT 40')])
 
@@ -366,7 +550,7 @@ def forget(item):
             _ready.discard(str(location()))
             return 1
         kind, _, number = item.partition(':')
-        table = {'fix': 'fixes', 'repair': 'repairs', 'recipe': 'recipes'}[kind]
+        table = {'fix': 'fixes', 'repair': 'repairs', 'recipe': 'recipes', 'alias': 'aliases'}[kind]
         with database() as db:
             return db.execute(f'DELETE FROM {table} WHERE rowid=?', (int(number),)).rowcount
 

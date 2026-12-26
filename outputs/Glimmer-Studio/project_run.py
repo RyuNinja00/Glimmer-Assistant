@@ -7,6 +7,7 @@ Unsloth Studio's own tool approval still applies.
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 from typing import Any
+import test_results
 
 D = Path(__file__).resolve().parent
 SETTINGS = D/'Run settings.json'
@@ -346,9 +347,13 @@ def from_inside(args, folder, cwd):
 
 
 def advice(output, row):
+    if row['exit_code'] == 0 and row.get('tests', {}).get('failed'):
+        return 'The command returned zero but its test summary reports failures. Check the test output and runner exit handling.'
     if row.get('stopped') == 'timeout':
         return 'Still running at the time limit. Raise timeout_seconds for slow work, or make sure it does not wait for input or serve forever.'
     if row.get('no_tests_ran'):
+        if row.get('tests', {}).get('skipped'):
+            return 'All tests were skipped. Check the skip conditions and run an active test before claiming a pass.'
         return ('No test was executed, so this proves nothing. Run "python -m unittest -v" or "pytest -q" from the project folder, '
                 'and check that test files and functions start with test.')
     if row['exit_code'] == 0:
@@ -362,7 +367,7 @@ def advice(output, row):
     return None
 
 
-def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
+def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=None):
     """Run the commands in order in one prepared copy. Stops at the first failure."""
     rows = []
     env = environment(scratch)
@@ -371,6 +376,8 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
         for args in plan:
             args = from_inside(args, folder, cwd)
             shown = display_command(w, args)
+            if replay is not None:
+                replay.append(shown)
             private_args = set(private_values(args))
             extra = {}
             while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):
@@ -407,7 +414,11 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
             for private, label in ((str(scratch), '.'), (str(WORK), '<work>'), (str(Path.home()), '<home>')):
                 output = output.replace(private, label)
             output = w.redact(output)
-            if row['exit_code'] == 0 and ran_no_tests(args, output, cwd):
+            report = test_results.summary(output)
+            if report:
+                row['tests'] = report
+            if row['exit_code'] == 0 and (ran_no_tests(args, output, cwd) or
+                                          (report and report['total'] == report['skipped'])):
                 row['no_tests_ran'] = True
             row = dict(command=shown, **row, output=output)
             hint = advice(output, row)
@@ -470,6 +481,7 @@ def register(w):
         w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
         w.check(len(input_text) <= 100_000, 'input_text is limited to 100000 characters')
         plan = steps_of(commands)
+        folder = '/'.join(w.parts(folder.rstrip('/\\')))
         staged = None
         if edits:
             # One call instead of two: stage the change, then test exactly that copy.
@@ -492,12 +504,17 @@ def register(w):
             scratch.mkdir()
             project, tally = assemble(w, folder, scratch)
             before = stamp(scratch)
+            snapshot = w.learning.snapshot(folder)
             deadline = time.monotonic()+timeout_seconds
-            rows = run_steps(w, plan, folder, scratch, scratch.parent/'log.txt', input_text, deadline)
+            replay = []  # Includes cd and the normalized project-relative paths actually used.
+            rows = run_steps(w, plan, folder, scratch, scratch.parent/'log.txt', input_text, deadline, replay)
             w.check(rows, 'Add a command to run after cd')
+            tests = [dict(step=i, **r['tests']) for i, r in enumerate(rows, 1) if 'tests' in r]
             after = stamp(scratch)
             made = [n for n in after if before.get(n) != after[n]]
-            passed = all(r['exit_code'] == 0 and not r.get('no_tests_ran') for r in rows) and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
+            passed = (all(r['exit_code'] == 0 and not r.get('no_tests_ran') for r in rows)
+                      and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
+                      and not any(t['failed'] for t in tests))
             if broken and passed:
                 try:
                     tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
@@ -526,14 +543,19 @@ def register(w):
                 (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
                 (tmp/'run.json').write_text(w.js(dict(
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
+                    tests=tests, replay=replay,
                     **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
                     manifest_sha256=w.digest(manifest.read_bytes()) if manifest.is_file() else '',
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
-        learned = w.learning.ran(project, folder, [r['command'] for r in rows], rows[-1]['output'], passed)
+        # A command requiring private stdin cannot be reproduced from the plan alone.
+        learned = w.learning.ran(project, folder, [] if input_text else replay, rows[-1]['output'], passed, tests=tests,
+                                 snapshot=snapshot, proof=bool(tried and tried['tests_caught_it']) if break_code else None)
         # Give the last command, which decides the outcome, most of the space.
         for index, row in enumerate(rows):
             row['output'] = clip(row['output'], SHOWN if index == len(rows)-1 else 900)
         result = dict(project=project, folder=folder, passed=passed, commands=rows, log=w.rel(final/'log.txt'))
+        if tests:
+            result['tests'] = tests
         if staged:
             result['staged'] = {k: staged[k] for k in ('changed', 'edit_notes', 'deleted', 'warnings') if staged.get(k)}
             result['staged']['diff'] = staged['diff_preview'][:1500]
@@ -561,11 +583,18 @@ def last_run(w, project, folder='', manifest_sha=''):
     for p in w.owned(w.OUT).glob('Run-*/run.json'):
         try:
             data = json.loads(p.read_bytes())
-            if data['folder'] != folder or data['manifest_sha256'] != manifest_sha:
+            if (data['folder'] != folder or data['manifest_sha256'] != manifest_sha or
+                    data['project'].casefold() != project.casefold()):
                 continue
             if best is None or data['created_ns'] > best[0]:
-                best = (data['created_ns'], dict(passed=data['passed'] is True, commands=[public_command(w, c['command']) for c in data['commands'][:6]],
-                                                 log=w.rel(p.parent/'log.txt')))
-        except (OSError, ValueError, KeyError, TypeError):
+                commands = data.get('replay') or [c['command'] for c in data['commands']]
+                result = dict(passed=data['passed'] is True, commands=[public_command(w, c) for c in commands[:12]],
+                              log=w.rel(p.parent/'log.txt'))
+                if data.get('tests'):
+                    result['tests'] = data['tests']
+                if 'tests_caught_bug' in data:
+                    result['tests_caught_bug'] = data['tests_caught_bug'] is True
+                best = (data['created_ns'], result)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     return best[1] if best else None

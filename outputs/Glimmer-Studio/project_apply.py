@@ -226,6 +226,7 @@ def undo(w, folder, project):
     commit(changes)
     data['undone'] = True
     write_atomic(record, json.dumps(data).encode())
+    w.learning.undone(data['project'], data.get('source'))
     return data['project'], w.rel(record.parent), changes
 
 
@@ -353,7 +354,6 @@ def register(w):
         with LOCK:
             if action == 'undo':
                 name, where, changes = undo(w, folder, project)
-                w.learning.undone(name)
                 return w.js(dict(project=name, action='undone', backup=where, files=listing(changes)[:40],
                                  **w.tasks.follow(name, f'Undid {len(changes)} applied changes')))
             if action == 'refresh':
@@ -369,6 +369,9 @@ def register(w):
             record, places, changes, conflicts = plan_changes(w, folder)
             result = dict(project=record['project'], folder=folder, places=[label for label, _ in places],
                           files=listing(changes)[:40], file_count=len(changes))
+            ran = w.project_run.last_run(w, record['project'], folder, record['manifest_sha256'])
+            if ran:
+                result['last_run'] = ran
             if conflicts:
                 raise w.Feedback('Nothing was applied. '+'; '.join(conflicts[:6])+'. Read the current file, then stage the change again from the project.')
             if not changes:
