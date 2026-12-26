@@ -149,6 +149,20 @@ class Repeat(Workspace):
         self.assertFalse(result["passed"])
         self.assertEqual(learning.known_checks("Wrapped"), [])
 
+    def test_colored_runner_output_agrees_with_mutation_result(self):
+        script = ("from rates import charge\n"
+                  "if charge(5) != 12:\n"
+                  "    print('\\x1b[31m1 failed\\x1b[0m, 2 passed in 0.05s')\n"
+                  "    raise SystemExit(1)\n"
+                  "print('\\x1b[32m3 passed\\x1b[0m in 0.02s')\n")
+        self.project("Colors", {"rates.py": CODE.replace(">=", ">"), "test_color.py": script})
+        out = self.run_check("Inbox/Colors", commands=["python test_color.py"],
+                             break_code=[dict(file="rates.py", old="> 5", new=">= 5")])
+        self.assertTrue(out["passed"])
+        self.assertTrue(out["break_code"]["tests_caught_it"])
+        self.assertEqual(out["tests"][0]["passed"], 3)
+        self.assertTrue(w.project_run.ran_no_tests(["pytest"], "\x1b[33mno tests ran\x1b[0m", self.src))
+
     def test_no_reusable_fix_after_unsuccessful_mutation_or_private_stdin(self):
         for kw in (dict(input_text="private value"),
                    dict(break_code=[dict(file="rates.py", old="> 5", new=">= 6")])):

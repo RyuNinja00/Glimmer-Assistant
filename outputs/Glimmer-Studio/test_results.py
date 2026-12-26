@@ -2,9 +2,15 @@
 import re
 
 
+def plain(output):
+    """Use the same terminal text for test summaries, deliberate bugs and the displayed result."""
+    if '\x1b' in output:
+        output = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', output)
+    return output.replace('\r\n', '\n').replace('\r', '\n')
+
+
 def summary(output):
-    # Parse before clipping command output. Drop terminal color codes and tolerate CRLF.
-    text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', output).replace('\r', '')
+    text = plain(output)
     found = re.search(r'(?m)^Ran (\d{1,9}) tests? in [\d.]+s\n\s*(OK|FAILED)(?: \(([^\n]{0,300})\))?\s*$', text)
     if found:
         counts = {k.strip(): int(v) for k, v in re.findall(r'([a-zA-Z ]+)=(\d{1,9})', found[3] or '')}

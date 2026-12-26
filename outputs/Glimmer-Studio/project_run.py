@@ -309,8 +309,7 @@ def execute(args, cwd, env, text, seconds, log):
 
 
 def clip(text, limit):
-    text = text.replace('\r\n', '\n').replace('\r', '\n')
-    text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]', '', text).strip('\n')
+    text = test_results.plain(text).strip('\n')
     if len(text) <= limit:
         return text
     # Failures are usually summed up at the end. Keep a little of the start for context.
@@ -320,6 +319,7 @@ def clip(text, limit):
 
 def ran_no_tests(args, output, cwd):
     """A test file or runner can exit with 0 without running a single test. That is not a pass."""
+    output = test_results.plain(output)
     if re.search(r'(?m)^(?:Ran 0 tests|NO TESTS RAN|(?:=+ )?no tests ran|(?:#|\u2139) tests 0$|No tests found)', output):
         return True
     if output.strip():
@@ -432,6 +432,7 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
 
 def test_failure(output):
     """Look for a test failure, not just a nonzero exit from setup, a build or a runner."""
+    output = test_results.plain(output)
     # unittest counts import and fixture errors as errors, not assertion failures.
     if re.search(r'(?m)^Ran [1-9]\d* tests? in ', output):
         return bool(re.search(r'(?m)^FAILED \([^\n]*\bfailures=[1-9]', output))
@@ -456,8 +457,10 @@ def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
     rows = run_steps(w, plan, folder, scratch, scratch.parent/'broken-log.txt', input_text, deadline)
     last = rows[-1]
     # Code that cannot even load fails every test, which says nothing about the tests.
-    unusable = re.search(r'(?m)^\W*(?:\w+\.)*(?:SyntaxError|IndentationError|TabError|ImportError|ModuleNotFoundError)\b', last['output'])
-    caught = bool(last['exit_code']) and not unusable and not last.get('no_tests_ran') and test_failure(last['output'])
+    output = test_results.plain(last['output'])
+    unusable = re.search(r'(?m)^\W*(?:\w+\.)*(?:SyntaxError|IndentationError|TabError|ImportError|ModuleNotFoundError)\b', output)
+    caught = (bool(last['exit_code']) and not last.get('stopped') and not unusable
+              and not last.get('no_tests_ran') and test_failure(output))
     result = dict(changed=changed, tests_caught_it=caught, command=last['command'],
                   exit_code=last['exit_code'], output=clip(last['output'], 1500), kept='Nothing. This copy was temporary')
     if last.get('stopped') or unusable or last.get('no_tests_ran'):

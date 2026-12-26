@@ -8,6 +8,8 @@ The owner approved changes to the existing installation and prioritized learning
 
 The [capability record](docs/CAPABILITIES.md) covers the changes and reversal. RC5 keeps the audited RC4 hard graders, prompt, tool inventory and defaults. It adds a repeatable learning trial and a separate changing-rule challenge. The [original benchmark](tests/harness_hard.py) remains available. The paired runner compares exactly the same tasks across conditions and reports missing or unmatched data. Simulated Studio responses exercised both builds through all 12 changing-rule runs and the report comparison. There is no new live language model score.
 
+The [first full 27-suite Windows pass](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/51968244321) preceded the journal optimization and terminal color fix. See the [latest Windows runs](https://github.com/RyuNinja00/Glimmer-Assistant/actions/workflows/source-checks.yml?query=branch%3Acodex%2Frc5) for the selected revision. Check the Studio job separately, including the temporary profile removal. The standalone registration job lacks CAD. The suites job includes it.
+
 Use **Try RC5.cmd** in a prepared source folder. The quick check is scripted. The optional live trials run programs with user permissions. Use an isolated test account. Before promoting RC5, check the owner's actual model, favorite, project workflow, learning retention and errors. The source archive contains no signed executable.
 
 ## RC4 run evidence branch · December 26
