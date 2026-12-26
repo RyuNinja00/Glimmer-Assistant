@@ -47,6 +47,52 @@ Before relying on visual verification for a new model, test three known local fi
 2. A **near miss** (similar object with a different color/detail).
 3. An **uncertain / low-resolution** example (confirming the worker reports `Uncertain` instead of guessing).
 
+## Verify the running Studio connector releases memory
+
+The CLI above starts its own Python process and therefore its own vision manager. Its
+status and unload cannot prove that a different, already running Studio connector
+has stopped. Use the following calls in one **actual Workshop connector session**,
+on a disposable copy of the configuration and known non-private image fixtures.
+
+1. Keep the same 49,152-token Glimmer text profile and the compact Qwen3-VL-2B
+   Q4_K_M + F16 projector on CPU as the initial 12 GB GPU comparison. Leave
+   the text model loaded. Keep other model workloads idle. Select a positive
+   test idle TTL (for example 15 seconds); 0 means **never** expire, not unload
+   immediately. GPU mode with 0 TTL now reports a warning. Existing defaults
+   and explicit settings are not silently changed.
+2. Call `inspect_image(action="status")` before a vision task. A stopped owned
+   manager should have `process_id: null`. Run a fixed text-only task in a fresh
+   chat and record first-token latency and generated tokens/s. Repeat its text
+   timing with the same model, context and sampling settings, not a new model.
+3. Call `inspect_image(file="Inbox/fixture-a.png", question="Read the label", mode="ocr")`,
+   then inspect a different known image before the TTL expires. Record
+   `cold_start`, `load_ms`, `inference_ms`, `total_ms` and correctness.
+   Repeat the exact second request to distinguish cache latency from inference.
+   Include a near miss and a low-resolution uncertain example.
+4. Use `inspect_image(action="status")` to capture the managed worker PID and
+   active request count. While the image worker is warm, repeat the matched
+   text timing. Observe dedicated VRAM and host RAM with Windows Task Manager
+   and a separate terminal; for total GPU usage use:
+   `nvidia-smi --query-gpu=memory.used,memory.total --format=csv -l 1`.
+   Windows WDDM may not expose per-process GPU memory through nvidia-smi.
+   Check the managed PID in Task Manager or
+   `Get-Process -Id <worker-pid> -ErrorAction SilentlyContinue`.
+5. Let the TTL expire without further image calls. Status should return
+   `process_id: null` and `last_stopped_pid` matching the old PID; independently
+   verify the process exited. Inspect a previously unused image to confirm
+   a new cold start. Test explicit `inspect_image(action="unload")` too. Its
+   `exit_confirmed: true` means the owned process exited, not that a GPU counter
+   was measured. `stop_unconfirmed` means the handle is retained for cleanup;
+   check status again. An externally owned loopback endpoint is not stopped.
+6. Repeat text timing after release and compare cold/warm/post-release VRAM,
+   RAM, first-token latency and generation rate across matched runs. Record any
+   loss of text context or accuracy. Do not report a speed improvement based
+   on fixture servers, cache hits alone or unverified memory configuration.
+
+The subprocess receipts are intended to make residency measurable; they do not
+change inference defaults or measure real GPU memory themselves. The compact
+CPU worker's earlier measurements are a separate baseline, not a new result.
+
 ## Security boundaries & honesty
 
 - **Strictly local loopback:** `llama-server` binds only to `127.0.0.1` on an ephemeral port, uses a per-process random `LLAMA_API_KEY` passed only via environment variable (never CLI arguments), strips unrelated environment variables from the child process, and rejects any non-loopback `endpoint_url`.

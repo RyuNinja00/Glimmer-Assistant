@@ -2,6 +2,48 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 recipe/vision follow-up · December 26, 2026
+
+Baseline `a8ce0d1` on `codex/rc5`. Reproduced two recipe regressions through
+the local MCP transport: undoing A after finishing an unrelated B retired B
+and left A active; undoing an unlinked apply retired a legacy recipe. The
+helper records exact backup receipts in an open task and copies them into
+the finished recipe. Undo by receipt retires only linked recipes, including
+when undone before finishing. Additive migration retains older rows. A
+legacy record without a receipt is not guessed; owners can retire it using
+Learning.cmd. The old direct-helper retirement assertion now tests the
+actual staged apply and undo instead.
+
+Vision has no new tools or changes to model settings. The manager exposes
+PID/active request count and the last stopped PID; unload reports exit
+confirmation. A failed stop retains its process handle for cleanup, and
+older async work cannot start a new owned worker after unload. GPU mode's
+explicit no-expiry setting now warns without silently changing it. An
+externally managed endpoint is still owned by its own service. Existing
+request limits, cache, permission model, tool catalog and prompts remain.
+
+The [same-connector lifecycle steps](VISION.md#verify-the-running-studio-connector-releases-memory)
+describe the matched text and vision timing and OS memory checks on physical
+hardware. No new live VLM accuracy, VRAM release or speed result is claimed.
+Verification on a Linux cloud worker: the RC5 (25), RC4 (31), RC3 (28,
+one CAD check skipped), proof (24) and vision (13) suites ran successfully
+(120 passes, one skip). The learning trial and changing-rule cases passed.
+For RC3–RC5 and proof, a disposable compatibility shim mapped the locally
+available Python MCP SDK's names and timeout format onto the Studio SDK
+interface; the actual MCP transport was used. Vision used its existing
+registered-tool fixture and real loopback subprocess; RC5 additionally
+tested process identity through the in-memory MCP connector. Initial
+Linux attempts lacked the Studio MCP module, urllib3 and requests, and
+exposed SDK naming differences; these were resolved in the disposable
+test environment, not in the release. No new official Windows workflow
+or owner's GPU trial was executed.
+
+The owner authorized continued development; no deployment was done. Revert
+to RC5 code via the existing source updater/backup; additive SQLite columns
+and task receipt metadata can remain without changing older named-column
+reads. Back up private Tasks and Learning folders with the helper stopped
+for exact state rollback.
+
 ## RC5 learning and comparison · December 26, 2026
 
 The owner requested continued development, prioritized learning, authorized an installation change and asked to keep the harder comparisons meaningful. The baseline is audited RC4 at `d21fd59`. Its hard tasks, hidden checks, scoring, prompt, 27 tools, model configuration and execution permissions are unchanged.

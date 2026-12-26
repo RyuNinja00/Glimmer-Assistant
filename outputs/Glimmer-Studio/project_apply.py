@@ -226,7 +226,7 @@ def undo(w, folder, project):
     commit(changes)
     data['undone'] = True
     write_atomic(record, json.dumps(data).encode())
-    w.learning.undone(data['project'], data.get('source'))
+    w.learning.undone(data['project'], data.get('source'), w.rel(record.parent))
     return data['project'], w.rel(record.parent), changes
 
 
@@ -355,7 +355,7 @@ def register(w):
             if action == 'undo':
                 name, where, changes = undo(w, folder, project)
                 return w.js(dict(project=name, action='undone', backup=where, files=listing(changes)[:40],
-                                 **w.tasks.follow(name, f'Undid {len(changes)} applied changes')))
+                                 **w.tasks.follow(name, f'Undid {len(changes)} applied changes', undone_backup=where)))
             if action == 'refresh':
                 name = w.clean((project or folder.replace('\\', '/').rstrip('/').rpartition('/')[2]).strip())
                 changes = refresh(w, name)
@@ -381,7 +381,7 @@ def register(w):
             saved = backup(w, record['project'], folder, changes, 'apply')
             commit(changes)
             return w.js(dict(result, action='applied', backup=w.rel(saved),
-                             **w.tasks.follow(record['project'], f'Applied {len(changes)} changes from {folder}')))
+                             **w.tasks.follow(record['project'], f'Applied {len(changes)} changes from {folder}', applied_backup=w.rel(saved))))
 
     @w.tool(write=True, online=True)
     def import_github(repository: str, ref: str = '', project: str = '') -> str:

@@ -194,7 +194,10 @@ class Projects(Workspace):
     def test_finished_work_becomes_a_recipe(self):
         self.project("Shape", {"shape.py": self.CODE.replace("hh", "h"), "test_shape.py": self.TEST})
         self.ok("track_task", project="Shape", goal="Add triangle area calculation with tests", steps=["Write test", "Add function", "Run tests"])
-        self.ok("run_project", folder="Inbox/Shape", commands=["python -m unittest"])
+        result = self.ok("run_project", folder="Inbox/Shape", commands=["python -m unittest"],
+                         edits=[dict(file="shape.py", old="w * h", new="h * w")])
+        self.assertTrue(result["passed"])
+        self.ok("apply_project", action="apply", folder=result["folder"])
         self.ok("track_task", project="Shape", done=[1, 2, 3], finish=True, lesson=f"Validate negative sizes first. password={SECRET}")
         found = self.ok("track_task", project="Rooms", goal="Add circle area calculation and tests", steps=["Go"])["similar_finished_work"][0]
         self.assertEqual(found["steps"], ["Write test", "Add function", "Run tests"])
@@ -202,7 +205,7 @@ class Projects(Workspace):
         self.assertNotIn(SECRET, json.dumps(found))
         self.assertNotIn("checks", found)
         self.assertNotIn("similar_finished_work", self.ok("track_task", project="Rooms", goal="Translate the menu into Spanish", steps=["Go"]))
-        learning.undone("Shape")
+        self.ok("apply_project", action="undo", project="Shape")
         self.assertNotIn("similar_finished_work", self.ok("track_task", project="Rooms", goal="Add circle area calculation and tests", steps=["Go"]))
 
     def test_lessons_cannot_carry_links(self):

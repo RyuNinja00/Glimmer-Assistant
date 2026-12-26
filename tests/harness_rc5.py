@@ -183,6 +183,34 @@ class Repeat(Workspace):
         self.assertNotIn("repair_candidate", self.ok("project_map", folder=self.folder))
         self.assertFalse(learning.report()["repairs"][0]["active"])
 
+    def test_undo_retires_only_recipe_for_applied_backup(self):
+        self.ok("track_task", project="Orders", goal="Correct order rate threshold", steps=["Fix and check"])
+        good = self.teach()
+        receipt = self.ok("apply_project", action="apply", folder=good["folder"])["backup"]
+        self.ok("track_task", project="Orders", done=[1], finish=True, lesson="Check the threshold.")
+        self.ok("track_task", project="Orders", goal="Review freight invoices", steps=["Review"])
+        self.ok("track_task", project="Orders", done=[1], finish=True, lesson="Check the totals.")
+        self.ok("apply_project", action="undo", project="Orders", folder=receipt)
+        recipes = {r["goal"]: r["active"] for r in learning.report()["recipes"]}
+        self.assertEqual(recipes, {"Correct order rate threshold": False, "Review freight invoices": True})
+        self.assertNotIn("Correct order rate threshold", str(learning.similar("Orders", "Correct order rate threshold")))
+        self.assertIn("Review freight invoices", str(learning.similar("Orders", "Review freight invoices")))
+
+    def test_undo_before_plan_finish_is_not_relearned(self):
+        self.ok("track_task", project="Orders", goal="Correct order rate threshold", steps=["Fix and check"])
+        good = self.teach()
+        self.ok("apply_project", action="apply", folder=good["folder"])
+        self.ok("apply_project", action="undo", project="Orders")
+        self.ok("track_task", project="Orders", done=[1], finish=True, lesson="Check the threshold.")
+        self.assertFalse(learning.report()["recipes"][0]["active"])
+
+    def test_unlinked_recipe_is_not_guessed_on_undo(self):
+        good = self.teach()
+        self.ok("apply_project", action="apply", folder=good["folder"])
+        learning.finished("Orders", "Review freight invoices", ["Review"], "Check the totals.")
+        self.ok("apply_project", action="undo", project="Orders")
+        self.assertTrue(learning.report()["recipes"][0]["active"])
+
     def test_competing_passing_changes_ask_for_judgment(self):
         self.teach()
         self.assertFalse(self.run_check()["passed"])
@@ -247,6 +275,8 @@ class Adaptation(Workspace):
             db.execute("INSERT INTO runs(project,passed,plan) VALUES('orders',1,'[]')")
             db.execute("CREATE TABLE repairs(id INTEGER PRIMARY KEY, project TEXT, sig TEXT, error TEXT, kind TEXT, change TEXT, seen INTEGER DEFAULT 1, helped INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, ts REAL, UNIQUE(project,sig,change))")
             db.execute("INSERT INTO repairs(project,kind,change) VALUES('orders','code','legacy')")
+            db.execute("CREATE TABLE recipes(id INTEGER PRIMARY KEY, project TEXT, goal TEXT, steps TEXT, plan TEXT, lesson TEXT, verified INTEGER, undone INTEGER DEFAULT 0, ts REAL)")
+            db.execute("INSERT INTO recipes(project,goal,steps,plan,lesson,verified) VALUES('orders','legacy recipe','[]','[]','',0)")
         db.close()
         for _ in range(2):
             learning._ready.clear()
@@ -254,6 +284,7 @@ class Adaptation(Workspace):
             self.assertEqual(self.rows("SELECT project,passed,evidence FROM runs"), [("orders", 1, "{}")])
             self.assertFalse(learning.report()["repairs"][0]["tested"])
             self.assertIsNone(learning.candidate("Orders", files={}))
+            self.assertEqual(self.rows("SELECT goal,backups,undone FROM recipes"), [("legacy recipe", "[]", 0)])
 
     def test_runner_summaries(self):
         report = test_results.summary
@@ -276,6 +307,36 @@ class Adaptation(Workspace):
         self.assertEqual(self.rows("SELECT tool FROM calls"), [("calculate",)])
         learning.forget("all")
         self.assertFalse(list(learning.location().parent.glob("experience.sqlite3*")))
+
+
+class VisionLifecycle(Workspace):
+    def test_same_mcp_manager_reports_owned_worker_lifecycle(self):
+        # Real loopback subprocess; deterministic fixture response, not a live VLM.
+        from harness_vision import VisionWorkerTests, make_patterned_png
+        import vision_worker
+        fixture = VisionWorkerTests()
+        self.addCleanup(fixture.doCleanups)
+        fixture.setUp()
+        fixture._write_cfg(idle_ttl_seconds=2)
+        self.project("Vision", {"sample.png": make_patterned_png((100, 100)),
+                                "other.png": make_patterned_png((120, 100))})
+        with patch.object(vision_worker, "MANAGER", fixture.mgr):
+            self.ok("calculate", expression="2+2")
+            self.assertIsNone(self.ok("inspect_image", action="status")["process_id"])
+            first = self.ok("inspect_image", file="Inbox/Vision/sample.png", question="Check the pattern")
+            self.assertEqual(first["status"], "inspected")
+            self.assertTrue(first["cold_start"])
+            status = self.ok("inspect_image", action="status")
+            worker = fixture.mgr._proc
+            self.assertEqual(status["process_id"], worker.pid)
+            warm = self.ok("inspect_image", file="Inbox/Vision/other.png", question="Check the pattern")
+            self.assertFalse(warm["cold_start"])
+            self.assertTrue(self.ok("inspect_image", file="Inbox/Vision/other.png", question="Check the pattern")["cached"])
+            receipt = self.ok("inspect_image", action="unload")
+            self.assertTrue(receipt["exit_confirmed"])
+            self.assertEqual(receipt["process_id"], worker.pid)
+            self.assertIsNotNone(worker.poll())
+            self.assertIsNone(self.ok("inspect_image", action="status")["process_id"])
 
 
 class Trial(Workspace):

@@ -2,6 +2,20 @@
 
 Updated December 26, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC5 recipe and vision lifecycle follow-up · December 26
+
+Development branch `codex/rc5-recipe-vision`, based on RC5 `a8ce0d1`.
+An undo of a genuinely applied change now retires only the finished recipe
+linked to that exact backup receipt, rather than the most recent unrelated
+recipe for the same project. Legacy unlinked recipes are not guessed. Vision
+status adds owned process identity and explicit exit confirmation, prevents
+older prewarm/request retries from restarting after unload, and retains a
+process handle when exit is unconfirmed. No tool schema, default profile,
+model settings or permission changes. See [capability record](docs/CAPABILITIES.md)
+and [same-connector lifecycle trial](docs/VISION.md#verify-the-running-studio-connector-releases-memory).
+Use RC5's existing 12-run held-out trial with the actual owner model; physical
+Windows/GPU timings remain pending. The owner's installation is unchanged.
+
 ## RC5 source candidate · December 26
 
 The owner approved changes to the existing installation and prioritized learning and meaningful comparisons. The historical installation hold is superseded. [RC5](docs/RC5.md) is on `codex/rc5`. The owner's physical PC was unavailable. A files-only upgrade and restore on a temporary copy of `36db0a2` preserved five synthetic customizations and nine settings or private items, then restored all 352 original files and tool definitions. This rehearsal did not contact Studio.

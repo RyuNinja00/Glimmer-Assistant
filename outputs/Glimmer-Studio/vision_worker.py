@@ -370,6 +370,9 @@ class VisionManager:
         self._last_used = 0.0
         self._active_requests = 0
         self._warming = False
+        self._generation = 0
+        self._stop_failed = False
+        self._last_stopped_pid = None
         self._last_error = ''
         self._last_load_ms = 0.0
         self._cache = OrderedDict()
@@ -450,7 +453,7 @@ class VisionManager:
                 with self._lock:
                     if self._proc is None:
                         continue
-                    if self._proc.poll() is not None:
+                    if self._proc.poll() is not None or self._stop_failed:
                         self._cleanup_proc_locked()
                         continue
                     if self._ready_event is not None and not self._ready_event.is_set():
@@ -468,14 +471,6 @@ class VisionManager:
     def _cleanup_proc_locked(self):
         proc = self._proc
         ev = self._ready_event
-        self._proc = None
-        self._port = None
-        self._api_key = None
-        self._fingerprint = None
-        self._model_label = ''
-        self._ready_event = None
-        if ev is not None and not ev.is_set():
-            ev.set()
         if proc is not None:
             try:
                 if proc.poll() is None:
@@ -485,8 +480,26 @@ class VisionManager:
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait(timeout=2)
-            except OSError:
+            except (OSError, subprocess.TimeoutExpired):
                 pass
+            if proc.poll() is None:
+                # Do not lose the handle or claim release if the OS did not stop it.
+                self._stop_failed = True
+                self._last_error = 'Vision worker exit not confirmed; will retry cleanup.'
+                if ev is not None:
+                    ev.set()
+                return False
+            self._last_stopped_pid = proc.pid
+        self._stop_failed = False
+        self._proc = None
+        self._port = None
+        self._api_key = None
+        self._fingerprint = None
+        self._model_label = ''
+        self._ready_event = None
+        if ev is not None and not ev.is_set():
+            ev.set()
+        return True
 
     def _http_json(self, host, port, method, path, body=None, api_key=None, timeout=30):
         conn = http.client.HTTPConnection(host, port, timeout=timeout)
@@ -521,13 +534,15 @@ class VisionManager:
             delay = min(0.15, delay * 1.4)
         raise RuntimeError('Local vision worker timed out waiting for readiness')
 
-    def _ensure_worker(self, cfg, target):
+    def _ensure_worker(self, cfg, target, generation=None):
         if target['kind'] == 'endpoint':
             return target['host'], target['port'], target['base_path'], None, False, 0.0
         wait_event = None
         t_wait_start = time.monotonic()
         with self._lock:
-            if (self._proc is not None and self._proc.poll() is None
+            if generation is not None and generation != self._generation:
+                raise RuntimeError('Vision request cancelled by unload')
+            if (self._proc is not None and self._proc.poll() is None and not self._stop_failed
                     and self._fingerprint == target['fingerprint']):
                 if self._ready_event is None or self._ready_event.is_set():
                     self._last_used = time.monotonic()
@@ -535,7 +550,8 @@ class VisionManager:
                 # Another caller (e.g. prewarm_async) is already starting this exact worker.
                 wait_event = self._ready_event
             else:
-                self._cleanup_proc_locked()
+                if not self._cleanup_proc_locked():
+                    raise RuntimeError('Previous vision worker is still running; retry unload.')
                 port = _free_loopback_port()
                 api_key = secrets.token_hex(24)
                 cmd = self._build_command(target, port)
@@ -569,7 +585,8 @@ class VisionManager:
             if not wait_event.wait(timeout=cfg['startup_timeout_seconds']):
                 raise RuntimeError('Timed out waiting for warming local vision worker')
             with self._lock:
-                if self._ready_event is not wait_event or self._start_error or self._proc is None or self._proc.poll() is not None:
+                if (self._ready_event is not wait_event or self._start_error or self._stop_failed
+                        or self._proc is None or self._proc.poll() is not None):
                     raise RuntimeError(self._start_error or 'Warming local vision worker failed to start')
                 self._last_used = time.monotonic()
                 waited_ms = round((time.monotonic() - t_wait_start) * 1000, 1)
@@ -579,7 +596,7 @@ class VisionManager:
             self._wait_ready(port, api_key, proc, cfg['startup_timeout_seconds'])
             load_ms = round((time.monotonic() - t0) * 1000, 1)
             with self._lock:
-                if self._proc is not proc:
+                if self._proc is not proc or self._stop_failed:
                     ready_ev.set()
                     raise RuntimeError('Local vision worker was unloaded during startup')
                 self._last_used = time.monotonic()
@@ -591,9 +608,9 @@ class VisionManager:
         except Exception as exc:
             with self._lock:
                 msg = str(exc)[:220]
-                self._last_error = msg
-                self._start_error = msg
                 if self._proc is proc:
+                    self._last_error = msg
+                    self._start_error = msg
                     self._cleanup_proc_locked()
                 else:
                     ready_ev.set()
@@ -609,32 +626,40 @@ class VisionManager:
         if not target.get('ready') or target.get('kind') != 'llama_server':
             return False
         with self._lock:
-            if (self._proc is not None and self._proc.poll() is None
+            if (self._proc is not None and self._proc.poll() is None and not self._stop_failed
                     and self._fingerprint == target['fingerprint']):
                 self._last_used = time.monotonic()
                 return True
             if self._warming:
                 return True
             self._warming = True
+            generation = self._generation
 
         def runner():
             try:
-                self._ensure_worker(cfg, target)
+                self._ensure_worker(cfg, target, generation)
             except Exception as exc:
                 with self._lock:
-                    self._last_error = str(exc)[:220]
+                    if generation == self._generation:
+                        self._last_error = str(exc)[:220]
             finally:
                 with self._lock:
-                    self._warming = False
+                    if generation == self._generation:
+                        self._warming = False
 
         threading.Thread(target=runner, name='glimmer-vision-prewarm', daemon=True).start()
         return True
 
     def unload(self):
         with self._lock:
+            self._generation += 1  # invalidate prewarm and retries that started before unload
+            self._warming = False
+            pid = self._proc.pid if self._proc is not None else None
             was_running = self._proc is not None and self._proc.poll() is None
-            self._cleanup_proc_locked()
-            return dict(unloaded=was_running, worker_state='stopped')
+            confirmed = self._cleanup_proc_locked()
+            return dict(unloaded=bool(was_running and confirmed),
+                        worker_state='stopped' if confirmed else 'stop_unconfirmed',
+                        process_id=pid, exit_confirmed=confirmed if pid is not None else None)
 
     def clear_cache(self):
         with self._lock:
@@ -651,17 +676,23 @@ class VisionManager:
             ttl = cfg['idle_ttl_seconds']
             ttl_remaining = round(max(0.0, ttl - idle_for), 1) if (alive and idle_for is not None and ttl > 0) else None
             starting = self._ready_event is not None and not self._ready_event.is_set()
-            state = 'warming' if starting or self._warming else ('warm' if alive else 'stopped')
+            state = ('stop_unconfirmed' if alive and self._stop_failed else
+                     'warming' if starting or self._warming else ('warm' if alive else 'stopped'))
             out = {
                 'enabled': cfg['enabled'],
                 'configured': bool(target.get('ready')),
                 'worker_state': state,
+                'process_id': self._proc.pid if alive else None,
+                'last_stopped_pid': self._last_stopped_pid,
+                'active_requests': self._active_requests,
+                'managed_worker': bool(alive or (cfg['backend'] == 'llama_server' and not cfg['endpoint_url'])),
                 'backend': target.get('kind', cfg['backend']),
                 'device': cfg['device'],
                 'vram_impact_main_gpu': ('CPU worker, no GPU offload requested' if cfg['device'] == 'cpu'
                                          else f"GPU worker ({cfg['gpu_device'] or 'default device'})")
                                          if target.get('kind') != 'endpoint' else 'Endpoint allocation unknown',
                 'idle_ttl_seconds': ttl,
+                'idle_expiry_enabled': ttl > 0,
                 'idle_seconds': idle_for,
                 'ttl_remaining_seconds': ttl_remaining,
                 'default_detail': cfg['default_detail'],
@@ -670,6 +701,9 @@ class VisionManager:
                 'last_error': self._last_error or None,
                 'models_dir': str(self.models_dir),
             }
+            if out['managed_worker'] and cfg['device'] == 'gpu' and ttl == 0:
+                out['residency_warning'] = ('GPU vision has no idle expiry; set a positive TTL or unload explicitly '
+                                            'to release VRAM.')
             if target.get('ready'):
                 out['model'] = 'local endpoint' if target['kind'] == 'endpoint' else target['model_label']
                 if target['kind'] == 'llama_server':
@@ -812,10 +846,11 @@ class VisionManager:
 
         with self._lock:
             self._active_requests += 1
+            generation = self._generation
         try:
             attempt_error = None
             for attempt in range(2):
-                host, port, base_path, api_key, cold_start, load_ms = self._ensure_worker(cfg, target)
+                host, port, base_path, api_key, cold_start, load_ms = self._ensure_worker(cfg, target, generation)
                 t_inf = time.monotonic()
                 try:
                     status_code, raw_resp = self._http_json(
@@ -854,7 +889,12 @@ class VisionManager:
                     attempt_error = exc
                     if target['kind'] == 'llama_server' and attempt == 0 and not getattr(exc, '_no_retry', False):
                         with self._lock:
-                            self._cleanup_proc_locked()
+                            if generation != self._generation:
+                                raise RuntimeError('Vision request cancelled by unload')
+                            # An older request must not kill a replacement worker.
+                            if self._port == port and self._api_key == api_key:
+                                if not self._cleanup_proc_locked():
+                                    raise RuntimeError('Vision worker exit not confirmed; retry unload.')
                         continue
                     raise
             else:

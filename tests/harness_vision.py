@@ -16,6 +16,7 @@ import sys
 import tempfile
 import textwrap
 import time
+import threading
 import unittest
 from unittest.mock import patch
 
@@ -377,6 +378,74 @@ class VisionWorkerTests(unittest.TestCase):
             time.sleep(0.25)
         self.assertEqual(self.mgr.status()["worker_state"], "stopped")
 
+    def test_unload_cancels_prewarm_before_worker_starts(self):
+        self._write_cfg()
+        entered, proceed, finished = threading.Event(), threading.Event(), threading.Event()
+        original = self.mgr._ensure_worker
+
+        def delayed(*args, **kwargs):
+            entered.set()
+            self.assertTrue(proceed.wait(3))
+            try:
+                return original(*args, **kwargs)
+            finally:
+                finished.set()
+
+        with patch.object(self.mgr, "_ensure_worker", side_effect=delayed):
+            self.assertTrue(self.mgr.prewarm_async())
+            self.assertTrue(entered.wait(3))
+            receipt = self.mgr.unload()
+            self.assertIsNone(receipt["process_id"])
+            proceed.set()
+            self.assertTrue(finished.wait(3))
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+        self.assertFalse(self._events())
+
+    def test_explicit_unload_prevents_active_request_retry(self):
+        self._write_cfg()
+        entered, proceed = threading.Event(), threading.Event()
+        original = self.mgr._http_json
+        result = []
+
+        def interrupted(host, port, method, path, *args, **kwargs):
+            if method == "POST":
+                entered.set()
+                if not proceed.wait(5):
+                    raise RuntimeError("fixture timed out")
+                raise OSError("connection ended")
+            return original(host, port, method, path, *args, **kwargs)
+
+        with patch.object(self.mgr, "_http_json", side_effect=interrupted):
+            task = threading.Thread(target=lambda: result.append(
+                self.mgr.inspect_bytes(make_patterned_png(), question="Check color")), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertTrue(self.mgr.unload()["exit_confirmed"])
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result[0]["status"], "vision_error")
+        self.assertIn("cancelled by unload", result[0]["reason"])
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+        self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 1)
+
+    def test_unconfirmed_exit_retains_worker_handle(self):
+        self._write_cfg()
+        img = make_patterned_png()
+        self.assertEqual(self.mgr.inspect_bytes(img, question="Check color")["status"], "inspected")
+        process = self.mgr._proc
+        with patch.object(process, "terminate", side_effect=OSError("denied")):
+            receipt = self.mgr.unload()
+            self.assertFalse(receipt["exit_confirmed"])
+            self.assertFalse(receipt["unloaded"])
+            self.assertEqual(receipt["worker_state"], "stop_unconfirmed")
+            self.assertIs(self.mgr._proc, process)
+        receipt = self.mgr.unload()
+        self.assertTrue(receipt["exit_confirmed"])
+        self.assertIsNotNone(process.poll())
+
     def test_unconfigured_disabled_and_http_error(self):
         img = make_patterned_png((120, 80))
 
@@ -480,10 +549,20 @@ class VisionWorkerTests(unittest.TestCase):
             self.assertEqual(receipt_plain["visually_verified_count"], 0)
             self.assertNotIn("vision", receipt_plain["attachments"][0])
 
-            # Unload stops the worker cleanly
+            # Status/exit receipts refer to the same actual subprocess, not a new CLI manager.
+            running = json.loads(w.inspect_image(action="status"))
+            proc = self.mgr._proc
+            self.assertEqual(running["process_id"], proc.pid)
+            self.assertTrue(running["managed_worker"])
             un = json.loads(w.inspect_image(action="unload"))
             self.assertTrue(un["unloaded"])
+            self.assertTrue(un["exit_confirmed"])
+            self.assertEqual(un["process_id"], running["process_id"])
+            self.assertIsNotNone(proc.poll())
             self.assertEqual(un["worker_state"], "stopped")
+            after = json.loads(w.inspect_image(action="status"))
+            self.assertIsNone(after["process_id"])
+            self.assertEqual(after["last_stopped_pid"], running["process_id"])
 
     def test_second_gpu_flags_and_loopback_endpoint_mode(self):
         cfg_cpu = self._write_cfg(device="cpu", gpu_device="")

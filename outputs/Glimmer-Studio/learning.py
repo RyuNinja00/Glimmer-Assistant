@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, project TEXT, folder TEX
 CREATE TABLE IF NOT EXISTS repairs(id INTEGER PRIMARY KEY, project TEXT, sig TEXT, error TEXT, kind TEXT, change TEXT, seen INTEGER DEFAULT 1,
   helped INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, ts REAL, UNIQUE(project, sig, change));
 CREATE TABLE IF NOT EXISTS recipes(id INTEGER PRIMARY KEY, project TEXT, goal TEXT, steps TEXT, plan TEXT, lesson TEXT, verified INTEGER,
-  undone INTEGER DEFAULT 0, ts REAL);
+  undone INTEGER DEFAULT 0, ts REAL, backups TEXT DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS aliases(tool TEXT, alias TEXT, target TEXT, examples INTEGER DEFAULT 0, used INTEGER DEFAULT 0,
   failed INTEGER DEFAULT 0, ts REAL, PRIMARY KEY(tool, alias, target));
 """
@@ -69,6 +69,8 @@ def database():
             for table in ('runs', 'repairs'):
                 if 'evidence' not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
                     db.execute(f"ALTER TABLE {table} ADD COLUMN evidence TEXT DEFAULT '{{}}'")
+            if 'backups' not in {r[1] for r in db.execute('PRAGMA table_info(recipes)')}:
+                db.execute("ALTER TABLE recipes ADD COLUMN backups TEXT DEFAULT '[]'")
             _ready.add(str(path))
         with db:
             yield db
@@ -454,9 +456,11 @@ def _words(text):
 
 
 @safe()
-def finished(project, goal, steps, lesson, started=None):
+def finished(project, goal, steps, lesson, started=None, backups=None):
     """Only attach a run recorded during this plan. Legacy tasks lack a start time."""
     key = project.casefold()
+    receipts = [r['backup'] for r in (backups or [])]
+    reversed_result = any(r.get('undone') for r in (backups or []))
     lesson = ' '.join(str(lesson).split())[:300]
     if re.search(r'(?i)https?://|\bwww\.', lesson):
         lesson = ''
@@ -465,8 +469,9 @@ def finished(project, goal, steps, lesson, started=None):
                           (key, started)).fetchone()
         plan = last[1] if last and last[0] and reusable(json.loads(last[1])) else '[]'
         db.execute('DELETE FROM recipes WHERE project=? AND goal=?', (key, goal))
-        db.execute('INSERT INTO recipes(project,goal,steps,plan,lesson,verified,ts) VALUES(?,?,?,?,?,?,?)',
-                   (key, goal, json.dumps(steps), plan, w.redact(lesson), int(bool(last and last[0])), time.time()))
+        db.execute('INSERT INTO recipes(project,goal,steps,plan,lesson,verified,ts,backups,undone) VALUES(?,?,?,?,?,?,?,?,?)',
+                   (key, goal, json.dumps(steps), plan, w.redact(lesson), int(bool(last and last[0])), time.time(),
+                    json.dumps(receipts), int(reversed_result)))
         db.execute('DELETE FROM recipes WHERE id NOT IN (SELECT id FROM recipes ORDER BY id DESC LIMIT 400)')
 
 
@@ -498,10 +503,14 @@ def similar(project, goal):
 
 
 @safe()
-def undone(project, folder=''):
+def undone(project, folder='', backup=''):
     """The owner reversed the result, so stop offering it as an example."""
     with database() as db:
-        db.execute('UPDATE recipes SET undone=1 WHERE id=(SELECT id FROM recipes WHERE project=? AND undone=0 ORDER BY id DESC LIMIT 1)', (project.casefold(),))
+        # Legacy recipes have no receipt. Do not guess which task an undo reversed.
+        if backup:
+            for ident, receipts in db.execute('SELECT id,backups FROM recipes WHERE project=? AND undone=0', (project.casefold(),)):
+                if backup in json.loads(receipts or '[]'):
+                    db.execute('UPDATE recipes SET undone=1 WHERE id=?', (ident,))
         if folder:
             for ident, evidence in db.execute('SELECT id,evidence FROM repairs WHERE project=?', (project.casefold(),)):
                 if json.loads(evidence).get('fixed_folder') == folder:
