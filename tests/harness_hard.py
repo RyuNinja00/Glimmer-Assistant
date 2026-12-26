@@ -613,9 +613,11 @@ async def with_client(work):
 async def self_test(cases):
     async def work(client):
         bad = []
+        skipped = 0
         for case in cases:
             if not available(case):
                 print("SKIP", case, "needs", getattr(TASKS[case], "needs", "node"))
+                skipped += 1
                 continue
             with space() as env:
                 TASKS[case].setup(env)
@@ -633,11 +635,13 @@ async def self_test(cases):
             print("PASS" if good else "FAIL", case, why or ("accepts no work" if accepted_idle else ""), flush=True)
             if not good:
                 bad.append(case)
-        return bad
-    bad = await with_client(work)
+        return bad, skipped
+    bad, skipped = await with_client(work)
     if bad:
         raise SystemExit("Broken checkers: "+", ".join(bad))
-    print(f"PASS {len(cases)} hard tasks accept a worked solution and reject no work")
+    if skipped == len(cases):
+        raise SystemExit("No hard tasks ran")
+    print(f"PASS {len(cases)-skipped} hard tasks accept a worked solution and reject no work ({skipped} skipped)")
 
 
 def interval(passed, total):

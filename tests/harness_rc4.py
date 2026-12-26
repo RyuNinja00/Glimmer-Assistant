@@ -100,6 +100,7 @@ class Hints(Workspace):
         self.assertEqual(self.rows("SELECT COUNT(*) FROM fixes")[0][0], 0)
 
     def test_values_stay_private(self):
+        self.assertEqual(learning.lesson_from({}, {"note": "private"}), "add note (text)")
         learning.failed("t", dict(folder="App"), "Bad")
         learning.succeeded("t", dict(folder="Inbox/App", note="My private sentence", key=SECRET, on=True))
         hint = learning.report()["hints"][0]["hint"]
@@ -139,6 +140,45 @@ class Projects(Workspace):
         self.project("Shape", {"shape.py": self.CODE, "test_shape.py": self.TEST})
         self.assertFalse(self.ok("run_project", folder="Inbox/Shape", commands=["python test_shape.py"])["passed"])
         self.assertEqual(learning.known_checks("Shape"), [])
+
+    def test_command_credentials_are_used_but_never_recommended(self):
+        script = ("import os, sys\nvalue = os.environ['PASSWORD']\n"
+                  "assert sys.argv[2] == value\nprint(value)\n")
+        self.project("App", {"check.py": script})
+        cmd = f"PASSWORD={SECRET} python check.py --token {SECRET}"
+        out = self.ok("run_project", folder="Inbox/App", commands=[cmd], edits=[dict(file="a.py", content="x=1\n")])
+        self.assertTrue(out["passed"])
+        self.assertIn("[redacted]", out["commands"][0]["output"])
+        log = w.OUT.parent/out["log"]
+        resume = self.ok("resume_project", project="App")
+        self.assertNotIn(SECRET, json.dumps([out, resume, log.read_text(), log.with_name("run.json").read_text()]))
+        self.assertNotIn(SECRET, str(self.rows("SELECT plan FROM runs")+self.rows("SELECT plan FROM commands")))
+        self.assertEqual(learning.known_checks("App"), [])
+        out = self.ok("run_project", folder="Inbox/App", commands=["python -c 'exit(1)'", f"python check.py --token {SECRET}"])
+        self.assertNotIn(SECRET, str(out["not_run"]))
+        self.assertIn("[redacted]", str(out["not_run"]))
+        self.assertEqual(w.project_run.public_command(w, "python check.py --token-count 4"), "python check.py --token-count 4")
+        # Older records stay on disk but cannot reintroduce the value to the model.
+        with learning.database() as db:
+            db.execute("INSERT INTO commands(project,plan,passes) VALUES(?,?,1)", ("app", json.dumps([cmd])))
+        self.assertEqual(learning.known_checks("App"), [])
+        self.ok("run_project", folder="Inbox/App", commands=["python -V"])
+        self.assertEqual(learning.known_checks("App"), [["python -V"]])
+
+    def test_new_goal_does_not_inherit_an_unrelated_pass(self):
+        self.project("App", {"check.py": "print('ok')\n"})
+        self.ok("run_project", folder="Inbox/App", commands=["python -V"])
+        self.ok("track_task", project="App", goal="Review parser logic", steps=["Read"])
+        self.ok("track_task", project="App", done=[1], finish=True)
+        found = learning.similar("App", "Review parser logic")[0]
+        self.assertNotIn("checks", found)
+        self.assertFalse(learning.report()["recipes"][0]["verified"])
+        self.ok("track_task", project="App", goal="Review parser logic", steps=["Run"])
+        self.ok("run_project", folder="Inbox/App", commands=["python check.py"])
+        self.ok("track_task", project="App", done=[1], finish=True)
+        found = learning.similar("App", "Review parser logic")[0]
+        self.assertEqual(found["checks"], ["python check.py"])
+        self.assertEqual(found["ended"], "commands passed")
 
     def test_setup_steps_carry_over_between_projects(self):
         error = "Traceback\nModuleNotFoundError: No module named 'left_pad'\n"

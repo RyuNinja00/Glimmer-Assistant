@@ -64,6 +64,37 @@ def words(command):
     return list(lexer)
 
 
+# Keep the original argv for execution only. Match named environment assignments and CLI options,
+# including quoted values with spaces, before Windows command-line formatting can obscure them.
+PRIVATE_KEY = re.compile(r'(?i)(?:^|[_-])(?:password|passwd|secret|token|api[_-]?key|access[_-]?token|client[_-]?secret)$')
+
+
+def private_values(args):
+    for i, arg in enumerate(args):
+        key, sep, value = arg.partition('=')
+        if PRIVATE_KEY.search(key):
+            if not sep and key.startswith('-') and i+1 < len(args):
+                value = args[i+1]
+            if value:
+                yield value
+
+
+def public_command(w, command):
+    """Also screen older commands when reading run records and learned plans."""
+    try:
+        if any(private_values(words(command))):
+            return w.HIDDEN
+    except ValueError:
+        # Windows-escaped quotes may not round trip through shlex.
+        if re.search(r'(?i)password|passwd|secret|token|api[_-]?key', command):
+            return w.HIDDEN
+    return w.redact(command)
+
+
+def display_command(w, args):
+    return w.HIDDEN if any(private_values(args)) else public_command(w, subprocess.list2cmdline(args))
+
+
 def steps_of(commands):
     """Turn simple shell habits into separate steps. No shell is involved."""
     out = []
@@ -339,7 +370,8 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
     with log_path.open('w+b') as log:
         for args in plan:
             args = from_inside(args, folder, cwd)
-            shown = subprocess.list2cmdline(args)
+            shown = display_command(w, args)
+            private_args = set(private_values(args))
             extra = {}
             while args and re.fullmatch(r'[A-Za-z_]\w*=.*', args[0]):
                 key, _, value = args[0].partition('=')
@@ -369,6 +401,9 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
             log.seek(offset)
             output = log.read(MAX_LOG).decode('utf8', 'replace')
             log.seek(0, os.SEEK_END)
+            if private_args:
+                pattern = '|'.join(re.escape(v) for v in sorted(private_args, key=len, reverse=True))
+                output = re.sub(pattern, w.HIDDEN, output)
             for private, label in ((str(scratch), '.'), (str(WORK), '<work>'), (str(Path.home()), '<home>')):
                 output = output.replace(private, label)
             output = w.redact(output)
@@ -382,6 +417,17 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline):
             if row['exit_code'] != 0 or row.get('no_tests_ran'):
                 break
     return rows
+
+
+def test_failure(output):
+    """Look for a test failure, not just a nonzero exit from setup, a build or a runner."""
+    # unittest counts import and fixture errors as errors, not assertion failures.
+    if re.search(r'(?m)^Ran [1-9]\d* tests? in ', output):
+        return bool(re.search(r'(?m)^FAILED \([^\n]*\bfailures=[1-9]', output))
+    # pytest, Node's test runner, Jest/Vitest, Go and Rust.
+    return bool(re.search(
+        r'(?m)^(?:(?:=+ *)?[1-9]\d* failed(?:, [^\n]+)? in [\d.]+s\b|FAILED \S+::|(?:#|ℹ) fail [1-9]\d* *$|'
+        r' *Tests:? +[1-9]\d* failed\b|--- FAIL: |test result: FAILED\..* [1-9]\d* failed\b)', output))
 
 
 def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
@@ -400,13 +446,17 @@ def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
     last = rows[-1]
     # Code that cannot even load fails every test, which says nothing about the tests.
     unusable = re.search(r'(?m)^\W*(?:\w+\.)*(?:SyntaxError|IndentationError|TabError|ImportError|ModuleNotFoundError)\b', last['output'])
-    result = dict(changed=changed, tests_caught_it=bool(last['exit_code']) and not unusable and not last.get('no_tests_ran'),
+    caught = bool(last['exit_code']) and not unusable and not last.get('no_tests_ran') and test_failure(last['output'])
+    result = dict(changed=changed, tests_caught_it=caught, command=last['command'],
                   exit_code=last['exit_code'], output=clip(last['output'], 1500), kept='Nothing. This copy was temporary')
     if last.get('stopped') or unusable or last.get('no_tests_ran'):
         result['hint'] = ('This proves nothing about the tests: '+('the broken code does not load' if unusable else 'no test ran' if last.get('no_tests_ran')
                           else 'the run was stopped ('+last['stopped']+')')+'. Use a small bug that still runs.')
-    elif not result['tests_caught_it']:
-        result['hint'] = 'Every check still passes with this bug, so nothing tests it yet. Add or tighten a test for exactly this case, then repeat.'
+    elif not caught and last['exit_code']:
+        result['hint'] = ('The result is inconclusive. A command failed without a recognizable test failure. '
+                          'Check its output and repeat with the test runner showing its summary.')
+    elif not caught:
+        result['hint'] = 'Every check still passes with this bug. If nothing tests it yet, add or tighten a test and repeat.'
     return result
 
 
@@ -433,7 +483,8 @@ def register(w):
                 files, _, assets = w.bundle(folder)
                 changed_text, _ = w.edited(folder, files, assets, break_code)
                 broken = changed_text, [n for n in {**files, **changed_text} if files.get(n) != changed_text.get(n)]
-                w.check(any(not TEST_FILE.search(n) for n in broken[1]), 'It must change the code under test, not the tests')
+                w.check(broken[1] and not any(TEST_FILE.search(n) for n in broken[1]),
+                        'It must change the code under test, not the tests')
             except (ValueError, OSError) as exc:
                 broken, problem = None, 'break_code was not tried. '+w.explain(exc)
         with tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
@@ -448,7 +499,10 @@ def register(w):
             made = [n for n in after if before.get(n) != after[n]]
             passed = all(r['exit_code'] == 0 and not r.get('no_tests_ran') for r in rows) and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
             if broken and passed:
-                tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
+                try:
+                    tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
+                except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                    problem = 'The second run was inconclusive. '+w.explain(exc)
             source = w.BOX.parent/Path(*w.parts(folder.rstrip('/\\')))
             manifest = source/'verification.json'
             with w.pending('Run') as (tmp, final):
@@ -486,7 +540,7 @@ def register(w):
         if break_code:
             result['break_code'] = tried or dict(tests_caught_it=False, hint=problem)
         result.update(learned)
-        skipped_steps = [subprocess.list2cmdline(a) for a in plan if a[0].lower() != 'cd'][len(rows):]
+        skipped_steps = [display_command(w, a) for a in plan if a[0].lower() != 'cd'][len(rows):]
         if skipped_steps:
             result['not_run'] = skipped_steps
         if saved:
@@ -510,7 +564,7 @@ def last_run(w, project, folder='', manifest_sha=''):
             if data['folder'] != folder or data['manifest_sha256'] != manifest_sha:
                 continue
             if best is None or data['created_ns'] > best[0]:
-                best = (data['created_ns'], dict(passed=data['passed'] is True, commands=[c['command'] for c in data['commands']][:6],
+                best = (data['created_ns'], dict(passed=data['passed'] is True, commands=[public_command(w, c['command']) for c in data['commands'][:6]],
                                                  log=w.rel(p.parent/'log.txt')))
         except (OSError, ValueError, KeyError, TypeError):
             continue

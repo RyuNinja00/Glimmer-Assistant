@@ -112,7 +112,7 @@ def lesson_from(before, after):
         value = after[key]
         if value in ('', None, [], {}):
             continue
-        plain = type(value) is bool or isinstance(value, str) and re.fullmatch(r'[a-z_]{1,16}', value)
+        plain = type(value) is bool
         notes.append(f'add {key}'+(f'={value}' if plain else f' ({_kind(value)})'))
     for key in sorted(before.keys()-after.keys()):
         if before[key] not in ('', None, [], {}):
@@ -145,7 +145,7 @@ def _target(args):
 @safe('')
 def failed(tool, args, message, ms=0, repaired=0):
     """Log a failure. Returns text to add to the error, or nothing."""
-    sig = signature(message)
+    sig = signature(w.redact(message))
     now = time.time()
     frozen = json.dumps(args, sort_keys=True, default=str)
     same = sum(1 for r in _recent if r['tool'] == tool and r['frozen'] == frozen and not r['ok'] and now-r['ts'] < 1800)
@@ -224,19 +224,25 @@ def _changes(before, after):
     return w.redact('; '.join(out))[:500]
 
 
+def reusable(plan):
+    """A masked or formerly unmasked private command cannot be replayed as a check."""
+    return bool(plan) and all(w.HIDDEN not in c and w.project_run.public_command(w, c) == c for c in plan)
+
+
 @safe(dict)
 def ran(project, folder, plan, output, passed):
     """Learn from one project run. Returns a past repair when the same problem is back."""
     key, error = project.casefold(), '' if passed else problem_in(output)
-    plan_text, now = json.dumps(plan), time.time()
+    plan_text, now = json.dumps(plan if reusable(plan) else []), time.time()
     sig = _error_key(error) if _specific(error) else ''
     answer = {}
     with database() as db:
         last = db.execute('SELECT folder,sig,error,passed,plan,id FROM runs WHERE project=? ORDER BY id DESC LIMIT 1', (key,)).fetchone()
         db.execute('INSERT INTO runs(project,folder,sig,error,passed,plan,ts) VALUES(?,?,?,?,?,?,?)', (key, folder, sig, w.redact(error), int(passed), plan_text, now))
         db.execute('DELETE FROM runs WHERE project=? AND id NOT IN (SELECT id FROM runs WHERE project=? ORDER BY id DESC LIMIT 60)', (key, key))
-        db.execute('INSERT INTO commands(project,plan,passes,fails,ts) VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET passes=passes+excluded.passes, fails=fails+excluded.fails, ts=excluded.ts',
-                   (key, plan_text, int(passed), int(not passed), now))
+        if plan_text != '[]':
+            db.execute('INSERT INTO commands(project,plan,passes,fails,ts) VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET passes=passes+excluded.passes, fails=fails+excluded.fails, ts=excluded.ts',
+                       (key, plan_text, int(passed), int(not passed), now))
         hinted = _shown.pop('run:'+key, None)
         if hinted:
             better = passed or sig != hinted[0]
@@ -245,7 +251,7 @@ def ran(project, folder, plan, output, passed):
             # The previous problem is gone. Remember what was different this time.
             before = json.loads(last[4])
             extra = [c for c in plan if c not in before]
-            if extra and folder == last[0] and all(c in plan for c in before):
+            if extra and reusable(before) and reusable(plan) and folder == last[0] and all(c in plan for c in before):
                 change, kind = 'run '+', '.join(extra)+' first', 'setup'
             else:
                 change, kind = _changes(w.BOX.parent/last[0], w.BOX.parent/folder), 'code'
@@ -269,7 +275,7 @@ def known_checks(project):
         rows = db.execute('SELECT plan FROM commands WHERE project=? AND passes>0 AND passes>=fails/3 ORDER BY passes DESC, ts DESC LIMIT 12', (project.casefold(),)).fetchall()
     plans = [json.loads(r[0]) for r in rows]
     # One-off snippets are poor tests. Keep commands that name a tool or a file.
-    return [p for p in plans if not any(re.search(r'\s-(?:c|e)\s', c) for c in p)][:2]
+    return [p for p in plans if reusable(p) and not any(re.search(r'\s-(?:c|e)\s', c) for c in p)][:2]
 
 
 STOP = set('the a an and or to of in on for with from by is it this that all my our into add make fix use using change project file files so then at as be'.split())
@@ -280,17 +286,19 @@ def _words(text):
 
 
 @safe()
-def finished(project, goal, steps, lesson):
-    """Turn a completed plan into a reusable recipe. Verified only if the last run passed."""
+def finished(project, goal, steps, lesson, started=None):
+    """Only attach a run recorded during this plan. Legacy tasks lack a start time."""
     key = project.casefold()
     lesson = ' '.join(str(lesson).split())[:300]
     if re.search(r'(?i)https?://|\bwww\.', lesson):
         lesson = ''
     with database() as db:
-        last = db.execute('SELECT passed,plan FROM runs WHERE project=? ORDER BY id DESC LIMIT 1', (key,)).fetchone()
+        last = db.execute('SELECT passed,plan FROM runs WHERE project=? AND ts>=? ORDER BY id DESC LIMIT 1',
+                          (key, started)).fetchone()
+        plan = last[1] if last and last[0] and reusable(json.loads(last[1])) else '[]'
         db.execute('DELETE FROM recipes WHERE project=? AND goal=?', (key, goal))
         db.execute('INSERT INTO recipes(project,goal,steps,plan,lesson,verified,ts) VALUES(?,?,?,?,?,?,?)',
-                   (key, goal, json.dumps(steps), last[1] if last and last[0] else '[]', w.redact(lesson), int(bool(last and last[0])), time.time()))
+                   (key, goal, json.dumps(steps), plan, w.redact(lesson), int(bool(last and last[0])), time.time()))
         db.execute('DELETE FROM recipes WHERE id NOT IN (SELECT id FROM recipes ORDER BY id DESC LIMIT 400)')
 
 
@@ -308,10 +316,10 @@ def similar(project, goal):
             shared = len(want & have)
             score = shared/max(1, len(want | _words(old)))+(.15 if name == key else 0)+(.05 if verified else 0)
             if shared >= 2 and score >= .25 or name == key and shared >= 1 and lesson and score >= .3:
-                item = dict(goal=old[:200], steps=json.loads(steps)[:8], ended='tests passed' if verified else 'no passing test recorded')
+                item = dict(goal=old[:200], steps=json.loads(steps)[:8], ended='commands passed' if verified else 'no passing run recorded')
                 if lesson:
                     item['lesson'] = lesson
-                if name == key and json.loads(plan):
+                if name == key and reusable(json.loads(plan)):
                     item['checks'] = json.loads(plan)
                 found.append((score, ts, item))
     return [x[2] for x in sorted(found, key=lambda x: (-x[0], -x[1]))[:2]]

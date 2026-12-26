@@ -17,10 +17,12 @@ if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Run without -O")
     wanted = sys.argv[1:]
+    unmatched = [x for x in wanted if not any(x in suite for suite in SUITES)]
+    if unmatched:
+        raise SystemExit("Unknown suite selection: "+", ".join(unmatched))
+    selected = [suite for suite in SUITES if not wanted or any(x in suite for x in wanted)]
     failed = []
-    for suite in SUITES:
-        if wanted and not any(x in suite for x in wanted):
-            continue
+    for suite in selected:
         name, *args = suite.split()
         start = time.monotonic()
         try:
@@ -30,9 +32,13 @@ if __name__ == "__main__":
         except subprocess.TimeoutExpired as exc:
             code, text = "timeout", (exc.stdout or b"").decode("utf8", "replace")
         print(("PASS" if code == 0 else "FAIL"), suite, f"{time.monotonic()-start:.0f} s", flush=True)
+        if code == 0:
+            for line in text.splitlines():
+                if line.startswith(("SKIP ", "OK (skipped=")):
+                    print("  "+line, flush=True)
         if code != 0:
             failed.append(suite)
             print(text[-3500:], flush=True)
     if failed:
         raise SystemExit("Failed: "+", ".join(failed))
-    print("PASS every suite")
+    print(f"PASS {len(selected)} of {len(SUITES)} suites selected and run")

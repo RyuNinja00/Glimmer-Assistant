@@ -42,6 +42,45 @@ class BreakCode(Workspace):
         self.assertIn("nothing tests it", out["break_code"]["hint"])
         self.assertEqual(self.copies(), [])
 
+    def test_setup_failure_is_not_a_test_failure(self):
+        setup = ("from parse import parse\ntry: parse('2026-13-01')\n"
+                 "except ValueError: pass\nelse: raise SystemExit(2)\n")
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": STRONG, "setup.py": setup})
+        out = self.ok("run_project", folder="Inbox/Date", commands=["python setup.py", *RUN], break_code=BUG)
+        self.assertTrue(out["passed"])
+        proof = out["break_code"]
+        self.assertFalse(proof["tests_caught_it"])
+        self.assertEqual((proof["command"], proof["exit_code"]), ("python setup.py", 2))
+        self.assertIn("inconclusive", proof["hint"])
+        self.assertFalse(json.loads((w.OUT.parent/out["log"]).with_name("run.json").read_bytes())["tests_caught_bug"])
+        # A failing test earlier in a longer plan is still evidence.
+        out = self.ok("run_project", folder="Inbox/Date", commands=[*RUN, "python -V"], break_code=BUG)
+        self.assertTrue(out["break_code"]["tests_caught_it"])
+
+    def test_changing_the_test_and_code_is_not_proof(self):
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": WEAK})
+        changed_test = dict(file="test_parse.py", old="(2026, 12, 31)", new="(2000, 1, 1)")
+        out = self.ok("run_project", folder="Inbox/Date", commands=RUN, break_code=BUG+[changed_test])
+        self.assertTrue(out["passed"])
+        self.assertFalse(out["break_code"]["tests_caught_it"])
+        self.assertIn("not the tests", out["break_code"]["hint"])
+        self.assertEqual((w.BOX/"Date/test_parse.py").read_text(), WEAK)
+
+    def test_non_test_exit_is_inconclusive_even_as_the_only_step(self):
+        self.project("Date", {"parse.py": PARSE, "build.py": "import sys\nsys.exit(0)\n"})
+        out = self.ok("run_project", folder="Inbox/Date", commands=["python build.py"],
+                      break_code=[dict(file="build.py", old="exit(0)", new="exit(1)")])
+        self.assertFalse(out["break_code"]["tests_caught_it"])
+        self.assertIn("inconclusive", out["break_code"]["hint"])
+
+    def test_runner_diagnostics(self):
+        for output in ("1 failed, 3 passed in 0.10s", "# fail 1", "ℹ fail 1", "Tests: 1 failed, 1 total",
+                       "--- FAIL: TestParse (0.01s)", "test result: FAILED. 0 passed; 1 failed; 0 ignored"):
+            self.assertTrue(w.project_run.test_failure(output), output)
+        for output in ("1 failed download", "FAILED (errors=1)", "Ran 1 test in 0.1s\nFAILED (errors=1)",
+                       "setup failed", "1 passed in 0.04s", "AssertionError: bad configuration"):
+            self.assertFalse(w.project_run.test_failure(output), output)
+
     def test_code_that_does_not_load_is_no_proof(self):
         self.project("Date", {"parse.py": PARSE, "test_parse.py": WEAK})
         for bug in ([dict(file="parse.py", old="def parse(text):", new="def parse(text:")], [dict(file="parse.py", old="def parse", new="def other")],

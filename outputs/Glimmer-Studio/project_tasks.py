@@ -114,7 +114,7 @@ def register(workshop):
             changed = bool(goal.strip() or steps or done or note.strip() or blocker.strip() or finish)
             if goal.strip():
                 w.check(len(steps) <= 15, 'Use at most 15 steps')
-                data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False)
+                data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False, started=time.time())
             w.check(not steps or data['goal'], 'Give a goal with the steps')
             if steps:
                 w.check(len(steps) <= 15 and all(str(s).strip() for s in steps), 'Use 1 to 15 short steps')
@@ -133,7 +133,7 @@ def register(workshop):
                 left = [n for n, s in enumerate(data['steps'], 1) if not s['done']]
                 w.check(not left, f'Steps {left} are not marked done. Finish them, or pass revised steps that match the work')
                 data['finished'] = True
-                w.learning.finished(project, data['goal'], [s['text'] for s in data['steps']], lesson)
+                w.learning.finished(project, data['goal'], [s['text'] for s in data['steps']], lesson, data.get('started'))
             if changed:
                 store(project, data)
         found = summary(project)
