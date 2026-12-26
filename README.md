@@ -2,15 +2,17 @@
 
 A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
 
+**[Try RC5](docs/RC5.md)** on this branch. Glimmer can recall a tested project fix, recognize repeated argument corrections and compare fresh and retained learning on the same hard tasks. A separate challenge changes the rules between rounds.
+
 ## Two versions
 
-| | 1.6.3, stable | 2.0.0-rc.4, preliminary |
+| | 1.6.3, stable | 2.0.0-rc.5, preliminary |
 | --- | --- | --- |
-| **Get it** | [Signed Windows app](#start-here) | [Install from source](docs/SETUP.md#install-rc4-from-source) or [update a source installation](docs/SETUP.md#update-a-source-installation) |
+| **Get it** | [Signed Windows app](#start-here) | [Install from source](docs/SETUP.md#install-rc5-from-source) or [update a source installation](docs/SETUP.md#update-a-source-installation) |
 | **Tools** | 21 | 27 |
 | **Adds** | | [Run a project's tests and fix what fails, apply a change to your real folder with undo, keep a plan across chats, work on public GitHub projects](docs/RC3.md). [Learning from use, exact CSV totals and a speed test](docs/RC4.md) |
 
-Both run locally with the same uncensored models. There is no signed RC4 app yet, so a 1.6.3 app installation cannot be updated to it. [What is untested in RC4](docs/RC4.md#not-tested)
+Both run locally with the same uncensored models. There is no signed RC5 app yet, so a 1.6.3 app installation cannot be updated to it. [Try RC5 and see its limits](docs/RC5.md)
 
 Earlier records: [RC1 and RC2](docs/HARNESS-V2.md) · [owner goals and history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
 
@@ -40,9 +42,9 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 
 ## What gets installed
 
-- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 in RC4). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
+- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 in RC5). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
 - **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
-- **Optional, RC4 only** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
+- **Optional, source build** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
 - **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
 
 [First-time help](docs/SETUP.md) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [How to stop or remove it](docs/SETUP.md#stop-or-remove-glimmer)
@@ -68,6 +70,8 @@ An already loaded model takes priority. Unload it first if you want Glimmer to l
 | Explore earlier designs | [Lab and Desk](outputs/Glimmer-Lab) · [native CAD pilot](outputs/Unsloth-Native) |
 
 ## Current findings
+
+RC5 recovered two previously tested fixes and withheld both when the source or tests changed. This [scripted comparison](docs/RC5.md#measured-results) used the same graders on both versions. Live model performance is still open.
 
 The test machine used an RTX 4070 Ti with 12,282 MiB of VRAM. The resident Glimmer 1.5 30B IQ3_XXS profile was restored to 49,152 tokens. The 65,536-token coding profile retained 53 GPU layers and Q8_0 KV cache. Short-prompt median generation was 41.06 tokens/s at both window sizes with speculation off. At roughly 63K input, 64K produced 38.25 tokens/s with 39.38 seconds to the first streamed token. Long prompts still cost time to process.
 

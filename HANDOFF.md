@@ -2,9 +2,17 @@
 
 Updated December 26, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC5 source candidate · December 26
+
+The owner approved changes to the existing installation and prioritized learning and meaningful comparisons. The historical installation hold is superseded. [RC5](docs/RC5.md) is on `codex/rc5`. The owner's physical PC was unavailable. A files-only upgrade and restore on a temporary copy of `36db0a2` preserved five synthetic customizations and nine settings or private items, then restored all 352 original files and tool definitions. This rehearsal did not contact Studio.
+
+The [capability record](docs/CAPABILITIES.md) covers the changes and reversal. RC5 keeps the audited RC4 hard graders, prompt, tool inventory and defaults. It adds a repeatable learning trial and a separate changing-rule challenge. The [original benchmark](tests/harness_hard.py) remains available. The paired runner compares exactly the same tasks across conditions and reports missing or unmatched data. Simulated Studio responses exercised both builds through all 12 changing-rule runs and the report comparison. There is no new live language model score.
+
+Use **Try RC5.cmd** in a prepared source folder. The quick check is scripted. The optional live trials run programs with user permissions. Use an isolated test account. Before promoting RC5, check the owner's actual model, favorite, project workflow, learning retention and errors. The source archive contains no signed executable.
+
 ## RC4 run evidence branch · December 26
 
-`codex/rc4-run-evidence` builds on the December 25 audit. See [the capability record](docs/CAPABILITIES.md#rc4-run-history-and-test-evidence--december-26-2026) for command privacy, test evidence, task history and rollback. Existing private records stay on disk. The 27 tools, prompt and settings are unchanged. Keep the installation hold below.
+`codex/rc4-run-evidence` builds on the December 25 audit. See [the capability record](docs/CAPABILITIES.md#rc4-run-history-and-test-evidence--december-26-2026) for command privacy, test evidence, task history and rollback. Existing private records stay on disk. The 27 tools, prompt and settings are unchanged. See the RC5 authorization above.
 
 The Linux run passed 21 of 24 suites. Windows credential support and the Windows Python launcher were unavailable. Separate checks passed 18 portable regressions and the capability fixtures with the Windows controls import isolated. The focused RC3, RC4 and proof suites passed 83 tests after the added assertions. All 26 benchmark self-tests passed with Chromium and CAD, including the five stricter graders. These checks used scripted solutions. A separate 12-topic probe through three MCP tools preserved the text and requested search mode in all 36 calls on each of main and this branch. Providers were fixtures.
 
@@ -12,7 +20,7 @@ The [Windows run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/5
 
 ## RC4 audit branch · December 25
 
-Review [the audit and remaining limits](docs/CAPABILITIES.md#rc4-search-browser-and-csv-audit--december-25-2026) on `codex/rc4-audit`, based on `9e87c77`. It corrects browser false positives, short text retrieval, generated search lengths, topic URLs, tool argument repair and CSV results. Workshop SafeSearch remains off by default. Native Unsloth Studio search has a separate moderate default. No installation, stable release or model settings changed. Before promotion, test with the actual model and live providers, compare desktop image and text delivery, and check any provider-side limitations separately. Keep the installation hold below.
+Review [the audit and remaining limits](docs/CAPABILITIES.md#rc4-search-browser-and-csv-audit--december-25-2026) on `codex/rc4-audit`, based on `9e87c77`. It corrects browser false positives, short text retrieval, generated search lengths, topic URLs, tool argument repair and CSV results. Workshop SafeSearch remains off by default. Native Unsloth Studio search has a separate moderate default. No installation, stable release or model settings changed. Before promotion, test with the actual model and live providers, compare desktop image and text delivery, and check any provider-side limitations separately. See the RC5 authorization above.
 
 ## Where things stand
 
@@ -20,7 +28,7 @@ Review [the audit and remaining limits](docs/CAPABILITIES.md#rc4-search-browser-
 | --- | --- |
 | `main` | **2.0.0-rc.4**, a preliminary source release with 27 tools. It includes the December 24 updates below. |
 | Stable download | Signed [1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) with 21 tools. No signed RC3 or RC4 exists. |
-| Owner's PC | Source installation, updated from a build older than RC3 to RC4 at `36db0a2`. All 27 tools connected and a test call worked. It lacks the two later updates. **The owner asked to wait, so do not update it until they say so.** |
+| Owner's PC | Last recorded source installation at RC4 `36db0a2`. All 27 tools connected and a test call worked at that time. The owner is open to updating it. Check its actual version first. |
 | Model | Muse-Glimmer 1.5 30B Uncensored IQ3_XXS on a 12 GB RTX 4070 Ti, 49,152 context. See [the profile](docs/RECOMMENDED.md). |
 
 **The owner's goal.** One local assistant for coding, CAD, documents, research, shopping and project continuity, as close to Astra's capabilities as local hardware allows. Uncensored defaults, user control and honest verification come first. See [what the owner wants](docs/HARNESS-DEVELOPMENT.md#what-the-owner-wants).
@@ -41,7 +49,7 @@ Review [the audit and remaining limits](docs/CAPABILITIES.md#rc4-search-browser-
 
 ## Next, in order
 
-1. **Update the owner's PC when they ask.** Follow [the update steps](docs/SETUP.md#update-a-source-installation). Five files there hold the owner's own paths or wording, including `outputs/Start-Glimmer.cmd` and `outputs/Start-Glimmer-64K.cmd`. Keep them when the updater asks. Then run a full chat in the Unsloth Studio window, including `run_project` and `apply_project`. No RC3 or RC4 desktop chat has been recorded.
+1. **Try RC5 on the owner's PC when available.** Follow [the update steps](docs/SETUP.md#update-a-source-installation). Five files there hold the owner's own paths or wording, including `outputs/Start-Glimmer.cmd` and `outputs/Start-Glimmer-64K.cmd`. Keep them when the updater asks. Then run a full chat in the Unsloth Studio window with a synthetic project, including `run_project` and `apply_project` preview.
 2. **Check learning in daily use.** After about a week, compare the failure rate by week in **Learning.cmd**.
 3. **Build, sign and test an installer.** Only the owner's key can sign. See [the build steps](docs/MANUAL.md#windows-app-build).
 

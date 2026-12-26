@@ -3,9 +3,9 @@
 | Your situation | What to do |
 | --- | --- |
 | **New here** | Use the [Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe), version 1.6.3, and follow steps 1 to 3. You can ignore GitHub’s Code button and source ZIPs. |
-| **New, and you want the newest features** | [Install RC4 from source](#install-rc4-from-source). It is preliminary. |
+| **New, and you want the newest features** | [Install RC5 from source](#install-rc5-from-source). It is preliminary. |
 | **You start Glimmer with Start Glimmer.cmd** | You have a source installation. [Update it](#update-a-source-installation). |
-| **You start Glimmer with Glimmer.exe** | Keep using it. There is no signed RC4 app yet, and the source updater does not accept app installations. |
+| **You start Glimmer with Glimmer.exe** | Keep using it. There is no signed RC5 app yet, and the source updater does not accept app installations. |
 
 Use one installation per Windows account. A second copy cannot take over the first one.
 
@@ -20,7 +20,7 @@ Use one installation per Windows account. A second copy cannot take over the fir
 
 ## 2. Run the installer
 
-This is the 1.6.3 app. For RC4, go to [Install RC4 from source](#install-rc4-from-source).
+This is the 1.6.3 app. For RC5, go to [Install RC5 from source](#install-rc5-from-source).
 
 1. Open **[Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** from Downloads. Windows may show an unknown publisher because this app is self-signed. The optional .cer file is for verification only. Leave it uninstalled. If you’re unsure, cancel and check the [release and source](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) with the person who shared it. Keep Windows protections on.
 2. Check the dropdown. Start with **IQ3_XXS** for the smaller download and tested sample answer. On a **desktop RTX 5070 Ti**, the app suggests **IQ4_XS**. Its chat performance on that card still needs testing. Both use automatic GPU placement. If you want to use your own model, load it in Unsloth Studio first. Glimmer keeps any model already running.
@@ -51,13 +51,13 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glim
 
 [Release checksums and certificate](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Microsoft’s explanation of SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
-## Install RC4 from source
+## Install RC5 from source
 
 Only for a PC without Glimmer. If you already have it, see the table at the top. A full first installation this way has not been tested on a clean PC.
 
 1. Set up Unsloth Studio as in [section 1](#1-open-unsloth-studio).
 2. Load a local GGUF model with tool support in Unsloth Studio. The source installer does not download one. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. Below about 36,000, Unsloth Studio makes the model search for each tool, which is slower and less reliable.
-3. [Download the ZIP of `main`](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
+3. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
 4. Double-click **Install Glimmer.cmd**. It asks before installing missing Node.js or Python 3.12, then downloads the browser and CAD tools. This can take several minutes.
 5. When it says **Workshop is ready**, do [the 5.2 mm check](#3-try-it-once).
 
@@ -65,11 +65,13 @@ After each Windows restart, double-click **Start Glimmer.cmd** in that folder.
 
 ## Update a source installation
 
-1. [Download the ZIP of `main`](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) and extract it into a **new** folder. Always use the updater from the new download.
+1. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5.zip) and extract it into a **new** folder. Always use the updater from the new download.
 2. Open Unsloth Studio and let active chats finish.
 3. In the new folder, double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It is the one that contains **Start Glimmer.cmd** and **work**.
-4. Type `y` to start. If you edited a file that the update also changes, it asks whether to replace yours. Press Enter to keep yours. Then it offers to update the favorite’s instructions. Say yes so the model knows the new tools. Lines you added are kept at the end.
+4. Type `y` to start. If you edited a file that the update also changes, it asks whether to replace yours. Press Enter to keep yours. Then it offers to update the favorite’s instructions. Check the proposed text if you have customized the favorite. The previous text and the proposal are saved in **work/studio-install** when a change is offered.
 5. Run **Start Glimmer.cmd** in your usual folder and start a new chat. **Check Workshop.cmd** in **outputs/Glimmer-Studio** should report 27 tools.
+
+For the optional learning comparison, see [Try RC5](RC5.md). Open **Try RC5.cmd** from the updated installation. The quick check uses synthetic projects.
 
 **What it keeps.** Your settings, projects, results, memory, learning and models are left alone. Every replaced file goes into one `Backup-source-...zip` in your Glimmer folder. Files you edited stay when the release did not change them. An old folder without a `SHA256SUMS` list cannot show which files were edited, so there they are replaced and backed up.
 

@@ -23,7 +23,7 @@ $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scrip
 
 The smoke test compiles a separate harness, renders the window offscreen, checks hardware suggestions, exercises extraction and retry and runs dependency setup from the embedded copy. It downloads packages as needed and skips model loading and registration. The final command builds the launchable `Glimmer.exe` in that build folder from the same files. Publish only that app as the release asset. The [model downloader](../work/windows_model.py) pins the public revision, sizes and hashes.
 
-For the guided source installation without these commands, see [Install RC4 from source](SETUP.md#install-rc4-from-source). Keep source and app installations separate.
+For the guided source installation without these commands, see [Install RC5 from source](SETUP.md#install-rc5-from-source). Keep source and app installations separate.
 
 ## 1. Prepare the workstation
 

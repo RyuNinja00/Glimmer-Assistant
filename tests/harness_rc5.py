@@ -251,6 +251,18 @@ class Adaptation(Workspace):
         row = report("not ok 1 - billing\n# tests 3\n# pass 1\n# fail 1\n# skipped 1\n")
         self.assertEqual((row["failure"], row["passed"]), ("billing", 1))
 
+    def test_outcomes_are_immediately_durable_and_failed_writes_roll_back(self):
+        learning.succeeded("calculate", {})
+        self.assertEqual(self.rows("SELECT tool FROM calls"), [("calculate",)])
+        with self.assertRaises(RuntimeError):
+            with learning.database() as db:
+                self.assertGreaterEqual(db.execute("PRAGMA synchronous").fetchone()[0], 2)
+                db.execute("DELETE FROM calls")
+                raise RuntimeError("interrupted")
+        self.assertEqual(self.rows("SELECT tool FROM calls"), [("calculate",)])
+        learning.forget("all")
+        self.assertFalse(list(learning.location().parent.glob("experience.sqlite3*")))
+
 
 class Trial(Workspace):
     def test_real_hard_driver_with_simulated_studio_and_fresh_learning_control(self):

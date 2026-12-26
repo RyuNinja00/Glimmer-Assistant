@@ -60,6 +60,9 @@ def database():
     w.check(not path.is_symlink(), 'The learning file is a link')
     db = sqlite3.connect(path, timeout=3)
     try:
+        # Reuse the empty rollback journal across calls. Avoid a create/delete cycle for
+        # every tool result without buffering calls or reducing SQLite's sync setting.
+        db.execute('PRAGMA journal_mode=TRUNCATE')
         if str(path) not in _ready or not path.stat().st_size:
             db.executescript(SCHEMA)
             # Additive migration. The older helper uses named columns and can still open this database.

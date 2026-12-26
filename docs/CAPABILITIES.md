@@ -19,6 +19,8 @@ Learning adds SQLite columns and an argument mapping table on first use. Earlier
 
 The changing-rule challenge caught a defect in the first RC5 build. An edit could still be offered when the written contract changed but the code and tests did not. That regression failed first. RC5 now compares the entire mapped text fingerprint. This can suppress a valid suggestion after an unrelated document change. It does not cover excluded files, images or changes described only in chat. The [six extra cases](../tests/transfer_cases.py) are scored separately, including a former solution that passes the visible tests and fails a hidden boundary.
 
+The [first Windows run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/51967553885) passed Studio registration and 25 of 26 suites. The original RC4 logging test measured 29.66 ms per call against a limit of 25 ms. The cause cannot be isolated from runner variation. RC5 now reuses an empty SQLite rollback journal to avoid creating and deleting a file per call. Every call is still committed immediately. A regression checks visibility from another connection, write rollback and clearing the journal. The timing limit and the original test are unchanged.
+
 The runner reads recognized summaries. Logs can imitate those formats, and custom or truncated output can hide outcomes. A candidate is advice about an earlier test, never authority to change files. Review ambiguous arguments, paths and suggested code. The paired live benchmark executes real programs with account permissions and can take hours. See [the trial guide](RC5.md) for results, limits and recovery.
 
 ## RC4 run history and test evidence · December 26, 2026
