@@ -19,6 +19,24 @@ class BreakCode(Workspace):
     def copies(self):
         return sorted(p.name for p in w.OUT.glob("Code-*"))
 
+    def test_grader_requires_a_pass_on_the_graded_copy(self):
+        import harness_hard
+        env = harness_hard.Env(self.root)
+        self.project("Date", {"parse.py": PARSE, "test_parse.py": STRONG})
+        folder = self.ok("revise_project", folder="Inbox/Date", edits=[])["relative_folder"]
+        self.assertTrue(self.ok("run_project", folder=folder, commands=RUN)["passed"])
+        env.calls.append(("run_project", False))
+        env.require_passing_run()
+        self.ok("revise_project", folder=folder, edits=BUG)
+        with self.assertRaisesRegex(AssertionError, "graded copy"):
+            env.require_passing_run()
+        latest = w.rel(env.latest())
+        self.assertFalse(self.ok("run_project", folder=latest, commands=RUN)["passed"])
+        with self.assertRaisesRegex(AssertionError, "graded copy"):
+            env.require_passing_run()
+        self.ok("run_project", folder=latest, commands=RUN, edits=[dict(file="parse.py", old="<= 13", new="<= 12")])
+        env.require_passing_run()
+
     def test_good_tests_catch_the_bug_and_nothing_broken_is_kept(self):
         self.project("Date", {"parse.py": PARSE})
         out = self.ok("run_project", folder="Inbox/Date", commands=RUN, edits=[dict(file="test_parse.py", content=STRONG)], break_code=BUG)

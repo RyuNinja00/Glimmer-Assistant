@@ -81,6 +81,13 @@ class Env:
     def ran(self, name="run_project"):
         return any(c[0] == name and not c[1] for c in self.calls)
 
+    def require_passing_run(self):
+        """MCP can return a successful response describing a failed command."""
+        assert self.ran(), "no run_project result"
+        folder = self.latest()
+        summary = w.latest_summary(folder, w.load_record(folder))
+        assert summary.get("last_run", {}).get("passed") is True, "no passing latest run on the graded copy"
+
     def says(self, *patterns):
         for p in patterns:
             assert re.search(p, self.answer, re.I | re.S), f"answer lacks {p}"
@@ -110,7 +117,8 @@ class fix_failing_test:
 
     def check(e):
         e.python("from shop import total\nassert total([dict(price=2,qty=5)])==10\nassert total([])==0")
-        assert e.ran() and "assertEqual" in e.text("test_shop.py")
+        e.require_passing_run()
+        assert "assertEqual" in e.text("test_shop.py")
 
 
 @task("Inbox/Stats has two separate bugs, one in clean.py and one in stats.py. Make every test pass without changing the tests.")
@@ -142,7 +150,8 @@ class javascript_bug:
         await call("run_project", folder=newest(out), commands=["npm test"])
 
     def check(e):
-        assert re.search(r"x\.id\s*===?\s*item\.id|item\.id\s*===?\s*x\.id", e.text("cart.js")) and "separate items" in e.text("cart.test.js") and e.ran()
+        e.require_passing_run()
+        assert re.search(r"x\.id\s*===?\s*item\.id|item\.id\s*===?\s*x\.id", e.text("cart.js")) and "separate items" in e.text("cart.test.js")
 
 
 @task("Add a --json option to Inbox/Report/report.py that prints the same totals as a JSON object. Keep the normal output unchanged. Test both.")
@@ -160,7 +169,7 @@ class add_option:
 
     def check(e):
         e.python("import subprocess,sys,json\nr=lambda *a:subprocess.check_output([sys.executable,'report.py',*a],text=True)\nassert r().split()==['ann:','8','bob:','7']\nassert json.loads(r('--json'))=={'ann':8,'bob':7}")
-        assert e.ran()
+        e.require_passing_run()
 
 
 @task("In Inbox/App move the two conversion functions from app.py into a new module convert.py and import them in app.py. Behavior must stay the same.")
@@ -377,7 +386,8 @@ class write_algorithm:
 
     def check(e):
         e.python("from merge import merge\nf=lambda v:[list(x) for x in merge(v)]\nd=[[5,6],[1,9],[2,3]]\nassert f(d)==[[1,9]] and d==[[5,6],[1,9],[2,3]]\nassert f([])==[] and f([[1,2],[2,3],[5,5]])==[[1,3],[5,5]]\nassert f([[-3,-1],[-1,0]])==[[-3,0]]")
-        assert e.ran() and any("test" in p.name for p in e.latest().rglob("*.py") if p.name != "merge.py")
+        e.require_passing_run()
+        assert any("test" in p.name for p in e.latest().rglob("*.py") if p.name != "merge.py")
 
 
 @task("Inbox/Slow/pairs.py is correct but far too slow for 40000 numbers. Make count_pairs fast without changing its results, and measure it.")
@@ -391,7 +401,7 @@ class make_it_fast:
 
     def check(e):
         e.python("from pairs import count_pairs as c\nassert c([1,1,1],2)==3 and c([2],4)==0 and c([],0)==0 and c([0,5,-5,5],0)==2\nassert c([i%100 for i in range(40000)],50)>0", seconds=8)
-        assert e.ran()
+        e.require_passing_run()
 
 
 @task("Convert every file in Inbox/Old/items from the v1 layout to the v2 layout described in Inbox/Old/SCHEMA.md. Keep file names.")
