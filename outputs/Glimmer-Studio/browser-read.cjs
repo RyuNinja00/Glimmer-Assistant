@@ -58,7 +58,14 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     await route.fulfill({status:200,body:Buffer.from(f.data,'base64'),headers:{'Content-Type':f.mime,'Content-Security-Policy':csp,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store'}});
    }catch{await abort()}
   });
-  page.on('dialog',async d=>{alerts++;if(/verify.+age|date of birth|age verification|are you (over )?(18|21)|captcha|verify.+human/i.test(d.message()))dialog=d.message().slice(0,380);await d.dismiss().catch(()=>{})});
+  page.on('dialog',async d=>{
+   alerts++;
+   const message=d.message();
+   // Classify the actual prompt once. "Verify image" and "package" are not age checks.
+   if(/\b(?:verify\b.+\bage|date of birth|age verification|are you (?:over |at least )?(?:18|21))\b/i.test(message))dialog='age_check';
+   else if(!dialog&&/\b(?:captcha|verify\b.+\bhuman)\b/i.test(message))dialog='manual_review';
+   await d.dismiss().catch(()=>{});
+  });
   page.on('popup',p=>p.close().catch(()=>{}));
   page.on('download',d=>d.cancel().catch(()=>{}));
   const rawGuard=()=>page.evaluate(()=>({
@@ -79,7 +86,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    const s=await guard();
    if(input.local)return '';
    const pattern=/^(please\s+)?(?:age verification[.!?:\s]*$|verify your age\b|enter your date of birth|are you (?:at least |over )?(?:16|18|21)\b|confirm (?:your age|you are (?:over )?(?:18|21))|you must be (?:over )?(?:18|21))/i;
-   if(dialog&&/age|birth|\b18\b|\b21\b/i.test(dialog)||pattern.test(s.dialogs)||pattern.test(s.lead)||pattern.test(s.title))return 'age_check';
+   if(dialog==='age_check'||pattern.test(s.dialogs)||pattern.test(s.lead)||pattern.test(s.title))return 'age_check';
    const challenge=/^(verify (that )?you are human|captcha challenge|robot check|access denied|sign in to continue)/i;
    if(dialog||challenge.test(s.dialogs)||challenge.test(s.lead)||challenge.test(s.title))return 'manual_review';
    return '';

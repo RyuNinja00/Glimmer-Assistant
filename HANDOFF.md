@@ -2,6 +2,10 @@
 
 Updated December 25, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC4 audit branch · December 25
+
+Review [the audit and remaining limits](docs/CAPABILITIES.md#rc4-search-browser-and-csv-audit--december-25-2026) on `codex/rc4-audit`, based on `9e87c77`. It corrects browser false positives, short text retrieval, generated search lengths, topic URLs, tool argument repair and CSV results. Workshop SafeSearch remains off by default. Native Unsloth Studio search has a separate moderate default. No installation, stable release or model settings changed. Before promotion, test with the actual model and live providers, compare desktop image and text delivery, and check any provider-side limitations separately. Keep the installation hold below.
+
 ## Where things stand
 
 | Item | State |

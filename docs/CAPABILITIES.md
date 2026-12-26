@@ -2,6 +2,30 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC4 search, browser and CSV audit · December 25, 2026
+
+The owner requested a check for errors and unintended content restrictions. The baseline was GitHub `main` at `9e87c77`, 17 commits ahead of `codex/harness-v2`. The fixes are on `codex/rc4-audit`. To undo them in source, revert the audit commit or use the baseline in a separate checkout. The audit did not deploy an update, change the 27 tools, edit instructions or alter saved settings, permissions or model profiles.
+
+### Content and access
+
+- The review found no new subject blacklist or topic-based refusal instruction in the reviewed changes. Workshop still requests SafeSearch `off` by default for `deep_research` and `shop_compare`. The saved setting and an explicit per-call override still work. The call handler now recognizes an unambiguous `safeSearch` or `safesearch` spelling. The canonical key wins.
+- The favorite directs routine searches to Workshop and reserves native `web_search` for explicit requests. It instructs the model to respect site decisions and have users answer real age checks themselves. Unsloth Studio's installed native text path calls DDGS without a mode, which defaults to `moderate` in 9.14.4. Its native image lookups explicitly request `moderate`. Workshop settings do not change these paths. This was a local source inspection. It does not show which providers enforce a preference or how the model will respond.
+- Account and action URLs, nonpublic destinations, credentials, project ownership and robots rules still have checks. Privacy checks can flag ordinary text. For example, `token interoperability` looks like a token followed by a long value. Sensitive filenames and credential-shaped sample strings can also be masked. Use a public description without private values and inspect the original locally if a preview is redacted. Short excerpts and relevance ranking can omit useful text. Page headings can still resemble prompts.
+
+### Failures reproduced and changes
+
+- Chromium treated `Verify package integrity` as an age prompt and a human verification message mentioning a page as an age prompt. JavaScript alerts now distinguish whole words and report the challenge type. A first regression rerun exposed a separate failure where a visible paragraph under 20 characters produced `no_readable_content`. Short passages now count when no longer relevant excerpt exists. Real prompts still stop automated navigation.
+- A valid 180-character topic failed before search when Workshop appended its own keywords. Store prefixes and generated suffixes now have separate space. User terms and questions keep their privacy and length checks. Non-Amazon `tag` parameters now reach the original site because they can select a topic. A site could also use them for attribution. Amazon referral tags and known tracking parameters are still dropped.
+- JSON-encoded lists of edits can now use the same nested field aliases as native lists. This repair does not change edit targets or authorize writes.
+- The original CSV calculation rounded `1000000000000000001`, used a real `column_0_` header as a temporary identifier and exposed part of a synthetic credential in examples. Summaries and formulas now preserve decimal inputs, use distinct identifiers and mask recognizable credentials before shortening displayed values. The original cells still drive comparisons and grouping. This does not detect every unlabeled secret. Keep private exports out of Inbox.
+- Large integers stay integers when practical. Decimal results that would lose digits in a float can be returned as text. Formula arithmetic uses 40 significant digits and sums use up to 2,100. An extra probe found an internal overflow on `1e1000000`. Out-of-range totals and impossible rounding precision now give calculation errors. Recurring means and standard deviations remain approximate.
+
+### Evidence and scope
+
+The original 24 Windows suites passed before the new cases were added. All 24 passed on the audit run. The final overflow handling was added during that run. After that edit, `harness_proof`, `harness_v2`, the hard benchmark self-test and the tool inventory were run again and passed. The 27-tool MCP inventory passed in all three description modes, including recovery after failed reads. An isolated Unsloth Studio registration check discovered the tools twice and removed its temporary profile. The public Muse-Glimmer tokenizer measured 3,529 tokens for tools and 2,003 for instructions.
+
+A separate local probe exercised 12 synthetic topics through `read_file`, `deep_research` and `shop_compare` over MCP. All 36 calls passed, including adult art history, sexual health and political topics. Chromium was real. Page bytes and search providers were fixtures. Another probe checked 300 seeded CSV tables against Python fractions and statistics. No live search completeness, live model responses, desktop chat rendering, signed build or upgrade of the owner's installation was tested in this audit.
+
 ## Proving tests and exact CSV answers · December 24, 2026
 
 **Approval.** The owner asked for the two weakest benchmark tasks to be improved. See [the findings](RC4.md#weakest-tasks--december-24-2026).

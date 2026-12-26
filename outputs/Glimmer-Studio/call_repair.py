@@ -12,6 +12,7 @@ NAMES = {
     'edits': ('changes', 'patches', 'edit', 'replacements'),
     'expression': ('expr', 'formula', 'calculation', 'query'),
     'query': ('search', 'q', 'text', 'pattern', 'search_term'),
+    'safe_search': ('safesearch', 'safeSearch'),
     'topic': ('query', 'q', 'question', 'subject'),
     'repository': ('repo', 'url', 'repo_name'),
     'timeout_seconds': ('timeout', 'timeout_s'),
@@ -71,6 +72,10 @@ def repair(arguments, properties):
             except (ValueError, RecursionError):
                 parsed = None
             if isinstance(parsed, list):
+                # MCP already decodes ordinary arrays. Normalize nested edit aliases too.
+                if name in ('edits', 'break_code'):
+                    data[name] = parsed
+                    changed += 1
                 continue
             if isinstance(parsed, dict) and item == 'object':
                 data[name] = [parsed]

@@ -38,14 +38,19 @@ def safe(url):
     pairs=[]
     for key,value in parse_qsl(u.query,keep_blank_values=True,max_num_fields=22):
         ensure(not re.search(r'(?i)(?:^|[_-])(?:pass(?:word)?|auth|token|session|email|cookie|secret|signature|key|credential|action|add.to.cart|checkout|returnurl|redirect|callback|code_verifier|nonce|csrf)(?:$|[_-])|password|auth(?:orization|token)|sessionid|accesskey|apikey|accesstoken|clientsecret',key),'No private or action URLs')
-        if not re.match(r'(?i)^(utm_|_sid$|_pos$|_ss$|gclid|fbclid|ref$|ref_|tag$|linkcode|tracking|affid|msclkid)',key):
+        # Amazon uses tag for referrals. Other sites use it to select content.
+        if key.casefold()=='tag' and amazon(h):continue
+        if not re.match(r'(?i)^(utm_|_sid$|_pos$|_ss$|gclid|fbclid|ref$|ref_|linkcode|tracking|affid|msclkid)',key):
             ensure(len(value)<160 and not re.search(r'@|://',value),'Skip private or nested URL')
             pairs.append((key,value))
     if amazon(h) and asin(url):
         return 'https://'+h+'/dp/'+asin(url)
     return urlunsplit(('https',h,path,urlencode(pairs),''))
-def query_ok(q):
-    ensure(1<=len(q.strip())<=180 and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',q),'Use short public search terms without private data or file paths')
+# User input and a store domain can each be 180 characters. Budget separately
+# for the harness's own site: prefix, /dp/ path or research suffix.
+GENERATED_LIMIT=180+180+len('site:/dp/ ')
+def query_ok(q,*,limit=180):
+    ensure(1<=len(q.strip())<=limit and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',q),'Use short public search terms without private data or file paths')
     return q.strip()
 def resolve(h):
     addresses=[x[4][0] for x in socket.getaddrinfo(h,443,type=socket.SOCK_STREAM)]
@@ -211,7 +216,7 @@ def explicit_results(backend,query,mode):
 
 def find(q,safe_search='',attempts=None,accept=None):
     mode=search_mode(safe_search)
-    query=query_ok(q)
+    query=query_ok(q,limit=GENERATED_LIMIT)
     from ddgs import DDGS
     result=[]
     for backend in (('bing','auto') if mode=='moderate' else ('brave','bing','startpage','google','duckduckgo')):
@@ -274,10 +279,10 @@ def gate(title,lead,dialogs=''):
     return ''
 
 def snippets(lines,keys,limit=3):
-    selected=[];seen=set()
+    selected=[];short=[];seen=set()
     for i,line in enumerate(lines):
         line=brief(line,450)
-        if len(line)<20 or line.lower() in seen:continue
+        if not line or line.lower() in seen:continue
         seen.add(line.lower())
         score=relevance(line,keys)
         if keys and not score:continue
@@ -285,7 +290,10 @@ def snippets(lines,keys,limit=3):
         if re.search(r'\d\s*(?:°|mm|kg|MPa|%|[CF]\b)',line):score+=2
         if line.endswith('?'):score-=1
         if line.endswith(('»','¶')):continue
-        selected.append((score,i,line))
+        (short if len(line)<20 else selected).append((score,i,line))
+    # Keep the usual long excerpts first. A short answer still counts when
+    # it is the only relevant text on the page.
+    if not selected:selected=short
     result=[];covered=set()
     while selected and len(result)<limit:
         pick=max(selected,key=lambda v:(v[0]+2*len((terms(v[2])&keys)-covered),-v[1]))
@@ -434,7 +442,7 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
         else:searches=[topic]+([query_ok(q) for q in questions] or [topic+' official documentation',topic+' independent tests limitations'])
     unique={}
     for q in searches:
-        q=query_ok(q)
+        q=query_ok(q,limit=GENERATED_LIMIT)
         unique.setdefault(q.casefold(),q)
     searches=list(unique.values())
     started=time.monotonic()

@@ -98,6 +98,43 @@ class Csv(Workspace):
             grouped = {g["group"]: g["total"] for g in self.ask(file, value="qty*unit_price", group_by="region")["groups"]}
             self.assertEqual(grouped, {n: sum(r[2]*r[3] for r in rows if r[1] == n) for n in {r[1] for r in rows}})
 
+    def test_large_values_and_decimal_filters(self):
+        file = self.table("id,n\none,1000000000000000001\ntwo,0.10000000000000001\nthree,0.1\nfour,e3\n")
+        self.assertEqual(self.ask(file, where="id == 'one'")["columns"]["n"]["total"], 1000000000000000001)
+        self.assertEqual(self.ask(file, where="id == 'one'", value="n")["value"]["total"], 1000000000000000001)
+        out = self.ask(file, where="n == 0.10000000000000001", value="n")
+        self.assertEqual((out["matching_rows"],out["value"]["total"]), (1, "0.10000000000000001"))
+        self.assertEqual(self.ask(file, value="n")["not_numeric_examples"], ["e3"])
+        file = self.table("id,n\na,1e400\nb,3\nc,1e-400\n")
+        groups = self.ask(file, group_by="id", value="n")["groups"]
+        self.assertEqual([g["total"] for g in groups], [10**400,3,"1E-400"])
+
+    def test_extreme_exponents_report_the_problem(self):
+        file = self.table("n\n1\n")
+        self.fails("summarize_csv", "decimal calculation range", file=file, value="1e1000000")
+        self.fails("summarize_csv", "decimal places", file=file, value="round(n,1e1000000)")
+        self.assertEqual(self.ask(file, value="round(n/3,2)")["value"]["total"], 0.33)
+
+    def test_summary_keeps_small_differences(self):
+        n = 10**19
+        file = self.table(f"n,price,mixed\n{n-2},0.1,2\n{n},0.2,1__2\n{n+2},0.3,3\n")
+        out = self.ask(file)["columns"]
+        self.assertEqual(out["n"]["stdev"], 2)
+        self.assertEqual(out["n"]["total"], 3*n)
+        self.assertEqual(out["price"]["total"], 0.6)
+        self.assertEqual(out["mixed"]["non_numeric_examples"], ["1__2"])
+
+    def test_quoted_names_and_examples(self):
+        token = "ghp_"+"z"*45
+        file = self.table("column_0_,Unit Price,notes\n7,3,10\n9,5,"+token+"\n")
+        self.assertEqual(self.ask(file, value="column_0_ + `Unit Price`")["value"]["total"], 24)
+        for opts in ({},dict(value="notes"),dict(group_by="notes"),dict(where="notes == 'unknown'")):
+            out = str(self.ask(file, **opts))
+            self.assertNotIn(token[:30], out)
+            self.assertIn("[redacted]", out)
+        self.assertIn(token, (w.BOX/"t.csv").read_text())
+        self.fails("summarize_csv", "[redacted]", file=file, where="notes > 1")
+
     def test_money_is_exact(self):
         file = self.table('item,price\n'+'a,0.10\n'*30+'b,"$1,234.50"\n')
         self.assertEqual(self.ask(file, value="price")["value"]["total"], 1237.5)

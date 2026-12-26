@@ -3,7 +3,7 @@ import base64, tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
 import ast, csv, difflib, functools, hashlib, io, json, math, operator, os, re, secrets
-import inspect, shutil, statistics, subprocess, sys, time
+import inspect, shutil, subprocess, sys, time
 from pathlib import Path
 from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
@@ -353,9 +353,7 @@ def summarize_csv(file:str,where:str='',value:str='',group_by:str='')->str:
         table.append(row)
     answer={}
     if where.strip() or value.strip() or group_by.strip():
-        table,answer=csv_query.query(headers,table,where,value,group_by)
-        for group in answer.get('groups',[]):group['group']=redact(group['group'])[:60]
-        if 'note' in answer:answer['note']=redact(answer['note'])
+        table,answer=csv_query.query(headers,table,where,value,group_by,display=redact)
         # The question was a calculation. Column statistics would only bury the answer.
         if value.strip() or group_by.strip():return js(answer)
     cols=[[] for _ in headers]; n=len(table)
@@ -365,18 +363,15 @@ def summarize_csv(file:str,where:str='',value:str='',group_by:str='')->str:
     from collections import Counter
     result={}
     for name,col in zip(headers,cols):
-        item=result[name]=dict(count=len(col),missing=n-len(col))
+        item=result[redact(name)]=dict(count=len(col),missing=n-len(col))
         if not col:continue
         nums=[];bad=[]
         for raw in col:
-            try:
-                num=float(raw)
-                if math.isfinite(num):nums.append(num)
-                else:bad.append(raw[:40])
-            except ValueError:bad.append(raw[:40])
+            num=csv_query.column_number(raw)
+            if num is None:bad.append(redact(raw)[:40])
+            else:nums.append(num)
         if not bad:
-            item.update(mean=statistics.fmean(nums),median=statistics.median(nums),minimum=min(nums),maximum=max(nums),total=math.fsum(nums))
-            if len(nums)>=2:item['stdev']=statistics.stdev(nums)
+            item.update(csv_query.column_stats(nums))
         else:
             counts=Counter(col)
             item['unique']=len(counts)

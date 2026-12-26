@@ -48,6 +48,12 @@ class Repair(Workspace):
         self.assertEqual(self.ok("project_map", path="Inbox/App")["file_count"], 1)
         self.assertGreaterEqual(self.rows("SELECT COUNT(*) FROM calls WHERE repaired>0")[0][0], 6)
 
+    def test_encoded_edits_with_aliases(self):
+        self.project("App", {"a.py": "x = 1\n"})
+        edits = json.dumps([dict(path="a.py", old_string="x = 1", new_string="x = 2")])
+        result = self.ok("revise_project", folder="Inbox/App", edits=edits)
+        self.assertEqual(result["changed"], ["a.py"])
+
     def test_repair_never_guesses(self):
         spec = {"file": {"type": "string"}, "folder": {"type": "string"}, "files": {"type": "array", "items": {"type": "string"}}}
         for data in ({"file": "a"}, {"folder": "b", "x": 1}, {"path": "a", "filename": "b"}, {"files": ["a"]}, {"files": '["a","b"]'}):

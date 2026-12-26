@@ -193,6 +193,13 @@ async def exercise(client):
                 assert saved["safe_search_requested"]==mode and saved["searches"]==result["searches"]
                 expected={"bing":"no_usable_links","auto":"results"} if mode=="moderate" else {"brave":"results"}
                 assert all(item["backends"]==expected for item in result["searches"])
+            for key,mode in (("safeSearch","on"),("safesearch","moderate")):
+                search.reset_mock()
+                result,_=await call(tool,**args,**{key:mode})
+                assert result["safe_search_requested"]==mode
+                assert search.called and all(c.kwargs["safesearch"]==mode for c in search.call_args_list)
+            result,_=await call(tool,**args,safeSearch="on",safe_search="off")
+            assert result["safe_search_requested"]=="off"
         search.reset_mock()
         result,_=await call("deep_research",urls=[url])
         assert result["safe_search_requested"] is None and not search.called

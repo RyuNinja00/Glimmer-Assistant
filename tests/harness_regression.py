@@ -106,6 +106,41 @@ class Regression(unittest.TestCase):
                     self.assertEqual(ddg.call_args.kwargs["data"]["kp"],"-2" if mode=="off" else "1")
                 self.assertEqual(attempts["google"],"TimeoutError")
 
+    def test_public_topic_tags(self):
+        url="https://example.com/posts?tag=NSFW&tag=history"
+        self.assertEqual(research.safe(url+"&utm_medium=feed"), url)
+        self.assertEqual(research.safe("https://amazon.com/s?k=art&tag=referral"), "https://amazon.com/s?k=art")
+        with self.assertRaises(ValueError):
+            research.safe(url+"&access_token=private")
+
+    def test_short_visible_passages(self):
+        self.assertEqual(research.snippets(["", "Adult art history."], {"art"}), ["Adult art history."])
+        self.assertEqual(research.snippets(["Page 1", "A full article about painting."], set()), ["A full article about painting."])
+        self.assertEqual(research.snippets(["Page 1"], {"painting"}), [])
+
+    def test_generated_search_terms(self):
+        topic = ("adult art history "*10).strip()+"?"
+        self.assertEqual(len(topic), 180)
+        with patch("ddgs.DDGS") as ddgs, patch.object(research,"explicit_results",return_value=[]):
+            search = ddgs.return_value.text
+            search.return_value=[]
+            for shopping,stores,count in ((False,[],3),(True,[],2),(True,["example.com","amazon.com"],2)):
+                search.reset_mock()
+                result=research.discover(topic,[],stores,[],shopping,1)
+                self.assertEqual(result["queries_total"], count)
+                actual={c.args[0] for c in search.call_args_list}
+                self.assertEqual(len(actual), count)
+                self.assertTrue(all(topic in q for q in actual))
+                self.assertTrue(all(c.kwargs["safesearch"]=="off" for c in search.call_args_list))
+                if stores:
+                    self.assertEqual(actual, {"site:example.com "+topic,"site:amazon.com/dp/ "+topic})
+            search.reset_mock()
+            for bad in (topic+"!", "password=private"):
+                for main,questions in ((bad,[]),("art",[bad])):
+                    with self.assertRaises(ValueError):
+                        research.discover(main,[],[],questions,False,1)
+            search.assert_not_called()
+
     def test_recover_unrelated_search(self):
         wrong = dict(href="https://example.com/page",title="Other topic",body="Different")
         good = dict(href="https://example.com/books",title="Book covers",body="Covers")
@@ -331,10 +366,17 @@ class Regression(unittest.TestCase):
                              ("<title>Age verification: policy research</title><dialog open>Verify your age</dialog>", "age_check"),
                              ("<title>FAQ</title><p>Read about age verification systems.</p>", "rendered"),
                              ("<script>alert('Verify you are human')</script>", "manual_review"),
+                             ("<script>alert('Verify package integrity')</script><p>Download manual.</p>", "rendered"),
+                             ("<script>alert('Verify this image')</script><p>Adult art history.</p>", "rendered"),
+                             ("<script>alert('Verify you are human to view this page')</script>", "manual_review"),
+                             ("<script>alert('Verify your age')</script>", "age_check"),
                              ("<script>alert('Hello')</script><p>This is an ordinary page.</p>", "rendered")):
             with patch.object(research, "get", return_value=(URL, "text/html", page.encode())), \
                  patch.object(research, "raw", side_effect=AssertionError):
-                self.assertEqual(json.loads(browser_reader.browse(w,URL))["status"], status)
+                result = json.loads(browser_reader.browse(w,URL))
+                self.assertEqual(result["status"], status, page)
+                if "Verify this image" in page:
+                    self.assertIn("Adult art history.", result["passages"])
         with patch.object(research, "get", side_effect=research.AccessError("robots_denied","public rule")):
             self.assertEqual(json.loads(browser_reader.browse(w,URL))["status"], "robots_denied")
         code = json.loads(w.stage_code({"index.html": '<p id="real" style="width:720px">Hello</p>'}))
