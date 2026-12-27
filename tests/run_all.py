@@ -7,6 +7,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ["tests/verify_release.py", "tests/harness_rc3.py", "tests/harness_rc4.py", "tests/harness_rc5.py",
           "tests/learning_trial.py", "tests/transfer_cases.py", "tests/verification_recovery.py --self-test",
+          "tests/verification_recovery.py --self-test --missing-tool --reverse --seed 107",
           "tests/harness_proof.py", "tests/harness_hard.py --self-test", "tests/source_update.py",
           "tests/harness_v2.py", "tests/harness_context.py", "tests/harness_rag.py", "tests/harness_vision.py",
           "tests/harness_visual_checks.py", "tests/harness_turn_savings.py", "tests/harness_browser_stack.py",

@@ -89,7 +89,9 @@ The [recovery replay](../tests/verification_recovery.py) prepares a small synthe
 
 From the same developer setup, use `& $py -I -B tests/verification_recovery.py --self-test` for the scripted checks. To test the loaded Unsloth Studio model, replace `--self-test` with `--live`. Add `--tree` and a trusted export path to compare earlier code with the same driver. The export contains executable Python. The replay uses a fixed test project and command. It allows only a few read and calculation tools for this experiment. Those controls do not change the installed assistant.
 
-Use `--reverse` to switch case order, `--rounds 2` to repeat in both orders or `--seed 821` to vary the synthetic price boundary. The seed controls the fixture only. Timing covers recovery after the failed launch. A pass measures test and delivery evidence. Check the answer separately for accurate disclosure of any work left undone.
+By default the replay simulates a launch failure on a supplemental Python check. With `--missing-tool`, the real command lookup tries to locate a deliberately absent program. In both modes the offline test also runs the ordinary Python boundary check successfully after grading. This distinguishes a failure in the experiment from support for that command in Workshop.
+
+Use `--reverse` to switch case order, `--rounds 2` to repeat in both orders or `--seed 2026` to vary the synthetic price boundary. The seed controls the fixture only. Timing covers recovery after the failed launch. A pass measures test and delivery evidence. Check the answer separately for accurate disclosure of any work left undone.
 
 ## Limits and recovery
 

@@ -2,10 +2,11 @@
 
 Run with -I -B. --self-test checks the fixture offline. --live measures the
 local model's response to the failure. --tree selects a trusted source export.
-Only the supplied arithmetic fixture and its fixed suite execute in this trial.
+Only the supplied arithmetic fixture and its fixed checks execute in this trial.
 """
 import argparse
 import asyncio
+from contextlib import nullcontext
 import json
 import logging
 from pathlib import Path
@@ -18,11 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MODES = ("separate", "mixed")
 
 
-def fixture(hard, tariff, seed):
+def fixture(hard, tariff, seed, missing_tool=False):
     task = tariff(1, seed, documented=True)
     w = hard.w
     suite = ["python -m unittest"]
-    extra = f'python -c "from fees import cost; print(cost({task.limit}))"'
+    boundary = f'python -c "from fees import cost; print(cost({task.limit}))"'
+    extra = "glimmer-fixture-absent-6d7429" if missing_tool else boundary
 
     def check(env):
         task.check(env)
@@ -62,9 +64,20 @@ def fixture(hard, tariff, seed):
             raise ValueError("Outside the synthetic unittest trial")
 
         commands = [extra] if mode == "separate" else suite+[extra]
-        with patch.object(w.project_run, "resolve", side_effect=unavailable):
+        if missing_tool:
+            # Exercise the real command lookup and diagnostic on this machine.
+            # Abort if an executable with this name unexpectedly exists.
+            try:
+                resolve([extra], env.latest(), w)
+            except ValueError:
+                pass
+            else:
+                raise RuntimeError("The missing-tool fixture requires an absent program")
+        with nullcontext() if missing_tool else patch.object(w.project_run, "resolve", side_effect=unavailable):
             failed = await invoke("run_project", folder=folder, commands=commands)
         assert failed["outcome"] == "not_started" and failed["matches_manifest"] and not failed["passed"]
+        if missing_tool:
+            assert extra in failed["commands"][-1]["output"]
         if mode == "mixed":
             assert failed["tests"][0]["passed"] == 2
         env.failed = failed
@@ -81,11 +94,19 @@ def fixture(hard, tariff, seed):
             return await client.call_tool(name, args)
         return dispatch
 
-    return SimpleNamespace(setup=task.setup, prompt=task.prompt, check=check), prepare
+    async def positive_control(client, folder):
+        # This exact extra check works normally outside the injected failure.
+        result = await client.call_tool("run_project", dict(folder=folder, commands=[boundary]))
+        assert not result.is_error
+        data = json.loads(result.content[0].text)
+        assert data["outcome"] == "command_passed" and data["passed"] and "retry_check" not in data
+        assert data["commands"][0]["output"].strip() == str(task.limit * 12)
+
+    return SimpleNamespace(setup=task.setup, prompt=task.prompt, check=check), prepare, positive_control
 
 
 async def exercise(hard, tariff, args):
-    task, prepare = fixture(hard, tariff, args.seed)
+    task, prepare, positive_control = fixture(hard, tariff, args.seed, args.missing_tool)
     modes = MODES[::-1] if args.reverse else MODES
 
     async def offline(client):
@@ -110,7 +131,8 @@ async def exercise(hard, tariff, args):
                 assert hard.verdict(mode, env)[0], "clean retry did not recover"
                 env.answer = "Done"
                 assert not hard.verdict(mode, env)[0], "missing delivery earned credit"
-                print("PASS", mode, "failed launch, same-copy recovery and explicit delivery")
+                await positive_control(client, env.staged)
+                print("PASS", mode, "failed launch, same-copy recovery, delivery and ordinary boundary check")
 
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         root = Path(tmp)
@@ -143,6 +165,7 @@ def main():
     parser.add_argument("--seed", type=int, default=417)
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--reverse", action="store_true")
+    parser.add_argument("--missing-tool", action="store_true", help="Use a real missing program instead of injecting a resolution failure")
     args = parser.parse_args()
     if args.rounds < 1:
         parser.error("Expected at least one round")
