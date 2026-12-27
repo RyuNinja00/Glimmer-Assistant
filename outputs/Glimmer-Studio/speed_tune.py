@@ -129,8 +129,16 @@ def tune(studio, base, trial=measure, vram=free_vram, say=print):
             if base.get('max_seq_length') and state.get('context_length') and state['context_length'] < base['max_seq_length']:
                 raise RuntimeError(f"context shrank to {state['context_length']}")
             wanted = options.get('speculative_type')
-            if wanted == 'dflash' and (state.get('spec_fallback_reason') or state.get('spec_drafter_kind') not in (None, 'dflash')):
-                raise RuntimeError('no drafter is available for this model')
+            # A requested mode can silently fall back. Keep missing telemetry
+            # distinct from a measured result and never save fallback as a win.
+            kind = state.get('spec_drafter_kind')
+            row['reported_speculation'] = state.get('speculative_type')
+            row['drafter_kind'] = kind
+            row['fallback'] = bool(state.get('spec_fallback_reason'))
+            if wanted == 'dflash' and (row['fallback'] or kind not in ('dflash', 'dflash2')):
+                raise RuntimeError('no drafter confirmed for this model')
+            if wanted in ('ngram', 'off') and row['fallback']:
+                raise RuntimeError('the requested setting fell back to another mode')
             row.update(trial(studio, state['active_model']))
             memory = vram()
             if memory:

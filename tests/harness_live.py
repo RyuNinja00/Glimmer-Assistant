@@ -18,12 +18,15 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--tree", type=Path, default=ROOT)
 parser.add_argument("--cases", nargs="+")
 parser.add_argument("--stream", action="store_true", help="Stream responses with a per-case thread ID and usage counters.")
+parser.add_argument("--effort", choices=("low", "medium", "high", "none"), default="medium",
+                    help="Requested effort for this comparison only. The provider decides what is supported.")
 parser.add_argument("--unseeded", action="store_true",
                     help="Omit seed 42 to allow prompt reuse on Unsloth Studio. Sampling may vary.")
 parser.add_argument("--keep-reasoning", action="store_true", help="Preserve reasoning_content across assistant tool-call turns.")
 args = parser.parse_args()
 desk = args.tree.resolve() / "outputs/Glimmer-Studio"
-sys.path[:0] = list(map(str, [desk, ROOT/"work", ROOT/"work/deferral"]))
+sys.path[:0] = list(map(str, [desk, ROOT/"work", ROOT/"work/deferral", ROOT/"tests"]))
+from live_metrics import RequestClock, read_stream, complete_calls
 import workshop as w
 import local_studio as local
 import scale
@@ -105,12 +108,13 @@ async def trial(case, client, http, model, tools):
     original = {p.relative_to(w.BOX).as_posix(): p.read_bytes() for p in w.BOX.rglob("*") if p.is_file()}
     messages = [dict(role="system", content=(desk/"Instructions.txt").read_text("utf8").strip()),
                 dict(role="user", content=TASKS[case])]
-    row = dict(case=case, events=[], usage=[], stop="turn limit")
+    row = dict(case=case, events=[], usage=[], requests=[], tool_timings=[], stop="turn limit")
+    seen = set()
     start = time.monotonic()
     thread_id = f"live-{case}-{time.time_ns()}"
     for turn in range(12):
         body = dict(model=model, tools=tools, messages=messages, temperature=0.15,
-                    reasoning_effort="medium", enable_tools=False,
+                    reasoning_effort=args.effort, enable_tools=False,
                     stream=bool(args.stream), max_tokens=2048)
         # Unsloth Studio can turn off prompt caching for an explicit fixed
         # seed on each independent completion. Keep seeded trials comparable.
@@ -119,61 +123,31 @@ async def trial(case, client, http, model, tools):
         if args.stream:
             body["thread_id"] = thread_id
             body["stream_options"] = {"include_usage": True}
-        response = http.post(local.base+"/v1/chat/completions", timeout=200, allow_redirects=False,
-                             headers={"Authorization": "Bearer "+local.key},
-                             json=body, stream=bool(args.stream))
-        if response.status_code != 200:
-            row["stop"] = "HTTP "+str(response.status_code)
+        clock = RequestClock()
+        timings = {}
+        try:
+            with http.post(local.base+"/v1/chat/completions", timeout=200, allow_redirects=False,
+                           headers={"Authorization": "Bearer "+local.key},
+                           json=body, stream=bool(args.stream)) as response:
+                if response.status_code != 200:
+                    row["stop"] = "HTTP "+str(response.status_code)
+                    break
+                if args.stream:
+                    choice, u, timings = read_stream(response.iter_lines(chunk_size=1), clock)
+                else:
+                    reply = response.json()
+                    u = reply.get("usage") or {}
+                    timings = reply.get("timings") or {}
+                    choice = reply["choices"][0]
+                msg = choice["message"]
+                calls = msg.get("tool_calls") or []
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+            row["stop"] = "response error: "+type(exc).__name__
             break
-        if args.stream:
-            u = {}
-            timings = {}
-            content_parts = []
-            reason_parts = []
-            tc_map = {}
-            finish_reason = "stop"
-            for line in response.iter_lines(chunk_size=1):
-                if not line or not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
-                    continue
-                frame = json.loads(line[5:])
-                if frame.get("usage"):
-                    u = frame["usage"]
-                if frame.get("timings"):
-                    timings = frame["timings"]
-                for ch in frame.get("choices") or []:
-                    if ch.get("finish_reason"):
-                        finish_reason = ch["finish_reason"]
-                    delta = ch.get("delta") or {}
-                    if delta.get("content"):
-                        content_parts.append(delta["content"])
-                    if delta.get("reasoning_content"):
-                        reason_parts.append(delta["reasoning_content"])
-                    for tc in delta.get("tool_calls") or []:
-                        idx = tc.get("index", 0)
-                        slot = tc_map.setdefault(idx, {"id": "", "type": "function", "function": {"name": "", "arguments": ""}})
-                        if tc.get("id"):
-                            slot["id"] = tc["id"]
-                        fn_d = tc.get("function") or {}
-                        if fn_d.get("name"):
-                            slot["function"]["name"] += fn_d["name"]
-                        if fn_d.get("arguments"):
-                            slot["function"]["arguments"] += fn_d["arguments"]
-            calls = [tc_map[k] for k in sorted(tc_map)]
-            msg = {"role": "assistant", "content": "".join(content_parts) or None}
-            if calls:
-                msg["tool_calls"] = calls
-            if reason_parts:
-                msg["reasoning_content"] = "".join(reason_parts)
-            choice = {"finish_reason": finish_reason, "message": msg}
-        else:
-            reply = response.json()
-            u = reply.get("usage") or {}
-            timings = reply.get("timings") or {}
-            choice = reply["choices"][0]
-            msg = choice["message"]
-            calls = msg.get("tool_calls") or []
+        finally:
+            row["requests"].append(clock.finish(timings))
         cached_val = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
-        if not cached_val and timings.get("cache_n") is not None:
+        if cached_val is None and timings.get("cache_n") is not None:
             cached_val = timings.get("cache_n")
         row["usage"].append([u.get("prompt_tokens"), u.get("completion_tokens"),
                              (u.get("completion_tokens_details") or {}).get("reasoning_tokens"),
@@ -181,21 +155,31 @@ async def trial(case, client, http, model, tools):
         if not calls or choice["finish_reason"] == "length":
             row.update(stop=choice["finish_reason"], answer=(msg.get("content") or "")[:900])
             break
+        if not complete_calls(calls, choice["finish_reason"], seen):
+            row["stop"] = "incomplete or repeated tool call"
+            break
         keep_keys = ("role", "content", "tool_calls", "reasoning_content") if args.keep_reasoning else ("role", "content", "tool_calls")
         messages.append({k: msg[k] for k in keep_keys if k in msg})
         for call in calls:
             fn = call["function"]
             name = fn["name"]
+            began = time.monotonic()
+            status = "invalid_arguments"
             try:
                 data = json.loads(fn["arguments"])
+                status = "trial_guard" if isinstance(data, dict) else "invalid_arguments"
                 if not isinstance(data, dict) or not permitted(name, data, case):
                     raise ValueError()
+                status = "dispatch_error"
                 result = await client.call_tool(name, data)
                 text = result.content[0].text
                 error = result.is_error
+                status = "mcp_error" if error else "returned"
             except (TypeError, ValueError):
                 text, error = "Invalid arguments or outside synthetic trial", True
                 data = {}
+            row["tool_timings"].append(dict(turn=turn+1, name=name, status=status,
+                                            seconds=round(time.monotonic()-began, 4)))
             target_label = data.get("file", "") or ",".join(data.get("files") or [])
             row["events"].append([name, target_label, error, len(text), data.get("first_line", 1)])
             messages.append(dict(role="tool", tool_call_id=call["id"], content=text[:16000]))
@@ -227,7 +211,9 @@ async def run():
     model = profile["active_model"]
     settings = {k: profile[k] for k in ("active_model", "gpu_layers", "context_length",
                                         "cache_type_kv", "parallel_slots", "disable_vision")}
-    settings.update(stream=args.stream, seed=None if args.unseeded else 42, keep_reasoning=args.keep_reasoning)
+    settings.update(stream=args.stream, seed=None if args.unseeded else 42, keep_reasoning=args.keep_reasoning,
+                    requested_effort=args.effort, speculation=profile.get("speculative_type"),
+                    drafter=profile.get("spec_drafter_kind"), fallback=bool(profile.get("spec_fallback_reason")))
     print(json.dumps(settings), flush=True)
     logging.disable(logging.CRITICAL)
     backend = w.server._lowlevel_server

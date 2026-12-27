@@ -162,6 +162,16 @@ async def exercise(client, root, live_vision):
                     assert visual["projection"]["claimed"] == 3
                     assert visual["projection"]["round_openings"] == visual["vision"]["model_count"] == 4
                 assert visual["visually_verified"] and visual["vision"]["verdict"] == expected
+            for view, claim, expected in (("top", "wider than tall", "match"),
+                                          ("front", "taller than wide", "mismatch"),
+                                          ("right", "wider than tall", "match")):
+                question = f"Is the {view} view {claim}?"
+                check = await call("inspect_cad", file=w.rel(path), vision_question=question, vision_detail="balanced")
+                row = check["visual_check"]
+                print(question, row["outline"], row["vision"], flush=True)
+                assert row["outline"]["verdict"] == expected
+                assert row["outline"]["model_agrees"] is True
+                assert row["visually_verified"] and row["vision"]["verdict"] == expected
         assert measured[flag] and len(measured["extents"]) == 3
         assert all(abs(x - y) < .03 for x, y in zip(measured["extents"], (80, 44, 4)))
     assert hashes == {p.name: digest(p) for p in parts.iterdir()}

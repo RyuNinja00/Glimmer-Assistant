@@ -71,6 +71,31 @@ def exercise(previous, package):
             assert preference.read_bytes()==setting
             update.switch(root,package,True)
             assert preference.read_bytes()==setting
+        # New settings may have been edited since the upgrade or kept from
+        # another installation. Restoring 1.6.3 must leave those values intact.
+        modes = {"Vision": b'{"enabled":"off"}', "Learning": b'{"enabled":"off"}',
+                 "RAG": b'{"enabled":"off"}', "Run": b'{"enabled":"off"}'}
+        update.switch(root, package, False)
+        for label, data in modes.items():
+            (root/f"outputs/Glimmer-Studio/{label} settings.json").write_bytes(data)
+        for restore in (True, False, True):
+            update.switch(root, package, restore)
+            for label, data in modes.items():
+                assert (root/f"outputs/Glimmer-Studio/{label} settings.json").read_bytes() == data
+        # A setting may predate the first update and match its default.
+        another = root.parent/"Separate copy"
+        shutil.copytree(previous, another)
+        saved = another/sample[0]
+        saved.parent.mkdir(exist_ok=True, parents=True)
+        saved.write_bytes(b"{}")
+        prior = "outputs/Glimmer-Studio/Vision settings.json"
+        (another/prior).write_bytes((package/prior).read_bytes())
+        expected = files(another)
+        update.switch(another, package, False)
+        with zipfile.ZipFile(another/update.BACKUP) as z:
+            assert prior not in z.namelist()
+        update.switch(another, package, True)
+        assert files(another) == expected
         print("PASS owner edits, failed write recovery, upgrade, repeat, private settings and byte-for-byte rollback")
 
 

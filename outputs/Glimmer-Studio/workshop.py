@@ -486,7 +486,7 @@ def _ocr_fields(question):
     return fields if fields and all(fields) else []
 
 def _trim_vision(vr:dict)->dict:
-    return {k:vr[k] for k in ('status','verdict','panel_read','model_count','visually_verified','verified_by','observation','reason',
+    return {k:vr[k] for k in ('status','verdict','panel_read','model_count','model_shape','visually_verified','verified_by','observation','reason',
             'cached','cold_start','load_ms','inference_ms') if k in vr}
 
 def _cad_vision(png,meta,question,detail):
@@ -502,6 +502,15 @@ def _cad_vision(png,meta,question,detail):
             identity['model_agrees']=vr['verdict']==identity['verdict']
             if vr.get('panel_read'):
                 identity['model_agrees']=vr['panel_read']==identity['label'].split()[0].casefold()
+    aspect=cad_preview.aspect_claim(question,layout)
+    if aspect:
+        row=cad_preview.aspect_evidence(png,meta,aspect)
+        evidence['outline']=row
+        row['model_agrees']=(row['shape']==vr['model_shape']
+                             if row.get('shape') and vr.get('model_shape') else None)
+        if (row['verdict']=='uncertain' or not row['model_agrees']) and vr.get('status')=='inspected':
+            vr=dict(vr,verdict='uncertain',visually_verified=False,
+                    reason='The model, silhouette and mesh axes did not establish the same shape.')
     claim=cad_preview.hole_claim(question,layout)
     if claim:
         # This is independent evidence from the uncompressed renderer, never
@@ -935,7 +944,7 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
     if notes:payload['edit_notes']=list(notes)[:12]
     advice=suggested_checks({p.as_posix():c for p,(c,_) in parsed.items()},project_name)
     if advice:payload['suggested_checks']=advice
-    payload.update(tasks.follow(project_name,f'Staged {rel(folder)} with {len(changed_details)} changed files'))
+    payload.update(tasks.follow(project_name,f'Staged {rel(folder)} with {len(changed_details)} changed files',staged_folder=rel(folder)))
     return js(payload)
 
 def suggested_checks(files,project=''):
@@ -961,7 +970,16 @@ def suggested_checks(files,project=''):
     if not found and any(re.search(r'\.(?:test|spec)\.[cm]?js$',n) for n in files):found.append(['node --test'])
     if 'Cargo.toml' in files:found.append(['cargo test'])
     if 'go.mod' in files:found.append(['go test ./...'])
-    return (known+[x for x in found if x not in known])[:3]
+    # Prefer an explicitly documented standard runner over guessed discovery
+    # flags. Never turn arbitrary text in a project into a command or run it.
+    documented=[]
+    if tests and any(re.search(r'(?im)^[ \t]*(?:for this project[ \t]+)?(?:run(?: only)?|test command|tests?)'
+                               r'[ \t]*:[ \t]*`?python -m unittest`?\.?[ \t]*\r?$',
+                               files.get(name,''))
+                     for name in ('CURRENT.md','README.md','TESTING.md')):
+        documented=[['python -m unittest']]
+    return (documented+[x for x in known if x not in documented]+
+            [x for x in found if x not in known and x not in documented])[:3]
 @tool(write=True)
 def save_handoff(project:str,summary:str,next_steps:list[str],decisions:list[str]=[],blockers:list[str]=[])->str:
     """Save a dated project handoff with decisions, blockers and next steps when asked to record project state."""
@@ -1072,7 +1090,18 @@ def project_map(folder:str,query:str='',any_of:list[str]=[])->str:
     """Complete project map for local callers. MCP pages the same rows for chat."""
     return js(map_data(folder,query,any_of))
 
+def read_scope(folder):
+    """Allow an exact Inbox project name on read-only map and retrieval calls only."""
+    name=folder.rstrip('/\\')
+    if not name or '/' in name or '\\' in name or name.casefold() in ('inbox','results'):
+        return folder
+    clean(name)
+    if (BOX/name).is_dir() and not (OUT/name).exists():
+        return 'Inbox/'+owned(owned(BOX)/name).name
+    return folder
+
 def map_data(folder,query,any_of):
+    folder=read_scope(folder)
     files,skipped,assets=bundle(folder)
     check(len(query)<=90,'Shorten query')
     if not (isinstance(any_of,list) and len(any_of)<=6 and all(isinstance(q,str) and q.strip() and len(q)<=90 for q in any_of)):
@@ -1387,17 +1416,11 @@ def latest_summary(root,rec):
                  omitted_count=rec.get('omitted_count'),integrity='unknown',browser_tests=[])
     try:
         if rec['kind']=='Code':
-            p=locate(rel(root)+'/verification.json')
-            raw=p.read_bytes()
-            check(digest(raw)==rec['manifest_sha256'],'Changed manifest')
-            manifest=json.loads(raw)
-            check(0<len(manifest)<=MAX_TEXT_FILES+MAX_IMAGES,'Invalid manifest')
-            for name,info in manifest.items():
-                check(name.startswith(rel(root)+'/') and digest(locate(name,TEXT|ASSETS).read_bytes())==info['sha256'],'Changed file')
+            module=sys.modules[__name__]
+            manifest=project_run.verified_manifest(module,root,rec)
             summary['files']=list(manifest)[:15]
             summary['browser_tests']=saved_tests(root,manifest)
-            ran=project_run.last_run(sys.modules[__name__],rec['project'],rel(root),rec['manifest_sha256'])
-            if ran:summary['last_run']=ran
+            summary.update(project_run.run_history(module,rec['project'],rel(root),rec['manifest_sha256']))
         else:
             p=locate(rel(root)+'/parts/checks.json')
             raw=p.read_bytes()
@@ -1417,7 +1440,7 @@ def latest_summary(root,rec):
 
 @tool()
 def resume_project(project:str='')->str:
-    """Resume by project name or list recent choices if empty. Returns latest copy, browser checks, memory, blockers, next steps and note previews."""
+    """Read-only status by name or list recent projects. Check latest copy, tests, task, memory, notes and blockers before retrying."""
     query=project.strip().rstrip('/\\')
     if query.lower().startswith(('inbox/','inbox\\')):query=parts(query)[1]
     if query:clean(query)
@@ -1478,7 +1501,7 @@ def resume_project(project:str='')->str:
         answer['latest']=latest_summary(p,rec)
         tests=answer['latest']['browser_tests']
         need_browser=not tests or not tests[0]['passed']
-        need_run=not answer['latest'].get('last_run',{}).get('passed')
+        need_run=not project_run.passing_tests(answer['latest'])
         if rec['kind']=='Code' and need_run and answer['latest']['integrity']=='recorded files match':
             repair=learning.candidate(query,folder=rel(p))
             if repair:answer['repair_candidate']=repair
@@ -1490,8 +1513,8 @@ def resume_project(project:str='')->str:
                 if need_browser and tests and tests[0]['passed']:
                     answer['previous_passing_copy']=dict(folder=old['folder'],test=tests[0],applies_to_latest=False)
                     need_browser=False
-                if need_run and old.get('last_run',{}).get('passed'):
-                    answer['previous_passing_run']=dict(folder=old['folder'],run=old['last_run'],applies_to_latest=False)
+                if need_run and (passed:=project_run.passing_tests(old)):
+                    answer['previous_passing_run']=dict(folder=old['folder'],run=passed,applies_to_latest=False)
                     need_run=False
                 if not (need_browser or need_run):break
     elif source:

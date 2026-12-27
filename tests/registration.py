@@ -244,6 +244,29 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
             tools[:] = current
             attempt()
             assert check.call_count == 3 and cards[0]["description"] == "owner changes"
+        # Only the specific stale listing on a verified connector merits one retry.
+        from requests import HTTPError
+        stale = HTTPError(response=SimpleNamespace(status_code=409, text="Please refresh tools"))
+        with patch.object(admin, "get", side_effect=[stale, current]), patch.object(admin, "req", return_value={"ok": True}) as req:
+            install.installed_tools(admin, health)
+            req.assert_called_once_with("POST", "/api/mcp/servers/s1/refresh")
+        with patch.object(admin, "get", side_effect=stale), patch.object(admin, "req", return_value={"ok": True}) as req:
+            try:
+                install.installed_tools(admin, health)
+            except install.SetupError as exc:
+                assert "still unavailable" in str(exc)
+            else:
+                raise AssertionError("Repeated staleness must not be called a success")
+            req.assert_called_once()
+        for status, text in ((401, "refresh"), (409, "Other conflict"), (403, "Permission denied")):
+            with patch.object(admin, "get", side_effect=HTTPError(response=SimpleNamespace(status_code=status, text=text))), patch.object(admin, "req") as req:
+                try:
+                    install.installed_tools(admin, health)
+                except HTTPError:
+                    pass
+                else:
+                    raise AssertionError("Unexpected retry")
+                req.assert_not_called()
         servers[-1]["is_enabled"] = False
         attempt("disabled")
         servers[-1]["is_enabled"] = True

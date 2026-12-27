@@ -5,6 +5,7 @@ import io
 import json
 from pathlib import Path
 import sys
+import time
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
@@ -49,6 +50,9 @@ async def exercise(client):
         path=urlsplit(url).path
         if path=="/robots.txt":return 200,"text/plain",b"User-agent: *\nDisallow: /restricted", ""
         if url=="https://example.com/birch.png":return 200,"image/png",files[path],""
+        if path=="/delayed":
+            time.sleep(1.6)
+            return 200,"text/plain",b"Completed delayed results",""
         if url==URL:return 200,"text/html",PAGE.encode(),""
         assert url.startswith(CDN+"/") and "image/png" in asset_types and limit<=1_800_000
         if path=="/timeout.png":raise TimeoutError
@@ -72,6 +76,27 @@ async def exercise(client):
 
     with patch.object(r,"raw",side_effect=transport), patch.object(r,"pace"), \
          patch.object(r,"ROBOTS",{}), patch.object(r.socket,"getaddrinfo",side_effect=AssertionError):
+        for html, action, status in [
+            ("""<a href="/more" onclick="event.preventDefault();document.querySelector('main').textContent='Expanded results'">More</a>""",
+             dict(follow_text="More"), "follow_status"),
+            ("""<form onsubmit="event.preventDefault();setTimeout(()=>document.querySelector('main').textContent='Expanded results',450)"><input type=search name=q></form>""",
+             dict(search_text="Maple"), "search_status"),
+        ]:
+            body=("<main>Initial text</main>"+html).encode()
+            with patch.object(r,"get",return_value=(URL,"text/html",body)):
+                result=await asyncio.wait_for(call(URL,**action),timeout=12)
+                assert result[status]=="Page text changed without navigation" and "Expanded results" in str(result),result
+        slow=b"""<main>Initial</main><a href="/next" onclick="event.preventDefault();
+        const m=document.querySelector('main');m.textContent='Temporary message';
+        fetch('/delayed').then(r=>r.text()).then(t=>m.textContent=t)">More</a>"""
+        with patch.object(r,"get",return_value=(URL,"text/html",slow)):
+            result=await call(URL,follow_text="More")
+            assert "Completed delayed results" in str(result["passages"]),result
+        blocked=b"""<main>Initial</main><a href="/next" onclick="event.preventDefault();
+        document.querySelector('main').textContent='Verify you are human'">More</a>"""
+        with patch.object(r,"get",return_value=(URL,"text/html",blocked)):
+            result=await call(URL,follow_text="More")
+            assert result["status"]=="manual_review" and "passages" not in result
         page=await call(URL)
         assert page["images_found"]==4 and page["links"][0]["url"].endswith("/article")
         assert page["image_labels_in_page_order"]==["Birch","Duplicate","Maple"] and page["next_image"]==3

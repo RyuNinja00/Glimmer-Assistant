@@ -1,0 +1,95 @@
+"""Timing and complete-call checks for synthetic live comparisons. Never persist raw frames."""
+import json
+import time
+
+
+class RequestClock:
+    def __init__(self, now=time.monotonic):
+        self.now = now
+        self.start = now()
+        self.first_delta = self.first_useful = None
+
+    def delta(self, d):
+        useful = d.get("content") or d.get("tool_calls")
+        if useful or d.get("reasoning_content"):
+            elapsed = self.now() - self.start
+            if self.first_delta is None:
+                self.first_delta = round(elapsed, 4)
+            if useful and self.first_useful is None:
+                self.first_useful = round(elapsed, 4)
+
+    def finish(self, timings):
+        # A missing counter is unknown. Zero is a measurement.
+        fields = ("prompt_ms", "predicted_ms", "prompt_n", "cache_n", "predicted_n",
+                  "draft_n", "draft_n_accepted")
+        return dict(seconds=round(self.now()-self.start, 4), first_delta=self.first_delta,
+                    first_useful=self.first_useful, **{k: timings.get(k) for k in fields})
+
+
+def read_stream(lines, clock):
+    """Buffer until the provider finishes. Interrupted writes must never reach MCP."""
+    content, reasoning, calls = [], [], {}
+    usage, timings = {}, {}
+    finish = None
+    for line in lines:
+        if not line.startswith(b"data:"):
+            continue
+        if line[5:].strip() == b"[DONE]":
+            break
+        frame = json.loads(line[5:])
+        if frame.get("error"):
+            raise ValueError("stream error")
+        usage.update(frame.get("usage") or {})
+        timings.update(frame.get("timings") or {})
+        for ch in frame.get("choices") or []:
+            if ch.get("index", 0) != 0:
+                raise ValueError("unexpected choice")
+            d = ch.get("delta") or {}
+            if finish and any(d.get(k) for k in ("content", "tool_calls", "reasoning_content")):
+                raise ValueError("output after finish")
+            clock.delta(d)
+            if d.get("content"):
+                content.append(d["content"])
+            if d.get("reasoning_content"):
+                reasoning.append(d["reasoning_content"])
+            for part in d.get("tool_calls") or []:
+                i = part.get("index", 0)
+                if type(i) is not int or i < 0:
+                    raise ValueError("invalid call index")
+                slot = calls.setdefault(i, dict(id="", type="function", function=dict(name="", arguments="")))
+                if part.get("id"):
+                    if slot["id"] and slot["id"] != part["id"]:
+                        raise ValueError("conflicting call IDs")
+                    slot["id"] = part["id"]
+                fn = part.get("function") or {}
+                for k in ("name", "arguments"):
+                    slot["function"][k] += fn.get(k) or ""
+            if ch.get("finish_reason"):
+                if finish and finish != ch["finish_reason"]:
+                    raise ValueError("conflicting finish reasons")
+                finish = ch["finish_reason"]
+    else:
+        raise ValueError("interrupted stream")
+    if not finish:
+        raise ValueError("missing finish")
+    msg = dict(role="assistant", content="".join(content) or None)
+    if calls:
+        msg["tool_calls"] = [calls[i] for i in sorted(calls)]
+    if reasoning:
+        msg["reasoning_content"] = "".join(reasoning)
+    return dict(message=msg, finish_reason=finish), usage, timings
+
+
+def complete_calls(calls, finish, seen):
+    """Never dispatch a partial, conflicting or replayed batch in the benchmark."""
+    if finish not in ("stop", "tool_calls"):
+        return False
+    ids = set()
+    for call in calls:
+        key = call.get("id")
+        fn = call.get("function") or {}
+        if not isinstance(key, str) or not key or key in ids or key in seen or not fn.get("name"):
+            return False
+        ids.add(key)
+    seen.update(ids)
+    return True

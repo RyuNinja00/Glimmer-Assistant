@@ -369,9 +369,12 @@ def register(w):
             record, places, changes, conflicts = plan_changes(w, folder)
             result = dict(project=record['project'], folder=folder, places=[label for label, _ in places],
                           files=listing(changes)[:40], file_count=len(changes))
-            ran = w.project_run.last_run(w, record['project'], folder, record['manifest_sha256'])
-            if ran:
-                result['last_run'] = ran
+            try:
+                w.project_run.verified_manifest(w, w.OUT.parent/folder, record)
+            except (ValueError, OSError, TypeError, KeyError, AttributeError):
+                result['verification'] = 'Staged folder differs from manifest. Only listed changes apply. Retest a fresh copy.'
+            else:
+                result.update(w.project_run.run_history(w, record['project'], folder, record['manifest_sha256']))
             if conflicts:
                 raise w.Feedback('Nothing was applied. '+'; '.join(conflicts[:6])+'. Read the current file, then stage the change again from the project.')
             if not changes:

@@ -55,12 +55,14 @@ def _next(data):
     return 'All steps are done. Check the goal is met, then call track_task with finish=true.'
 
 
-def follow(project, event, *, applied_backup='', undone_backup=''):
+def follow(project, event, *, applied_backup='', undone_backup='', staged_folder=''):
     """Log one tool result. Returns the next planned step, if a plan is open. Never breaks the tool."""
     try:
         with LOCK:
             data = load(project)
             # These receipts come from apply_project, not a model's notes.
+            if staged_folder and data['goal'] and not data['finished']:
+                data['latest_stage'] = staged_folder
             receipts = data['applied_backups']
             if applied_backup and data['goal'] and not data['finished']:
                 receipts.append(dict(backup=applied_backup, undone=False))
@@ -74,6 +76,39 @@ def follow(project, event, *, applied_backup='', undone_backup=''):
             return dict(task_next=step) if step else {}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return {}
+
+
+def delivery(project, data):
+    """Check the latest staged folder from this plan, independent of model-written notes."""
+    if not data.get('latest_stage'):
+        return {}
+    try:
+        parts = w.parts(data['latest_stage'])
+        w.check(len(parts) == 2 and parts[0] == 'Results' and parts[1].startswith('Code-'), 'Invalid stage')
+        root = w.owned(w.owned(w.OUT)/parts[1])
+        record = w.load_record(root)
+        w.check(record and record['kind'] == 'Code' and record['project'].casefold() == project.casefold(),
+                'Invalid project')
+        state = w.latest_summary(root, record)
+        result = dict(folder=state['folder'], integrity=state['integrity'])
+        run = state.get('last_run')
+        tests = state.get('last_test_run', run)
+        if run:
+            result['last_command_passed'] = run['passed']
+            if run.get('outcome'):
+                result['last_outcome'] = run['outcome']
+        elif state['integrity'] == 'recorded files match':
+            result['last_outcome'] = 'no_recorded_run'
+        if tests and tests.get('tests'):
+            result['test_run_passed'] = bool(w.project_run.passing_tests(state))
+            result['test_log'] = tests['log']
+            if tests is not run:
+                result['earlier_test_run'] = True
+        if state['browser_tests']:
+            result['browser_check_passed'] = state['browser_tests'][0]['passed']
+        return dict(latest_stage=result)
+    except (ValueError, TypeError, OSError, KeyError, AttributeError):
+        return dict(latest_stage=dict(integrity='Unavailable. Check the project before reporting success.'))
 
 
 def summary(project):
@@ -113,16 +148,17 @@ def register(workshop):
     @w.tool(write=True)
     def track_task(project: str, goal: str = '', steps: list[str] = [], done: list[int] = [], note: str = '',
                    blocker: str = '', finish: bool = False, lesson: str = '') -> str:
-        """Plan and checkpoint multi-step work so it survives a new chat. Start with goal and steps, then pass done step numbers and a note with evidence. blocker "none" clears it. finish=true closes, with a lesson for next time. Project alone shows the plan."""
+        """Save goal and steps across chats. Pass done numbers and evidence in note. blocker "none" clears it. Close with finish=true and lesson. For read-only status use resume_project."""
         project = w.clean(project.strip())
         clip = lambda v, n: w.redact(' '.join(str(v).split()))[:n]
+        evidence = {}
         with LOCK:
             data = load(project)
             examples = w.learning.similar(project, goal) if goal.strip() else []
             changed = bool(goal.strip() or steps or done or note.strip() or blocker.strip() or finish)
             if goal.strip():
                 w.check(len(steps) <= 15, 'Use at most 15 steps')
-                data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False, started=time.time(), applied_backups=[])
+                data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False, started=time.time(), applied_backups=[], latest_stage='')
             w.check(not steps or data['goal'], 'Give a goal with the steps')
             if steps:
                 w.check(len(steps) <= 15 and all(str(s).strip() for s in steps), 'Use 1 to 15 short steps')
@@ -141,12 +177,14 @@ def register(workshop):
                 left = [n for n, s in enumerate(data['steps'], 1) if not s['done']]
                 w.check(not left, f'Steps {left} are not marked done. Finish them, or pass revised steps that match the work')
                 data['finished'] = True
-                w.learning.finished(project, data['goal'], [s['text'] for s in data['steps']], lesson, data.get('started'), data['applied_backups'])
+                evidence = delivery(project, data)
+                w.learning.finished(project, data['goal'], [s['text'] for s in data['steps']], lesson,
+                                    data.get('started'), data['applied_backups'], evidence.get('latest_stage'))
             if changed:
                 store(project, data)
         found = summary(project)
         if examples:
             found['similar_finished_work'] = examples
-        return w.js(dict(project=project, saved=changed, **(found or dict(status='No plan yet. Start with goal and steps.'))))
+        return w.js(dict(project=project, saved=changed, **evidence, **(found or dict(status='No plan yet. Start with goal and steps.'))))
     # follow, summary and open_names are used by the other tools through this module.
     return track_task

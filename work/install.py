@@ -212,6 +212,34 @@ def current_project_tools(tools):
               and {"repository", "ref"} <= schemas.get("import_github", {}).keys())
 
 
+def installed_tools(a, health):
+    """Refresh a stale listing once, only after checking registration and launching our helper."""
+    from requests import HTTPError
+    sid = a.read(a.T / "server.json")["id"]
+    server = a.MCP + sid
+    try:
+        tools = a.get(server + "/tools")
+    except HTTPError as exc:
+        response = exc.response
+        if response is None or response.status_code != 409 or "refresh" not in response.text.casefold():
+            raise
+    else:
+        if not (ROOT / "Backup-1.6.3.zip").is_file() or current_project_tools(tools):
+            return
+    print("Refreshing the saved Workshop tool list in Unsloth Studio...")
+    if not a.req("POST", server + "/refresh").get("ok"):
+        raise SetupError("Unsloth Studio could not refresh Workshop. Retry from the installed app.")
+    try:
+        tools = a.get(server + "/tools")
+    except HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 409:
+            raise SetupError("The tool list is still unavailable. Restart Unsloth Studio and try again.") from exc
+        raise
+    health.check_tools(tools)
+    if not current_project_tools(tools):
+        raise SetupError("Unsloth Studio still lists the older tools. Restart Windows and retry.")
+
+
 def register(a, health):
     state = registration_state(a)
     before = a.profile()
@@ -220,17 +248,7 @@ def register(a, health):
     if state == "installed":
         print("Already installed here. Checking the saved Workshop without changing settings.")
         a.bridge.launch()
-        if (ROOT / "Backup-1.6.3.zip").is_file():
-            sid = a.read(a.T / "server.json")["id"]
-            tools = a.get(a.MCP + sid + "/tools")
-            if not current_project_tools(tools):
-                print("Refreshing the updated Workshop tool descriptions...")
-                if not a.req("POST", a.MCP + sid + "/refresh").get("ok"):
-                    raise SetupError("Unsloth Studio could not refresh Workshop. Retry from the installed app.")
-                tools = a.get(a.MCP + sid + "/tools")
-                health.check_tools(tools)
-                if not current_project_tools(tools):
-                    raise SetupError("Unsloth Studio still lists the older tools. Restart Windows and retry.")
+        installed_tools(a, health)
         if not (a.D / "Workshop assistant.json").exists():
             print("The private export is missing. Back up your assistant in Unsloth Studio.")
     else:

@@ -239,6 +239,37 @@ class VisualChecksTests(unittest.TestCase):
             row = self.w._cad_vision(fixture(),meta,claim,"fast")
             self.assertIsNone(row["projection"]["round_openings"])
 
+    def test_outline_needs_mesh_pixels_and_independent_observation(self):
+        layout = {"upper left": "FRONT (X-Z)", "upper right": "RIGHT (Y-Z)", "lower left": "TOP (X-Y)"}
+        question = "Is the top view taller than wide?"
+        for other in ("Is the top view wider than tall and flat?", "Is the iso view taller than wide?",
+                      "Is the front view 2x wider than tall?", "Is the top view not taller than wide?"):
+            self.assertIsNone(self.cp.aspect_claim(other, layout))
+        def fixture(rect):
+            im = Image.new("RGB", (800, 800), self.cp.PANEL_BACKGROUND)
+            ImageDraw.Draw(im).rectangle(rect, fill="#305080")
+            buf = io.BytesIO()
+            im.save(buf, format="PNG")
+            return buf.getvalue()
+        png = fixture((40, 480, 339, 629))
+        meta = dict(view_layout=layout, extents_mm=[80, 40, 4], triangles_total=50, triangles_rendered=50)
+        fake = dict(status="inspected", visually_verified=True, model_shape="wider", verdict="mismatch")
+        with patch.object(self.vw, "inspect_bytes", return_value=fake):
+            row = self.w._cad_vision(png, meta, question, "fast")
+            self.assertTrue(row["visually_verified"])
+            self.assertEqual(row["outline"]["verdict"], "mismatch")
+            for rect in ((40, 480, 191, 629), (2, 480, 300, 629), (30, 480, 210, 629)):
+                row = self.w._cad_vision(fixture(rect), meta, question, "fast")
+                self.assertFalse(row["visually_verified"])
+            for change in (dict(extents_mm=[40, 80, 4]), dict(triangles_rendered=40)):
+                row = self.w._cad_vision(png, dict(meta, **change), question, "fast")
+                self.assertFalse(row["visually_verified"])
+            fake.update(model_shape="taller", verdict="match")
+            row = self.w._cad_vision(png, meta, question, "fast")
+            self.assertFalse(row["outline"]["model_agrees"])
+            self.assertEqual(row["vision"]["verdict"], "uncertain")
+            self.assertFalse(row["visually_verified"])
+
     def test_panel_identity_is_limited_to_renderer_facts(self):
         layout = {"upper left": "FRONT (X-Z)", "upper right": "RIGHT (Y-Z)",
                   "lower left": "TOP (X-Y)", "lower right": "ISOMETRIC"}

@@ -86,7 +86,7 @@ internal sealed class Glimmer : Form {
         heading = Add(new Label(),"Glimmer Workshop",28,20,545,46);
         heading.Font = new Font("Segoe UI",20F,FontStyle.Bold);
         detail = Add(new Label(), Registered ?
-            "Start the local helper and open Unsloth Studio. Your saved favorite and existing projects stay in place." :
+            "Start the local helper and open Unsloth Studio. If a task pauses, check the chat for a tool request. Review the action before choosing Allow." :
             "Open Unsloth Studio. Keep the default folder and click Get Started. If Welcome to Unsloth appears, click Skip setup. Leave Unsloth Studio open.",30,75,543,65);
         desktopLink = Add(new LinkLabel(),"Get Unsloth Studio for Windows",30,141,530,27);
         desktopLink.Click += delegate { Open(DesktopUrl); };
@@ -329,7 +329,7 @@ internal sealed class Glimmer : Form {
             heading.Text = "Workshop is ready";
             desktopLink.Visible = false;
             addFiles.Visible = results.Visible = reddit.Visible = true;
-            detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question.";
+            detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question. Check the chat for tool requests.";
             status.Text = (kept ? "Kept your loaded model. " : "") + "All 27 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
             restore.Visible = false;
             copy.Visible = true;

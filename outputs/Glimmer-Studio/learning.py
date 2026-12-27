@@ -327,23 +327,22 @@ def _repair(parent, folder, previous, current, plan):
 def _candidate(db, project, files=None, folder='', sig=''):
     rows = db.execute("SELECT id,sig,error,evidence,seen FROM repairs WHERE project=? AND kind='code' "
                       "AND evidence!='{}' AND failed<=helped+1 AND (?='' OR sig=?) "
-                      "ORDER BY helped-failed DESC, seen DESC, ts DESC LIMIT 24", (project, sig, sig)).fetchall()
-    if not rows:
-        return
-    if files is None:
-        files = w.bundle(folder)[0]
-    # A new written requirement can invalidate an earlier edit even if all visible tests still pass.
-    current = fingerprint(files)
-    matches = []
+                      "ORDER BY helped-failed DESC, seen DESC, ts DESC, id DESC", (project, sig, sig))
+    # Rank only after checking the written contract. Even an old row can conflict.
+    current = best = None
     for ident, _, failure, raw, seen in rows:
+        if current is None:
+            current = fingerprint(files if files is not None else w.bundle(folder)[0])
         info = json.loads(raw)
-        if info.get('project_sha') == current and reusable(info['commands']):
-            if matches and info['edits'] != matches[0]['edits']:
-                return  # Two plausible fixes. Don't pick one for the owner.
-            matches.append(dict(id=f'repair:{ident}', failure=failure, edits=info['edits'], commands=info['commands'],
-                                passing_runs=seen, tests_caught_bug=info['proof'],
-                                note='Past fix for matching project text. Check the current goal, read the target and retest. No edit applied.'))
-    return matches[0] if matches else None
+        if info.get('project_sha') != current or not reusable(info['commands']):
+            continue
+        if best and info['edits'] != best['edits']:
+            return
+        if not best:
+            best = dict(id=f'repair:{ident}', failure=failure, edits=info['edits'], commands=info['commands'],
+                        passing_runs=seen, tests_caught_bug=info['proof'],
+                        note='Past fix for matching project text. Check the current goal, read the target and retest. No edit applied.')
+    return best
 
 
 @safe()
@@ -385,6 +384,15 @@ def ran(project, folder, plan, output, passed, tests=(), snapshot='', proof=None
     answer = {}
     with database() as db:
         last = db.execute('SELECT folder,sig,error,passed,plan,evidence FROM runs WHERE project=? ORDER BY id DESC LIMIT 1', (key,)).fetchone()
+        # A diagnostic on another plan is neither a fix nor evidence against it.
+        # Keep setup learning tied to adjacent runs. Code repairs require the direct parent.
+        parent_run = None
+        if passed and plan and active and folder.startswith('Results/'):
+            parent = (w.load_record(w.OUT.parent/folder) or {}).get('source')
+            if parent:
+                parent_run = db.execute('SELECT folder,sig,error,passed,plan,evidence FROM runs '
+                                        'WHERE project=? AND folder=? AND plan=? ORDER BY id DESC LIMIT 1',
+                                        (key, parent, plan_text)).fetchone()
         db.execute('INSERT INTO runs(project,folder,sig,error,passed,plan,ts,evidence) VALUES(?,?,?,?,?,?,?,?)',
                    (key, folder, sig, error, int(passed), plan_text, now, json.dumps(evidence)))
         db.execute('DELETE FROM runs WHERE project=? AND id NOT IN (SELECT id FROM runs WHERE project=? ORDER BY id DESC LIMIT 60)', (key, key))
@@ -392,13 +400,16 @@ def ran(project, folder, plan, output, passed, tests=(), snapshot='', proof=None
             db.execute('INSERT INTO commands(project,plan,passes,fails,ts) VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET passes=passes+excluded.passes, fails=fails+excluded.fails, ts=excluded.ts',
                        (key, plan_text, int(passed), int(not passed), now))
         hinted = _shown.pop('run:'+key, None)
-        if last and not last[3] and last[1] and passed and plan:
-            before = json.loads(last[4])
-            change = _setup(before, plan) if folder == last[0] and reusable(before) else ''
-            kind, info = 'setup', {}
-            if before == plan:
-                info = _repair(last[0], folder, json.loads(last[5]), evidence, plan) or {}
+        if passed and plan:
+            change, kind, info = '', 'setup', {}
+            if last and not last[3] and last[1] and folder == last[0]:
+                before = json.loads(last[4])
+                if reusable(before):
+                    change = _setup(before, plan)
+            if parent_run and not parent_run[3] and parent_run[1]:
+                info = _repair(parent_run[0], folder, json.loads(parent_run[5]), evidence, plan) or {}
                 if info:
+                    last = parent_run
                     edit = info['edits'][0]
                     kind = 'code'
                     change = edit['file']+': - '+edit['old'].strip()+' | + '+edit['new'].strip()
@@ -456,7 +467,7 @@ def _words(text):
 
 
 @safe()
-def finished(project, goal, steps, lesson, started=None, backups=None):
+def finished(project, goal, steps, lesson, started=None, backups=None, stage=None):
     """Only attach a run recorded during this plan. Legacy tasks lack a start time."""
     key = project.casefold()
     receipts = [r['backup'] for r in (backups or [])]
@@ -465,8 +476,12 @@ def finished(project, goal, steps, lesson, started=None, backups=None):
     if re.search(r'(?i)https?://|\bwww\.', lesson):
         lesson = ''
     with database() as db:
-        last = db.execute('SELECT passed,plan FROM runs WHERE project=? AND ts>=? ORDER BY id DESC LIMIT 1',
+        last = db.execute('SELECT passed,plan,folder FROM runs WHERE project=? AND ts>=? ORDER BY id DESC LIMIT 1',
                           (key, started)).fetchone()
+        # A later passing command on an older folder cannot certify the delivered stage.
+        if stage is not None and (not last or last[2] != stage.get('folder') or not stage.get('last_command_passed')
+                                  or stage.get('test_run_passed') is False or stage.get('browser_check_passed') is False):
+            last = None
         plan = last[1] if last and last[0] and reusable(json.loads(last[1])) else '[]'
         db.execute('DELETE FROM recipes WHERE project=? AND goal=?', (key, goal))
         db.execute('INSERT INTO recipes(project,goal,steps,plan,lesson,verified,ts,backups,undone) VALUES(?,?,?,?,?,?,?,?,?)',
@@ -494,6 +509,8 @@ def similar(project, goal):
             score = weight/max(1, len(want | title)) + (.15 if name == key else 0) + (.05 if verified else 0)
             if shared >= 2 and score >= .25 or name == key and shared >= 1 and lesson and score >= .3:
                 item = dict(goal=old[:200], steps=parts[:8], ended='commands passed' if verified else 'no passing run recorded')
+                item['scope'] = ('Earlier task here. Recheck current requirements.' if name == key else
+                                 'Different project. Reuse the method only, not its values or paths.')
                 if lesson:
                     item['lesson'] = lesson
                 if name == key and reusable(json.loads(plan)):

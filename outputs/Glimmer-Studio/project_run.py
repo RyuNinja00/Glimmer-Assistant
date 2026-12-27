@@ -5,6 +5,7 @@ the run. It is not a security sandbox. The owner can turn it off in Run settings
 Unsloth Studio's own tool approval still applies.
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, tempfile, threading, time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 import test_results
@@ -417,8 +418,9 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
             report = test_results.summary(output)
             if report:
                 row['tests'] = report
-            if row['exit_code'] == 0 and (ran_no_tests(args, output, cwd) or
-                                          (report and report['total'] == report['skipped'])):
+            # Recent unittest and pytest can exit with code 5 for empty discovery.
+            if row['exit_code'] in (0, 5) and (ran_no_tests(args, output, cwd) or
+                                               (report and report['total'] == report['skipped'])):
                 row['no_tests_ran'] = True
             row = dict(command=shown, **row, output=output)
             hint = advice(output, row)
@@ -428,6 +430,24 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
             if row['exit_code'] != 0 or row.get('no_tests_ran'):
                 break
     return rows
+
+
+def run_outcome(rows, passed, tests):
+    """A returned tool result is not evidence that the test process ran."""
+    last = rows[-1]
+    if last.get('stopped') == 'could not start':
+        return 'not_started'
+    if last.get('stopped'):
+        return 'interrupted'
+    if any(t['failed'] for t in tests):
+        return 'tests_failed'
+    if last.get('no_tests_ran'):
+        return 'no_active_tests'
+    if not passed:
+        return 'command_failed'
+    if tests and all(t['passed'] for t in tests):
+        return 'tests_passed'
+    return 'command_passed'
 
 
 def test_failure(output):
@@ -474,11 +494,23 @@ def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
     return result
 
 
+@contextmanager
+def stage_context(w, staged, folder):
+    """Do not lose a successful stage when setup or command resolution then fails."""
+    try:
+        yield
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        if not staged:
+            raise
+        raise w.Feedback(f'Edits staged in {folder}. Run incomplete. Retry commands on that folder '
+                         f'without repeating edits. {w.explain(exc)}') from exc
+
+
 def register(w):
     @w.tool(write=True, online=True, destructive=True)
     def run_project(folder: str, commands: list[str], timeout_seconds: int = 120, input_text: str = '',
                     edits: list[dict[str, Any]] = [], break_code: list[dict[str, Any]] = []) -> str:
-        """Run tests, scripts or builds in a throwaway copy of Inbox/Name or Results/Code-... and return the output. edits (as in revise_project) are staged first. To prove tests catch a bug, put the bug in break_code (same form): tried after a pass, never saved. Example: ["npm install","npm test"]. No shell pipes."""
+        """Run commands in a throwaway copy of Inbox/Name or Results/Code-... Use the project test command. Optional edits (revise_project format) stage a copy first. Return the tested folder. break_code tries a temporary bug after a pass. No shell pipes."""
         cfg = settings()
         w.check(cfg['enabled'] == 'on', 'The owner turned off project runs in Run settings.json')
         w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
@@ -502,10 +534,21 @@ def register(w):
                         'It must change the code under test, not the tests')
             except (ValueError, OSError) as exc:
                 broken, problem = None, 'break_code was not tried. '+w.explain(exc)
-        with tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
+        with stage_context(w, staged, folder), tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
             scratch = Path(temp).resolve()/'project'
             scratch.mkdir()
             project, tally = assemble(w, folder, scratch)
+            # Bind the run to the manifest only if this is the recorded copy.
+            manifest_sha = ''
+            if folder.startswith('Results/'):
+                try:
+                    root = w.owned(w.OUT.parent/folder)
+                    record = w.load_record(root)
+                    if record:
+                        verified_manifest(w, root, record)
+                        manifest_sha = record['manifest_sha256']
+                except (ValueError, OSError, TypeError, AttributeError, KeyError):
+                    pass  # Still run user-edited copies, without attaching stale proof.
             before = stamp(scratch)
             snapshot = w.learning.snapshot(folder)
             deadline = time.monotonic()+timeout_seconds
@@ -518,13 +561,12 @@ def register(w):
             passed = (all(r['exit_code'] == 0 and not r.get('no_tests_ran') for r in rows)
                       and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
                       and not any(t['failed'] for t in tests))
+            outcome = run_outcome(rows, passed, tests)
             if broken and passed:
                 try:
                     tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
                 except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                     problem = 'The second run was inconclusive. '+w.explain(exc)
-            source = w.BOX.parent/Path(*w.parts(folder.rstrip('/\\')))
-            manifest = source/'verification.json'
             with w.pending('Run') as (tmp, final):
                 saved, unsaved, size = [], [], 0
                 for name in sorted(made):
@@ -546,9 +588,9 @@ def register(w):
                 (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
                 (tmp/'run.json').write_text(w.js(dict(
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
-                    tests=tests, replay=replay,
+                    tests=tests, replay=replay, outcome=outcome,
                     **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
-                    manifest_sha256=w.digest(manifest.read_bytes()) if manifest.is_file() else '',
+                    manifest_sha256=manifest_sha,
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
         # A command requiring private stdin cannot be reproduced from the plan alone.
         learned = w.learning.ran(project, folder, [] if input_text else replay, rows[-1]['output'], passed, tests=tests,
@@ -556,7 +598,23 @@ def register(w):
         # Give the last command, which decides the outcome, most of the space.
         for index, row in enumerate(rows):
             row['output'] = clip(row['output'], SHOWN if index == len(rows)-1 else 900)
-        result = dict(project=project, folder=folder, passed=passed, commands=rows, log=w.rel(final/'log.txt'))
+        result = dict(project=project, folder=folder, passed=passed, outcome=outcome, log=w.rel(final/'log.txt'))
+        if outcome == 'not_started':
+            result['next'] = ('The last command never started. Check its error and the documented project command. '
+                              'Retry run_project on this same folder without repeating edits.')
+        elif outcome == 'no_active_tests':
+            result['next'] = 'No active tests ran in the last step. Check discovery and skips. Retry on this same folder.'
+        if folder.startswith('Results/'):
+            result['matches_manifest'] = bool(manifest_sha)
+            if not passed:
+                result.setdefault('next', 'Keep this folder for diagnosis. Retry commands on it without repeating staged edits.')
+            elif not manifest_sha:
+                result['next'] = 'Copy differs from its manifest. Stage and retest before relying on this result.'
+            elif tests and all(t['passed'] for t in tests):
+                result['next'] = 'Report this exact tested folder. Any further copy or edit needs its own checks.'
+            else:
+                result['next'] = 'Commands finished. No active test pass confirmed for this run.'
+        result['commands'] = rows
         if tests:
             result['tests'] = tests
         if staged:
@@ -574,30 +632,76 @@ def register(w):
             result.update(not_saved=unsaved[:8], not_saved_count=len(unsaved))
         if tally['skipped']:
             result['left_out_of_run'] = sorted(set(tally['skipped']))[:8]
-        result.update(w.tasks.follow(project, f"Ran {rows[-1]['command']} on {folder}: "
-                                              + ('passed' if passed else f"failed, exit {rows[-1]['exit_code']}")))
+        result.update(w.tasks.follow(project, f"{rows[-1]['command']} on {folder}: {outcome.replace('_', ' ')}"))
         return w.js(result)
     return run_project
 
 
-def last_run(w, project, folder='', manifest_sha=''):
-    """The newest run of this exact staged copy. A run of an older copy never counts."""
-    best = None
+def verified_manifest(w, root, record):
+    """Check the staged files, including additions. No traversal through links."""
+    prefix = w.rel(root) + '/'
+    raw = w.locate(prefix+'verification.json').read_bytes()
+    w.check(w.digest(raw) == record['manifest_sha256'], 'Changed manifest')
+    manifest = json.loads(raw)
+    w.check(0 < len(manifest) <= w.MAX_TEXT_FILES+w.MAX_IMAGES, 'Invalid manifest')
+    pending = [root]
+    visited = 0
+    while pending:
+        for path in pending.pop().iterdir():
+            visited += 1
+            w.check(visited <= 6000 and not path.is_symlink() and not path.is_junction(), 'Changed tree')
+            if path.is_dir():
+                pending.append(w.owned(path))
+            elif path.parent != root or path.name not in (w.TRACK, w.BASE, 'changes.diff', 'verification.json'):
+                w.check(w.rel(path) in manifest, 'Additional file')
+    for name, info in manifest.items():
+        w.check(name.startswith(prefix) and w.digest(w.locate(name, w.TEXT | w.ASSETS).read_bytes()) == info['sha256'],
+                'Changed file')
+    return manifest
+
+
+def run_history(w, project, folder, manifest_sha):
+    """Separate the last command from earlier test evidence on the same copy."""
+    best = tested = None
     for p in w.owned(w.OUT).glob('Run-*/run.json'):
         try:
             data = json.loads(p.read_bytes())
             if (data['folder'] != folder or data['manifest_sha256'] != manifest_sha or
                     data['project'].casefold() != project.casefold()):
                 continue
-            if best is None or data['created_ns'] > best[0]:
+            has_tests = bool(data.get('tests'))
+            recent = best is None or data['created_ns'] > best[0]
+            recent_test = has_tests and (tested is None or data['created_ns'] > tested[0])
+            if recent or recent_test:
                 commands = data.get('replay') or [c['command'] for c in data['commands']]
                 result = dict(passed=data['passed'] is True, commands=[public_command(w, c) for c in commands[:12]],
                               log=w.rel(p.parent/'log.txt'))
+                if data.get('outcome') in ('not_started', 'interrupted', 'tests_failed', 'no_active_tests',
+                                            'command_failed', 'tests_passed', 'command_passed'):
+                    result['outcome'] = data['outcome']
                 if data.get('tests'):
                     result['tests'] = data['tests']
                 if 'tests_caught_bug' in data:
                     result['tests_caught_bug'] = data['tests_caught_bug'] is True
-                best = (data['created_ns'], result)
+                if recent:
+                    best = (data['created_ns'], result)
+                if recent_test:
+                    tested = (data['created_ns'], result)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-    return best[1] if best else None
+    history = {}
+    if best:
+        history['last_run'] = best[1]
+        if tested and tested[0] != best[0]:
+            history['last_test_run'] = tested[1]
+    return history
+
+
+def passing_tests(summary):
+    run = summary.get('last_test_run', summary.get('last_run', {}))
+    if run.get('passed') and run.get('tests') and all(t.get('passed') and not t.get('failed') for t in run['tests']):
+        return run
+
+
+def last_run(w, project, folder='', manifest_sha=''):
+    return run_history(w, project, folder, manifest_sha).get('last_run')

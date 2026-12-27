@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness_rc4 import Workspace, learning, w
 import paired_hard
 import test_results
+from live_metrics import RequestClock, read_stream, complete_calls
 
 CODE = "def charge(count):\n    return 8 if count >= 5 else 12\n"
 TEST = ("import unittest\nfrom rates import charge\n"
@@ -24,6 +25,46 @@ TEST = ("import unittest\nfrom rates import charge\n"
         "    def test_bulk(self): self.assertEqual(charge(6), 8)\n")
 FIX = [dict(file="rates.py", old=">= 5", new="> 5")]
 CMD = ["python -m unittest"]
+
+
+class LiveMetrics(unittest.TestCase):
+    def test_split_unicode_call_and_usage(self):
+        now = iter([1, 1.2, 1.3, 1.4, 2])
+        clock = RequestClock(lambda: next(now))
+        args = json.dumps({"file": "Inbox\\résumé.txt"}, ensure_ascii=False)
+        frames = [{"reasoning_content": "hidden"},
+                  {"tool_calls": [{"index": 0, "id": "a", "function": {"name": "read_", "arguments": args[:9]}}]},
+                  {"tool_calls": [{"index": 0, "function": {"name": "file", "arguments": args[9:]}}]}]
+        data = [{"choices": [{"delta": d}]} for d in frames]
+        data += [{"choices": [{"finish_reason": "tool_calls"}]},
+                 {"usage": {"prompt_tokens": 321}, "timings": {"cache_n": 0}}]
+        lines = [b"data: "+json.dumps(f).encode() for f in data]+[b"data: [DONE]"]
+        choice, usage, timings = read_stream(lines, clock)
+        calls = choice["message"]["tool_calls"]
+        self.assertEqual(calls[0]["function"], {"name": "read_file", "arguments": args})
+        seen = set()
+        self.assertTrue(complete_calls(calls, choice["finish_reason"], seen))
+        self.assertFalse(complete_calls(calls, choice["finish_reason"], seen))
+        self.assertEqual(usage["prompt_tokens"], 321)
+        row = clock.finish(timings)
+        self.assertEqual((row["first_delta"], row["first_useful"], row["seconds"]), (.2, .3, 1))
+        self.assertEqual(row["cache_n"], 0)
+        self.assertIsNone(row["draft_n"])
+        self.assertNotIn("hidden", repr(row))
+
+    def test_disconnect_and_incomplete_batches(self):
+        call = {"id": "write", "function": {"name": "stage_code", "arguments": "{}"}}
+        chunk = b"data: "+json.dumps({"choices": [{"delta": {"tool_calls": [call]}}]}).encode()
+        end = b'data: {"choices":[{"finish_reason":"tool_calls"}]}'
+        for frames in ([chunk], [chunk, end], [chunk, b"data: [DONE]"],
+                       [chunk, end, chunk, b"data: [DONE]"], [chunk, b'data: {"error":true}']):
+            with self.assertRaises(ValueError):
+                read_stream(frames, RequestClock())
+        for batch in ([call, call], [dict(call, id="")], [call, dict(call, function={})]):
+            seen = set()
+            self.assertFalse(complete_calls(batch, "tool_calls", seen))
+            self.assertFalse(seen)
+        self.assertFalse(complete_calls([call], "length", set()))
 
 
 class Repeat(Workspace):
@@ -40,6 +81,138 @@ class Repeat(Workspace):
         out = self.run_check(edits=FIX)
         self.assertTrue(out["passed"])
         return out
+
+    def test_resume_between_approval_steps_does_not_invent_results(self):
+        # A pending or denied client action never reached the server. Simulate
+        # that boundary by withholding the call, then use a new MCP session.
+        self.ok("track_task", project="Flyer", goal="Check page", steps=["Stage", "Test"])
+        state = self.ok("resume_project", project="Flyer")
+        self.assertIsNone(state["latest"])
+        self.assertIn("Stage", state["task"]["next"])
+        page = self.ok("stage_code", project="Flyer", files={"index.html": "<p>Ready</p>"})
+        self.ok("track_task", project="Flyer", done=[1])
+        state = self.ok("resume_project", project="Flyer")
+        self.assertEqual(state["latest"]["folder"], page["relative_folder"])
+        self.assertEqual(state["latest"]["browser_tests"], [])
+        self.assertIn("Test", state["task"]["next"])
+        self.assertFalse(state["task"]["finished"])
+        self.assertEqual(len(list(w.OUT.glob("Code-*"))), 1)
+
+    def test_finish_checks_the_last_stage_not_the_note_or_older_run(self):
+        self.ok("track_task", project="Orders", goal="Fix rates", steps=["Test"])
+        good = self.teach()
+        bad = self.run_check(good["folder"], edits=[dict(file="rates.py", old="> 5", new=">= 5")])
+        self.assertTrue(self.run_check(good["folder"])["passed"])
+        out = self.ok("track_task", project="Orders", done=[1], note="All tests passed", finish=True)
+        self.assertEqual(out["latest_stage"]["folder"], bad["folder"])
+        self.assertFalse(out["latest_stage"]["test_run_passed"])
+        with learning.database() as db:
+            self.assertEqual(db.execute("SELECT verified,plan FROM recipes WHERE project='orders'").fetchone(), (0, "[]"))
+        self.ok("track_task", project="Orders", goal="Review")
+        self.assertNotIn("latest_stage", self.ok("track_task", project="Orders", finish=True))
+        self.ok("track_task", project="Orders", goal="Fix rates again")
+        good = self.run_check(edits=FIX)
+        out = self.ok("track_task", project="Orders", finish=True)
+        self.assertTrue(out["latest_stage"]["test_run_passed"])
+        self.assertEqual(out["latest_stage"]["folder"], good["folder"])
+
+    def test_retry_setup_failure_keeps_exact_stage(self):
+        with patch.object(w.project_run, "assemble", side_effect=OSError("Copy interrupted")):
+            reason = self.fails("run_project", "Edits staged", "without repeating edits", folder=self.folder,
+                                edits=FIX, commands=CMD)
+        latest = self.ok("resume_project", project="Orders")["latest"]
+        self.assertIn(latest["folder"], reason)
+        self.assertNotIn("last_run", latest)
+        self.assertTrue(self.run_check(latest["folder"])["passed"])
+        self.assertEqual(len(list(w.OUT.glob("Code-*"))), 1)
+        self.assertEqual((self.src/"rates.py").read_text(), CODE)
+
+    def test_retry_failed_start_on_same_stage_and_show_outcome(self):
+        self.ok("track_task", project="Orders", goal="Fix rates")
+        with patch.object(w.project_run, "resolve", side_effect=ValueError("Unavailable command")):
+            stopped = self.run_check(edits=FIX)
+        self.assertEqual(stopped["outcome"], "not_started")
+        self.assertFalse(stopped["passed"])
+        self.assertIn("without repeating edits", stopped["next"])
+        stage = stopped["folder"]
+        self.assertTrue(stopped["matches_manifest"])
+        self.assertEqual(self.ok("resume_project", project="Orders")["latest"]["last_run"]["outcome"], "not_started")
+        self.assertEqual(self.run_check(stage, commands=["python -m unittest discover -p nothing.py"])["outcome"],
+                         "no_active_tests")
+        self.assertEqual(self.run_check(stage)["outcome"], "tests_passed")
+        self.assertEqual(self.run_check(stage, commands=["python --version"])["outcome"], "command_passed")
+        receipt = self.ok("track_task", project="Orders", finish=True)["latest_stage"]
+        self.assertTrue(receipt["test_run_passed"] and receipt["earlier_test_run"])
+        self.assertEqual(receipt["last_outcome"], "command_passed")
+        self.assertEqual(len(list(w.OUT.glob("Code-*"))), 1)
+
+    def test_documented_check_is_a_fixed_suggestion_only(self):
+        doc = self.src/"CURRENT.md"
+        doc.write_text("For this project run only: python -m unittest.\n")
+        checks = self.ok("project_map", folder=self.folder)["suggested_checks"]
+        self.assertEqual(checks[0], CMD)
+        self.assertIn("*test*.py", checks[1][0])
+        self.assertEqual(self.run_check(commands=checks[0])["outcome"], "tests_failed")
+        self.assertEqual(self.ok("revise_project", folder=self.folder, edits=FIX)["suggested_checks"][0], CMD)
+        for other in ("Never run: python -m unittest", "Tests: python -m unittest && echo other",
+                      "Tests: python -m unittest discover -s other", "Tests: python -m unittest; echo other"):
+            doc.write_text(other)
+            self.assertNotIn(CMD, self.ok("project_map", folder=self.folder)["suggested_checks"])
+
+    def test_modified_run_cannot_certify_restored_copy(self):
+        folder = self.ok("revise_project", folder=self.folder, edits=[])["relative_folder"]
+        path = w.OUT.parent/folder/"rates.py"
+        original = path.read_bytes()
+        path.write_text(CODE.replace(">=", ">"))
+        run = self.run_check(folder)
+        self.assertTrue(run["passed"])
+        self.assertFalse(run["matches_manifest"])
+        path.write_bytes(original)
+        self.assertNotIn("last_run", self.ok("resume_project", project="Orders")["latest"])
+
+    def test_interleaved_diagnostic_keeps_same_plan_evidence(self):
+        self.assertFalse(self.run_check()["passed"])
+        self.assertTrue(self.run_check(commands=["python -V"])["passed"])
+        self.assertTrue(self.run_check(edits=FIX)["passed"])
+        self.assertIn("repair_candidate", self.ok("project_map", folder=self.folder))
+
+    def test_old_matching_and_conflicting_repairs(self):
+        self.teach()
+        with learning.database() as db:
+            project, sig, raw = db.execute("SELECT project,sig,evidence FROM repairs").fetchone()
+            for i in range(28):
+                other = dict(json.loads(raw), project_sha=str(i))
+                db.execute("INSERT INTO repairs(project,sig,kind,change,seen,evidence) VALUES(?,?,'code',?,5,?)",
+                           (project, sig, str(i), json.dumps(other)))
+        self.assertIn("repair_candidate", self.ok("project_map", folder=self.folder))
+        with learning.database() as db:
+            other = json.loads(raw)
+            other["edits"][0]["new"] = "    return 12"
+            db.execute("INSERT INTO repairs(project,sig,kind,change,seen,evidence) VALUES(?,?,'code','other',8,?)",
+                       (project, sig, json.dumps(other)))
+        self.assertNotIn("repair_candidate", self.ok("project_map", folder=self.folder))
+
+    def test_version_query_does_not_clear_failed_tests(self):
+        good = self.teach()
+        bad = self.run_check(good["folder"], edits=[dict(file="rates.py", old="> 5", new=">= 5")])
+        self.assertTrue(self.run_check(bad["folder"], commands=["python -V"])["passed"])
+        out = self.ok("resume_project", project="Orders")
+        for item in (out["latest"], self.ok("apply_project", folder=bad["folder"])):
+            self.assertTrue(item["last_run"]["passed"])
+            self.assertFalse(item["last_test_run"]["passed"])
+        self.assertEqual(out["previous_passing_run"]["folder"], good["folder"])
+
+    def test_added_file_invalidates_recorded_run(self):
+        good = self.teach()
+        (w.OUT.parent/good["folder"]/"injected.py").write_text("extra = True")
+        latest = self.ok("resume_project", project="Orders")["latest"]
+        self.assertNotIn("last_run", latest)
+        self.assertNotIn("last_test_run", latest)
+        self.assertNotEqual(latest["integrity"], "recorded files match")
+
+    def test_read_only_project_shorthand(self):
+        self.assertEqual(self.ok("project_map", folder="Orders")["folder"], self.folder)
+        self.assertIn("rates.py", json.dumps(self.ok("search_project", folder="Orders", query="charge")))
 
     def test_from_first_failure_to_next_chat(self):
         first = self.run_check()

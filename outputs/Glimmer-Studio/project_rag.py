@@ -670,7 +670,7 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
     resolved_folder = folder.strip().rstrip('/\\')
     resolved_project = project.strip()
     if resolved_folder:
-        comps = w.parts(resolved_folder)
+        comps = w.parts(w.read_scope(resolved_folder))
         w.check(len(comps) >= 2 and comps[0] in ('Inbox', 'Results'), 'Choose one subfolder such as Inbox/RateDemo or Results/Code-...')
         resolved_folder = '/'.join(comps)
         base = w.owned(w.BOX if comps[0] == 'Inbox' else w.OUT)

@@ -306,6 +306,22 @@ class Speed(unittest.TestCase):
         self.assertEqual(best, self.BASE)
         self.assertIn("no drafter", next(r["skipped"] for r in rows if "drafter" in r["name"]))
 
+    def test_unknown_drafter_cannot_win_and_confirmed_dflash_can(self):
+        for kind in (None, "dflash", "dflash2"):
+            class Fake:
+                def load(self, options):
+                    self.spec = options["speculative_type"]
+                    return dict(active_model="m", context_length=49152, speculative_type=self.spec,
+                                spec_drafter_kind=kind if self.spec == "dflash" else None)
+            def trial(studio, model):
+                duration = 4 if studio.spec == "dflash" else 8
+                return dict(first_read_s=1, follow_up_s=1, tokens_per_s=40, step_s=duration, steps=[duration]*4)
+            best, rows, _ = speed_tune.tune(Fake(), self.BASE, trial, lambda: None, lambda *_: None)
+            record = next(r for r in rows if r["name"] == "Speculation: drafter")
+            self.assertEqual(record["drafter_kind"], kind)
+            self.assertEqual("skipped" in record, kind is None)
+            self.assertEqual(best["speculative_type"], "dflash" if kind else "auto")
+
     def test_noise_is_not_a_gain(self):
         """Every setting is equally fast. The spread is the one measured on the owner's 4070 Ti, about 6% of a step."""
         kept = 0

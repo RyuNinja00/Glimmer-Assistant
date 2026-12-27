@@ -12,6 +12,8 @@ import zipfile
 BASE_EXE = "36fd152fc579b07fc7ad366c6c73dce1c0b641a1e3ba934181b6f332d2025652"
 BASE_SUM = "9c3dd86b25d69190a1ce40232bf5fe31ede408d0e7f851cbe272d607ce9a0216"
 BACKUP = "Backup-1.6.3.zip"
+NEW_SETTINGS = {f"outputs/Glimmer-Studio/{feature} settings.json" for feature in ("Learning", "RAG", "Run", "Vision")}
+KEPT = "preserved-setting-names.txt"
 
 
 def require(ok, message):
@@ -61,9 +63,12 @@ def switch(root, package, restore):
     backup = root/BACKUP
     exists = current(backup) is not None
     require(exists or not restore, "No matching backup here.")
+    preserved = set()
     if exists:
         with zipfile.ZipFile(backup) as saved:
             old_sum = saved.read("SHA256SUMS")
+            if KEPT in saved.namelist():
+                preserved = NEW_SETTINGS.intersection(saved.read(KEPT).decode("utf8").splitlines())
     else:
         require(current(root/"SHA256SUMS") == BASE_SUM and current(root/"Glimmer.exe") == BASE_EXE,
                 "Only the original signed Glimmer 1.6.3 download can be updated here.")
@@ -85,15 +90,24 @@ def switch(root, package, restore):
                 "The new package did not verify.")
         path = root/name
         value = current(path)
+        # Leave user-created settings alone, even on rollback. Remove only
+        # pristine factory defaults first installed by this upgrade.
+        if name in NEW_SETTINGS and name not in old and value is not None:
+            if not exists or name in preserved or value != new[name]:
+                preserved.add(name)
+                continue
         require(value == old.get(name) or (exists and value == new[name]),
                 "An installed file differs from the releases. Keep your changes and see Setup help.")
         before[name] = value
+    names = list(before)
     if not exists:
         # Exclusive creation and verification precede the first replacement.
         with tempfile.NamedTemporaryFile(dir=root, delete=False) as temp:
             temp_path = Path(temp.name)
         try:
             with zipfile.ZipFile(temp_path, "w", zipfile.ZIP_DEFLATED) as saved:
+                if preserved:
+                    saved.writestr(KEPT, "\n".join(sorted(preserved)))
                 for name in names:
                     if name in old:
                         saved.write(root/name, name)

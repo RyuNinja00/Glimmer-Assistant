@@ -780,18 +780,21 @@ class VisionManager:
         if mode in ('verify', 'describe'):
             cache_question = re.sub(r'^(What|Where|How|Which|Is|Are|Does|Do|Can) ', lambda m: m[0].lower(), question)
         system = SYSTEM_PROMPTS[mode]
-        identity = count = None
+        identity = count = aspect = None
         if cad_layout:
             # Supplied only by our own STL renderer. User files and web images
             # never provide system text, even if their PNG metadata names views.
-            from cad_preview import panel_identity, hole_claim
+            from cad_preview import panel_identity, hole_claim, aspect_claim
             identity = panel_identity(question, cad_layout)
             count = hole_claim(question, cad_layout)
+            aspect = aspect_claim(question, cad_layout)
             if identity:
                 # Identify the printed label independently. Neither the expected
                 # label nor the proposed identity is passed to the image model.
                 system = ('Transcribe the projection name printed at the top left of this CAD panel. '
                           'Reply with just one word: FRONT, RIGHT, TOP, ISOMETRIC or UNCERTAIN.')
+            elif aspect:
+                system = 'Compare the blue part silhouette in one CAD panel. Ignore labels and blank margins.'
             elif count:
                 # Ask independently. Neither the claim nor the renderer count
                 # should prime a small model to repeat the proposed number.
@@ -813,9 +816,9 @@ class VisionManager:
                 return cached_out
 
         # Preprocess image before acquiring the worker slot so encoding overlaps cleanly.
-        if identity or count:
+        if identity or count or aspect:
             from cad_preview import panel_crop
-            data = panel_crop(data, (identity or count)['position'])
+            data = panel_crop(data, (identity or count or aspect)['position'])
         encoded, mime, resized, preprocess_ms = preprocess_for_vision(data, chosen_detail)
         data_uri = f'data:{mime};base64,' + base64.b64encode(encoded).decode('ascii')
         prompt_text = question or {
@@ -826,6 +829,8 @@ class VisionManager:
         }[mode]
         if identity:
             prompt_text = 'Read the printed view name. Omit the axes.'
+        elif aspect:
+            prompt_text = 'Is the blue part wider than tall or taller than wide? Reply only WIDER, TALLER or UNCERTAIN.'
         elif count:
             prompt_text = 'Count the pale circular holes in the blue part. Give the number in digits.'
         payload = {
@@ -947,6 +952,11 @@ class VisionManager:
             result['panel_read'] = label if label in ('front', 'right', 'top', 'isometric') else None
             result['verdict'] = ('uncertain' if not result['panel_read'] else
                                  'match' if label == identity['claimed_view'] else 'mismatch')
+        elif aspect:
+            shape = text.strip().strip('*. ').casefold()
+            result['model_shape'] = shape if shape in ('wider', 'taller') else None
+            result['verdict'] = ('uncertain' if not result['model_shape'] else
+                                 'match' if shape == aspect['claimed'] else 'mismatch')
         elif count:
             match = re.fullmatch(r'\s*(\d{1,4})[.]?\s*', text)
             found = int(match[1]) if match else None

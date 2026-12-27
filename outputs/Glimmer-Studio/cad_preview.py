@@ -15,7 +15,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 HEADER_HEIGHT = 36
 PANEL_BACKGROUND = (244, 246, 249)
@@ -81,6 +81,56 @@ def hole_claim(question, layout):
     if side and matches[0] != ('upper' if vertical in ('top', 'upper') else 'lower') + ' ' + side:
         return None
     return dict(position=matches[0], claimed=int(amount) if amount.isdecimal() else words.index(amount))
+
+
+def aspect_claim(question, layout):
+    """A single orthographic silhouette comparison, without dimensions or compound claims."""
+    match = re.fullmatch(
+        r'is (?:the )?(?:part in (?:the )?)?(top|front|right) view (wider than tall|taller than wide)[?.]?',
+        ' '.join(question.casefold().split()))
+    if not match:
+        return None
+    view, phrase = match.groups()
+    positions = [p for p, label in layout.items() if label.split()[0].lower() == view]
+    if len(positions) == 1:
+        return dict(position=positions[0], view=view, claimed=phrase.split()[0])
+
+
+def silhouette(panel):
+    """Measure the visible outline without the renderer's border, label or caption."""
+    with Image.open(io.BytesIO(panel)) as image:
+        w, h = image.size
+        if min(w, h) < 96:
+            return None
+        body = image.crop((3, 27, w-3, h-21)).convert('RGB')
+    box = ImageChops.difference(body, Image.new('RGB', body.size, PANEL_BACKGROUND)).getbbox()
+    if not box or not min(box[:2]) or box[2] >= body.width or box[3] >= body.height:
+        return None
+    width, height = box[2]-box[0], box[3]-box[1]
+    if min(width, height) < 6 or abs(width-height) <= max(3, .05*max(width, height)):
+        return None
+    return dict(width_px=width, height_px=height, shape='wider' if width > height else 'taller')
+
+
+def aspect_evidence(png, meta, claim):
+    """Independently compare the rendered silhouette with the corresponding mesh axes."""
+    i, j = {'front': (0, 2), 'right': (1, 2), 'top': (0, 1)}[claim['view']]
+    x, y = (meta['extents_mm'][k] for k in (i, j))
+    result = dict(**claim, axes='XYZ'[i]+'XYZ'[j], spans_mm=[x, y], verdict='uncertain',
+                  scope='Overall projected outline only. No fit or feature dimensions inferred.')
+    if meta['triangles_rendered'] != meta['triangles_total'] or min(x, y) <= 0:
+        return result
+    outline = silhouette(panel_crop(png, claim['position']))
+    if not outline:
+        return result
+    result.update(outline)
+    # Allow raster rounding in the smaller span, but never accept opposite axes.
+    width, height = outline['width_px'], outline['height_px']
+    if ((x > y) != (width > height) or abs(x-y) <= .05*max(x, y)
+            or abs(x*height-y*width) > 4*max(x, y)):
+        return result
+    result['verdict'] = 'match' if claim['claimed'] == outline['shape'] else 'mismatch'
+    return result
 
 
 def round_openings(panel):

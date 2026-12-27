@@ -91,6 +91,43 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    if(dialog||challenge.test(s.dialogs)||challenge.test(s.lead)||challenge.test(s.title))return 'manual_review';
    return '';
   }
+  // GET forms and links can update a single-page app without navigation.
+  // Give real document requests their full budget. A changed body alone
+  // is evidence of a page update, never proof that the action succeeded.
+  async function observeAction(action,timeout){
+   const pending=new Set();
+   const start=req=>{if(['document','fetch','xhr'].includes(req.resourceType()))pending.add(req)};
+   const end=req=>pending.delete(req);
+   const body=()=>page.evaluate(()=>(document.body?.innerText||'').trim().slice(0,24000));
+   const original=await body(),deadline=Date.now()+timeout;
+   let navigated=false,previous=original,since=0;
+   const frame=f=>{if(f===page.mainFrame())navigated=true};
+   page.on('request',start).on('requestfinished',end).on('requestfailed',end).on('framenavigated',frame);
+   try{
+    await action();
+    while(!failure&&Date.now()<deadline){
+     if(navigated){
+      await page.waitForLoadState('domcontentloaded',{timeout:Math.max(1,deadline-Date.now())}).catch(()=>{});
+      return false;
+     }
+     if(!pending.size){
+      const current=await body().catch(()=>null);
+      if(!current||current===original||/\b(?:loading|please wait|searching)[.…\s]*$/i.test(current)){
+       since=0;
+      }else if(current!==previous||!since){
+       since=Date.now();
+      }else if(Date.now()-since>=600){
+       return true;
+      }
+      previous=current;
+     }else since=0;
+     await page.waitForTimeout(100);
+    }
+    return false;
+   }finally{
+    page.off('request',start).off('requestfinished',end).off('requestfailed',end).off('framenavigated',frame);
+   }
+  }
   phase='goto';
   await page.goto(input.entry,{waitUntil:'domcontentloaded',timeout:26000});
   await page.waitForTimeout(400);
@@ -111,17 +148,16 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
     },input.follow);
     if(matches.length===1&&sameSite(new URL(matches[0].url))){
      const match=matches[0];
+     let changed=false;
      expected=match.url.split('#')[0];
      if(await page.locator('a[href]').nth(match.i).getAttribute('target')==='_blank'){
       await page.goto(match.url,{waitUntil:'domcontentloaded',timeout:19000});
      }else{
-      const nav=page.waitForNavigation({waitUntil:'domcontentloaded',timeout:18000}).catch(()=>null);
-      await page.locator('a[href]').nth(match.i).click({noWaitAfter:true,timeout:3000});
-      await nav;
+      changed=await observeAction(()=>page.locator('a[href]').nth(match.i).click({noWaitAfter:true,timeout:3000}),18000);
      }
      expected=null;
      if(page.url()!==before){info.followed_from=before;info.link_text=match.text}
-     else info.follow_status='No observed navigation';
+     else info.follow_status=changed?'Page text changed without navigation':'No observed navigation';
     }else info.follow_status='Choose one visible same-site link';
    }else{
     phase='search_form';
@@ -136,9 +172,10 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
       if(name){
        expected=url=>{const u=new URL(url);return u.origin===action.origin&&u.pathname===action.pathname&&u.searchParams.get(name)===input.search};
        await field.fill(input.search);
-       const nav=page.waitForNavigation({waitUntil:'domcontentloaded',timeout:15000}).catch(()=>null);
-       await field.press('Enter',{noWaitAfter:true});await nav;expected=null;
-       info.search_status=page.url()!==before?'Public GET search submitted':'No observed navigation';
+       const changed=await observeAction(()=>field.press('Enter',{noWaitAfter:true}),15000);
+       expected=null;
+       info.search_status=page.url()!==before?'Public GET search submitted':
+        changed?'Page text changed without navigation':'No observed navigation';
       }
      }
     }
@@ -200,7 +237,7 @@ const done=data=>process.stdout.write(JSON.stringify({done:data})+'\n',()=>proce
    if(!root)return {lines:[],links:[],comments,images:[]};
    const lines=Array.from(root.querySelectorAll('h1,h2,h3,p,dt,li,pre,tr,blockquote,[itemprop=description],.quote,.text,[role=paragraph]')).slice(0,2500).filter(e=>visible(e)&&!e.closest(sel+',nav,header,footer,aside,form,dialog')).map(e=>clean(e.innerText,620)).filter(t=>t.length>5).slice(0,650);
    const links=Array.from(document.querySelectorAll('a[href]')).filter(a=>visible(a)&&!a.hasAttribute('download')&&!a.closest('form')&&!/nofollow|sponsored/i.test(a.rel)).slice(0,420).map(a=>({text:clean(a.innerText||a.title||a.getAttribute('aria-label'),130),url:clean(a.href,1300)})).filter(a=>a.text);
-   if(!lines.length&&!comments.length)lines.push(...root.innerText.split(/\n+/).map(t=>clean(t,620)).filter(t=>t.length>18).slice(0,100));
+   if(!lines.length&&!comments.length)lines.push(...root.innerText.split(/\n+/).map(t=>clean(t,620)).filter(t=>t.length>5).slice(0,100));
    const images=[];
    const resolveHttps=value=>{
     const s=String(value||'').trim();
