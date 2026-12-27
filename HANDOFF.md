@@ -4,7 +4,9 @@ Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older han
 
 ## Project verification recovery · December 27
 
-Start with the [comparison, failures and next checks](docs/RC5-VERIFICATION.md). The project fixes in `fb95974` postdate the local signed build. The [recovery replay](docs/RC5.md#reproduce-an-unavailable-verification-step) gained a real missing-command case in `510a907`. Use both replay modes alongside the original transfer trials. Keep the actual delivered folder, test evidence, last command and any unperformed extra check distinct. A closed task alone cannot prove verification. Keep approvals and all original command capabilities in place. The [capability record](docs/CAPABILITIES.md) describes the recovery fields and rollback.
+Start with the [comparison, failures and next checks](docs/RC5-VERIFICATION.md). The newest tested runtime is `fbbb343`. It adds explicit disclosure of unstarted checks to the `fb95974` project fixes and skips reading unrelated history on ordinary passes. Both postdate the local signed build. The [recovery replay](docs/RC5.md#reproduce-an-unavailable-verification-step) gained a real missing-command case in `510a907`. Use both replay modes alongside the original transfer trials. Review the final answer as well as the grade. A closed task alone cannot prove verification. Keep approvals and all original command capabilities in place. The [capability record](docs/CAPABILITIES.md) describes the recovery fields and rollback.
+
+The Windows API tests used isolated projects, the existing uncensored 30B model and real MCP. The final runtime passed 12/12 changing-rule cases compared with 9/12 on `952c332`, all 29 Windows suites and six controlled recovery cases. Two failed launches during the final comparison recovered successfully. Confirm a required secondary check, a multi-step project and desktop approval behavior next. A full scan may still be slow when an actual retry or explicit history request needs evidence in a crowded Results folder. Do not grant verification based only on the saved pending folder.
 
 ## RC5 Windows follow-up · December 27
 
