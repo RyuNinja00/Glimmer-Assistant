@@ -431,6 +431,248 @@ class VisionWorkerTests(unittest.TestCase):
         self.assertEqual(self.mgr.status()["worker_state"], "stopped")
         self.assertEqual(len([e for e in self._events() if e["event"] == "start"]), 1)
 
+    def test_unload_during_preprocessing_fences_old_inspection(self):
+        self._write_cfg()
+        img = make_patterned_png()
+        entered, proceed = threading.Event(), threading.Event()
+        original = self.vw.preprocess_for_vision
+        result = []
+
+        def delayed(*args, **kwargs):
+            entered.set()
+            if not proceed.wait(5):
+                raise RuntimeError("fixture timed out")
+            return original(*args, **kwargs)
+
+        with patch.object(self.vw, "preprocess_for_vision", side_effect=delayed):
+            task = threading.Thread(target=lambda: result.append(
+                self.mgr.inspect_bytes(img, question="Old inspection")), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertIsNone(self.mgr.unload()["process_id"])
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result[0]["status"], "vision_error")
+        self.assertFalse(result[0]["visually_verified"])
+        self.assertIn("cancelled by unload", result[0]["reason"])
+        self.assertFalse(self._events(), "Old inspection spawned or used a worker")
+        self.assertEqual(self.mgr.status()["cache_entries"], 0)
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+        fresh = self.mgr.inspect_bytes(img, question="Fresh inspection")
+        self.assertEqual(fresh["status"], "inspected")
+        self.assertTrue(fresh["cold_start"])
+        self.assertTrue(self.mgr.inspect_bytes(img, question="Fresh inspection")["cached"])
+
+    def test_unload_before_success_publication_fences_cache_and_result(self):
+        self._write_cfg()
+        img = make_patterned_png()
+        entered, proceed = threading.Event(), threading.Event()
+        original = self.mgr._http_json
+        result = []
+
+        def buffered(host, port, method, path, *args, **kwargs):
+            response = original(host, port, method, path, *args, **kwargs)
+            if method == "POST":
+                self.assertEqual(response[0], 200)
+                entered.set()
+                if not proceed.wait(5):
+                    raise RuntimeError("fixture timed out")
+            return response
+
+        with patch.object(self.mgr, "_http_json", side_effect=buffered):
+            task = threading.Thread(target=lambda: result.append(
+                self.mgr.inspect_bytes(img, question="Buffered inspection")), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertTrue(self.mgr.unload()["exit_confirmed"])
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result[0]["status"], "vision_error")
+        self.assertFalse(result[0]["visually_verified"])
+        self.assertIn("cancelled by unload", result[0]["reason"])
+        self.assertEqual(self.mgr.status()["cache_entries"], 0)
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+        fresh = self.mgr.inspect_bytes(img, question="Buffered inspection")
+        self.assertEqual(fresh["status"], "inspected")
+        self.assertFalse(fresh["cached"])
+
+    def test_unmanaged_endpoint_not_cancelled_by_managed_unload(self):
+        self._write_cfg(backend="openai_loopback", endpoint_url="http://127.0.0.1:19099/v1")
+        entered, proceed = threading.Event(), threading.Event()
+        result = []
+
+        def buffered(*args, **kwargs):
+            entered.set()
+            if not proceed.wait(5):
+                raise RuntimeError("fixture timed out")
+            return 200, b'{"choices":[{"message":{"content":"A neutral fixture"}}]}'
+
+        with patch.object(self.mgr, "_http_json", side_effect=buffered):
+            task = threading.Thread(target=lambda: result.append(
+                self.mgr.inspect_bytes(make_patterned_png(), question="External fixture")), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertIsNone(self.mgr.unload()["process_id"])
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result[0]["status"], "inspected")
+        self.assertEqual(self.mgr.status()["cache_entries"], 1)
+        self.assertFalse(self._events())
+
+    def test_old_prewarm_configuration_cannot_start_after_unload(self):
+        self._write_cfg()
+        entered, proceed = threading.Event(), threading.Event()
+        original = self.mgr._resolve_target
+        result = []
+
+        def delayed(cfg):
+            entered.set()
+            if not proceed.wait(5):
+                raise RuntimeError("fixture timed out")
+            return original(cfg)
+
+        with patch.object(self.mgr, "_resolve_target", side_effect=delayed):
+            task = threading.Thread(target=lambda: result.append(self.mgr.prewarm_async()), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.mgr.unload()
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result, [False])
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+        self.assertFalse(self._events())
+
+    def test_unload_old_request_does_not_pin_replacement_idle_worker(self):
+        self._write_cfg(idle_ttl_seconds=2)
+        img = make_patterned_png()
+        entered, proceed = threading.Event(), threading.Event()
+        original = self.mgr._http_json
+        result = []
+
+        def buffered(host, port, method, path, *args, **kwargs):
+            response = original(host, port, method, path, *args, **kwargs)
+            if method == "POST" and not entered.is_set():
+                entered.set()
+                if not proceed.wait(10):
+                    raise RuntimeError("fixture timed out")
+            return response
+
+        with patch.object(self.mgr, "_http_json", side_effect=buffered):
+            task = threading.Thread(target=lambda: result.append(
+                self.mgr.inspect_bytes(img, question="Old request")), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertTrue(self.mgr.unload()["exit_confirmed"])
+                fresh = self.mgr.inspect_bytes(img, question="New request")
+                self.assertEqual(fresh["status"], "inspected")
+                self.assertEqual(self.mgr.status()["active_requests"], 1)
+                deadline = time.monotonic() + 7
+                while time.monotonic() < deadline and self.mgr.status()["worker_state"] != "stopped":
+                    time.sleep(0.1)
+                self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result[0]["status"], "vision_error")
+        self.assertEqual(self.mgr.status()["active_requests"], 0)
+        self.assertEqual(self.mgr.status()["cache_entries"], 1)
+
+    def test_batch_remaining_images_do_not_restart_after_unload(self):
+        self._write_cfg()
+        w, _ = load_workshop_with_stub()
+        box = self.tmp / "Inbox"
+        out = self.tmp / "Results"
+        box.mkdir()
+        out.mkdir()
+        (box / "one.png").write_bytes(make_patterned_png((100, 80)))
+        (box / "two.png").write_bytes(make_patterned_png((120, 90)))
+        entered, proceed = threading.Event(), threading.Event()
+        original = self.vw.preprocess_for_vision
+        result = []
+
+        def delayed(*args, **kwargs):
+            if not entered.is_set():
+                entered.set()
+                if not proceed.wait(5):
+                    raise RuntimeError("fixture timed out")
+            return original(*args, **kwargs)
+
+        with patch.object(w, "BOX", box), patch.object(w, "OUT", out), \
+             patch.object(self.vw, "MANAGER", self.mgr), \
+             patch.object(self.vw, "preprocess_for_vision", side_effect=delayed):
+            task = threading.Thread(target=lambda: result.append(json.loads(
+                w.inspect_image(files=["Inbox/one.png", "Inbox/two.png"], question="Batch fixture"))),
+                daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                json.loads(w.inspect_image(action="unload"))
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        self.assertEqual(result[0]["count"], 2)
+        self.assertEqual(result[0]["visually_verified_count"], 0)
+        self.assertTrue(all(x["status"] == "vision_error" for x in result[0]["results"]))
+        self.assertFalse(self._events())
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+
+    def test_browser_download_after_unload_does_not_restart_vision(self):
+        from types import SimpleNamespace
+        self._write_cfg()
+        w, _ = load_workshop_with_stub()
+        import browser_reader
+        fake_types = sys.modules["mcp.types"]
+        fake_types.ImageContent = lambda **kw: SimpleNamespace(**kw)
+        fake_types.TextContent = lambda **kw: SimpleNamespace(**kw)
+        img = make_patterned_png((100, 80))
+        entered, proceed = threading.Event(), threading.Event()
+        result = []
+
+        def download(*args, **kwargs):
+            entered.set()
+            if not proceed.wait(8):
+                raise RuntimeError("fixture timed out")
+            return "image/png", img, (100, 80)
+
+        with patch.object(self.vw, "MANAGER", self.mgr), \
+             patch.object(browser_reader, "checked_image", side_effect=download):
+            task = threading.Thread(target=lambda: result.append(browser_reader.previews(
+                w, "https://media.example.org/fixture.png", "fixture", 1,
+                vision_question="Is the grid visible?")), daemon=True)
+            task.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and self.mgr.status()["worker_state"] != "warm":
+                    time.sleep(0.05)
+                self.assertEqual(self.mgr.status()["worker_state"], "warm")
+                self.assertTrue(self.mgr.unload()["exit_confirmed"])
+            finally:
+                proceed.set()
+                task.join(5)
+            self.assertFalse(task.is_alive())
+        receipt = json.loads(result[0][0].text)
+        self.assertEqual(receipt["attached_count"], 1)
+        self.assertEqual(receipt["visually_verified_count"], 0)
+        self.assertEqual(receipt["attachments"][0]["vision"]["status"], "vision_error")
+        self.assertEqual([e["event"] for e in self._events()], ["start"])
+        self.assertEqual(self.mgr.status()["worker_state"], "stopped")
+
     def test_unconfirmed_exit_retains_worker_handle(self):
         self._write_cfg()
         img = make_patterned_png()

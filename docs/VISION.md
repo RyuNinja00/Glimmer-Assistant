@@ -84,6 +84,12 @@ on a disposable copy of the configuration and known non-private image fixtures.
    `exit_confirmed: true` means the owned process exited, not that a GPU counter
    was measured. `stop_unconfirmed` means the handle is retained for cleanup;
    check status again. An externally owned loopback endpoint is not stopped.
+   Managed unload also invalidates vision work already preparing images or
+   waiting for a response, including remaining images in a batch. Such work
+   cannot restart the owned worker or publish a new verified observation
+   after the unload fence; an old call may still unwind before returning.
+   A fresh image request can start a new worker as usual, and completed
+   cached results remain valid.
 6. Repeat text timing after release and compare cold/warm/post-release VRAM,
    RAM, first-token latency and generation rate across matched runs. Record any
    loss of text context or accuracy. Do not report a speed improvement based

@@ -2,6 +2,24 @@
 
 Updated December 26, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC5 managed vision unload race follow-up · December 26
+
+Development branch `codex/rc5-vision-unload-fence`, based on `194aa3d`.
+Two previously failing event-gated regressions reproduced old image preparation
+restarting a managed worker after unload, and a buffered old success publishing
+a new observation/cache entry after unload. The inspection generation now
+starts before image preparation and follows an entire multi-image, browser
+preview, screenshot or CAD vision operation. Unload invalidates managed
+prewarm, worker start/retry and result publication, and an outstanding old
+request cannot hold a new worker resident past its idle expiry. An unmanaged
+endpoint and ordinary completed-cache or pixel-only results keep their existing
+behavior. No defaults, model settings, prompts, tools, permissions or hardware
+configuration changed. On Linux, all 20 vision and seven visual/CAD/screenshot
+fixture tests passed (27 total); see [capability record](docs/CAPABILITIES.md).
+No Windows Studio or real GPU measurement; the owner installation is unchanged.
+The [physical connector checks](docs/VISION.md#verify-the-running-studio-connector-releases-memory)
+remain required before making performance or memory claims.
+
 ## RC5 recipe and vision lifecycle follow-up · December 26
 
 Development branch `codex/rc5-recipe-vision`, based on RC5 `a8ce0d1`.

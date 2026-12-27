@@ -2,6 +2,33 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 managed vision unload race follow-up · December 26, 2026
+
+Baseline `194aa3d` on `codex/rc5-recipe-vision`; the owner explicitly
+prioritized on-demand vision, low VRAM residency and development after RC5.
+Two synthetic event-gated tests failed before the fix: unload while an older
+inspection was preparing its image still spawned a child; unload after a
+buffered successful HTTP reply still returned verified output and populated
+cache. A managed vision operation now captures its generation at entry,
+shares it across the full registered batch and browser/CAD/screenshot
+preparation, checks it before start/retry and under lock at publication.
+Cancelled work returns honest pixel-only `vision_error` when applicable.
+Old finalizers neither pin the replacement worker's idle expiry nor reset
+its activity timestamp or error. New calls can load normally. Already
+completed cache entries, deterministic pixel-only paths and externally
+owned endpoints are not invalidated. A socket already in flight may unwind
+later; unload is not a remote interruption command.
+
+Seven additional vision tests cover those races, old prewarm configuration,
+multi-image tool invocation, browser download, independent unmanaged
+endpoint and expiry of a replacement worker while old work is still
+buffered. All 20 vision and seven visual-check fixture tests passed using
+the registered tool fixture and real loopback subprocess, plus release
+hash verification. CAD and screenshot ordinary behavior remained covered
+by the seven visual-check tests. The owner's hardware, Windows Studio
+integration, real latency and VRAM were not measured; no configuration
+or installation changed. Rollback is the prior candidate `194aa3d`.
+
 ## RC5 recipe/vision follow-up · December 26, 2026
 
 Baseline `a8ce0d1` on `codex/rc5`. Reproduced two recipe regressions through
