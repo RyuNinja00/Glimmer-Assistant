@@ -2,6 +2,18 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 verification, activity and inference · December 27, 2026
+
+The owner requested continued RC5 development, comparisons with the current uncensored model and investigation of a stalled permission request. [Windows evidence and release limits](RC5-WINDOWS.md) covers the 4ee493c starting point, paused work, corrections at 2ebab96 and signed candidate at 9c2f616.
+
+- A project command can finish without running tests. Workshop now distinguishes a failed start, interruption, empty discovery, command result and active tests. It ties evidence to the staged manifest, preserves the folder on retry and reports earlier test evidence separately. A changed file, skipped suite or failed final step can leave a real fix unverified. Run the project's documented tests again on the exact delivered folder. Keep originals untouched.
+- Standard project documentation can move a plain unittest command ahead of broad discovery. An example in a document may be irrelevant. Review the suggested checks or select your own. Discovery still works. Workshop does not execute suggestions automatically.
+- Navigation checks include same-page changes and late challenges. CAD preview evidence distinguishes a measured feature from a model observation. Overlapping outlines and hidden details can make a projected count uncertain. Check the solid and other views. The installer also preserves customized preferences and refreshes the tool connection during tested updates.
+- The optional Activity window shows elapsed time, active tool names and a recent result. It omits arguments and expires past results. Waiting for approval can look idle because the request is still in Unsloth Studio. Check the chat there. Closing the window leaves Workshop running.
+- The optional speed comparison records the reported speculation mode. An unavailable or unconfirmed drafter does not qualify for a DFlash speed result. The ordinary model, search behavior, assistant instructions, tool inventory and permission choices remain unchanged in this round. Streaming measurement, effort selection and the additional documented-command fixture are developer tests.
+
+To undo the update, close the helper and use the backup from the matching source or app updater. Retain project folders and the earlier installer. To undo just a speed trial, restore the saved model configuration and verify the loaded settings. There is no new draft download or persistent session cache in the release payload.
+
 ## Grouped CSV calculations · December 26, 2026
 
 The Windows comparison of the RC5 validation branch with main uncovered a

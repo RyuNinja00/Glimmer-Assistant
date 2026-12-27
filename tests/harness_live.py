@@ -127,7 +127,7 @@ async def trial(case, client, http, model, tools):
         timings = {}
         try:
             with http.post(local.base+"/v1/chat/completions", timeout=200, allow_redirects=False,
-                           headers={"Authorization": "Bearer "+local.key},
+                           headers={"Authorization": "Bearer "+local.key, "Connection": "close"},
                            json=body, stream=bool(args.stream)) as response:
                 if response.status_code != 200:
                     row["stop"] = "HTTP "+str(response.status_code)
@@ -137,21 +137,27 @@ async def trial(case, client, http, model, tools):
                 else:
                     reply = response.json()
                     u = reply.get("usage") or {}
-                    timings = reply.get("timings") or {}
+                    if isinstance(reply.get("timings"), dict):
+                        timings = reply["timings"]
                     choice = reply["choices"][0]
                 msg = choice["message"]
-                calls = msg.get("tool_calls") or []
+                calls = msg.get("tool_calls")
+                if calls is None:
+                    calls = []
+                if (not isinstance(choice.get("finish_reason"), str) or not isinstance(calls, list)
+                        or (not calls and choice["finish_reason"] == "tool_calls")
+                        or not isinstance(msg.get("content") or "", str)):
+                    raise ValueError("incomplete message")
+                cached_val = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
+                reasoning = (u.get("completion_tokens_details") or {}).get("reasoning_tokens")
         except (requests.RequestException, ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
             row["stop"] = "response error: "+type(exc).__name__
             break
         finally:
             row["requests"].append(clock.finish(timings))
-        cached_val = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
         if cached_val is None and timings.get("cache_n") is not None:
             cached_val = timings.get("cache_n")
-        row["usage"].append([u.get("prompt_tokens"), u.get("completion_tokens"),
-                             (u.get("completion_tokens_details") or {}).get("reasoning_tokens"),
-                             cached_val])
+        row["usage"].append([u.get("prompt_tokens"), u.get("completion_tokens"), reasoning, cached_val])
         if not calls or choice["finish_reason"] == "length":
             row.update(stop=choice["finish_reason"], answer=(msg.get("content") or "")[:900])
             break

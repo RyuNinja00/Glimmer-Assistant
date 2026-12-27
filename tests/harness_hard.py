@@ -26,7 +26,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 DESK = ROOT/"outputs/Glimmer-Studio"
-sys.path[:0] = [str(DESK), str(ROOT/"work")]
+sys.path[:0] = [str(DESK), str(ROOT/"work"), str(ROOT/"tests")]
+from live_metrics import complete_calls
 import learning
 import project_apply
 import workshop as w
@@ -704,17 +705,43 @@ async def live(args, cases):
                 for _ in range(args.turns):
                     body = dict(model=profile["active_model"], tools=tools, messages=messages, temperature=args.temperature,
                                 reasoning_effort=args.effort, enable_tools=False, stream=False, max_tokens=args.max_tokens)
-                    reply = await asyncio.to_thread(http.post, local.base+"/v1/chat/completions", json=body, timeout=900,
-                                                    headers={"Authorization": "Bearer "+local.key}, allow_redirects=False)
+                    # A tool may run longer than the local HTTP keep-alive.
+                    # Never replay a request after a disconnect or publish exception text.
+                    try:
+                        reply = await asyncio.to_thread(
+                            http.post, local.base+"/v1/chat/completions", json=body, timeout=900,
+                            headers={"Authorization": "Bearer "+local.key, "Connection": "close"},
+                            allow_redirects=False)
+                    except requests.RequestException:
+                        stop = "HTTP transport error"
+                        break
                     if reply.status_code != 200:
                         stop = f"HTTP {reply.status_code}"
                         break
-                    data = reply.json()
-                    choice = data["choices"][0]
-                    tokens = max(tokens, (data.get("usage") or {}).get("prompt_tokens") or 0)
-                    message = choice["message"]
-                    calls = message.get("tool_calls") or []
+                    try:
+                        data = reply.json()
+                        choice = data["choices"][0]
+                        message = choice["message"]
+                        if not isinstance(message, dict) or not isinstance(choice.get("finish_reason"), str):
+                            raise ValueError()
+                    except (ValueError, TypeError, IndexError, KeyError, AttributeError):
+                        stop = "HTTP incomplete response"
+                        break
+                    usage = data.get("usage")
+                    if isinstance(usage, dict) and type(usage.get("prompt_tokens")) is int:
+                        tokens = max(tokens, usage["prompt_tokens"])
+                    calls = message.get("tool_calls")
+                    if calls is None:
+                        calls = []
+                    # Validate the whole envelope before dispatching any command.
+                    if ((calls != [] or choice["finish_reason"] == "tool_calls")
+                            and not complete_calls(calls, choice["finish_reason"], set())):
+                        stop = "HTTP incomplete tool call"
+                        break
                     if not calls:
+                        if not isinstance(message.get("content") or "", str):
+                            stop = "HTTP incomplete response"
+                            break
                         env.answer, stop = message.get("content") or "", choice["finish_reason"]
                         break
                     messages.append({k: message[k] for k in ("role", "content", "tool_calls") if k in message})
@@ -723,13 +750,16 @@ async def live(args, cases):
                         try:
                             if name in ONLINE:
                                 raise ValueError("Online tools are off in this test")
-                            result = await client.call_tool(name, json.loads(item["function"]["arguments"] or "{}"))
+                            arguments = json.loads(item["function"]["arguments"])
+                            if not isinstance(arguments, dict):
+                                raise ValueError("Expected an object")
+                            result = await client.call_tool(name, arguments)
                             text, error = result.content[0].text, result.is_error
                         except (ValueError, TypeError) as exc:
                             text, error = f"Invalid call: {exc}", True
                         env.calls.append((name, error))
                         messages.append(dict(role="tool", tool_call_id=item["id"], content=text[:16000]))
-                passed, why = verdict(case, env)
+                passed, why = (False, stop) if stop.startswith("HTTP") else verdict(case, env)
                 row = dict(case=case, attempt=attempt, passed=passed, why=why, stop=stop, seconds=round(time.monotonic()-start, 1),
                            calls=len(env.calls), errors=sum(e for _, e in env.calls), peak_prompt=tokens,
                            tools=[n for n, _ in env.calls], effort=args.effort, temperature=args.temperature)
@@ -738,6 +768,7 @@ async def live(args, cases):
                 if args.out:
                     with open(args.out, "a", encoding="utf8") as f:
                         f.write(json.dumps(row)+"\n")
+        http.close()
     await with_client(work)
     by_case = summarize(rows, "Total")
     if LEARN:

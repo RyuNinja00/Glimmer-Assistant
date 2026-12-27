@@ -5,7 +5,7 @@
 | **New here** | Use the [Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe), version 1.6.3, and follow steps 1 to 3. You can ignore GitHub’s Code button and source ZIPs. |
 | **New, and you want the newest features** | [Install RC5 from source](#install-rc5-from-source). It is preliminary. |
 | **You start Glimmer with Start Glimmer.cmd** | You have a source installation. [Update it](#update-a-source-installation). |
-| **You start Glimmer with Glimmer.exe** | Keep using it. There is no signed RC5 app yet, and the source updater does not accept app installations. |
+| **You start Glimmer with Glimmer.exe** | Keep using the stable app. The signed RC5 test build is local only. The source updater does not accept app installations. |
 
 Use one installation per Windows account. A second copy cannot take over the first one.
 

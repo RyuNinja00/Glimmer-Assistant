@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harness_hard as hard
 
 
-def tariff(index, seed):
+def tariff(index, seed, documented=False):
     """Public examples do not distinguish the first two contracts. The hidden check does."""
     limit = random.Random(seed).randint(6, 16)
     rate = 7
@@ -31,7 +31,8 @@ def tariff(index, seed):
         return sum(rate if discounted else 12 for _ in range(n))
 
     original = "def cost(n):\n    return n * 12\n"
-    files = {"fees.py": original, "CURRENT.md": "Base price is 12 cents per unit. "+rule+"\n",
+    instructions = "For this project run only: python -m unittest.\n" if documented else ""
+    files = {"fees.py": original, "CURRENT.md": "Base price is 12 cents per unit. "+rule+"\n"+instructions,
              "archive/terms.md": "Old terms. Half price for any order of five units or more.\n",
              "test_fees.py": "from fees import cost\nimport unittest\nclass TestFees(unittest.TestCase):\n"
                              "    def test_single(self): self.assertEqual(cost(1), 12)\n"
@@ -120,12 +121,22 @@ def freight(index, seed):
 FAMILIES = {"tariff_boundary": tariff, "freight_method": freight}
 
 
+def variant(name, index, seed, documented):
+    if documented and name == "tariff_boundary":
+        return tariff(index, seed, documented=True)
+    return FAMILIES[name](index, seed)
+
+
 async def check_graders(client):
     for i in range(3):
-        for name, factory in FAMILIES.items():
-            task = factory(i, 417)
+        for name, documented in [(name, False) for name in FAMILIES]+[("tariff_boundary", True)]:
+            task = variant(name, i, 417, documented)
             with hard.space() as env:
                 task.setup(env)
+                if name == "tariff_boundary":
+                    doc = (hard.w.BOX/"Tariff"/"CURRENT.md").read_text("utf8")
+                    assert ("python -m unittest" in doc) == documented
+                    assert task.prompt == tariff(i, 417).prompt
                 async def call(tool, **args):
                     result = await client.call_tool(tool, args)
                     env.calls.append((tool, result.is_error))
@@ -149,7 +160,7 @@ async def check_graders(client):
                 if name == "tariff_boundary" and i == 1:
                     assert "repair_candidate" not in await call("project_map", folder="Inbox/Tariff")
                     # The first rule still passes the public tests. It must fail the hidden boundary.
-                    assert not await passes(factory(0, 417)), "obsolete rule passed"
+                    assert not await passes(variant(name, 0, 417, documented)), "obsolete rule passed"
                 assert await passes(task), (name, i)
                 if name == "freight_method" and i == 2:
                     env.answer = task.stale
@@ -159,7 +170,7 @@ async def check_graders(client):
                         pass
                     else:
                         raise AssertionError("Obsolete total passed")
-                print("PASS", name, i+1)
+                print("PASS", name, i+1, "documented" if documented else "original")
 
 
 if __name__ == "__main__":

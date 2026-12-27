@@ -87,7 +87,9 @@ class LiveMetrics(unittest.TestCase):
                        [chunk, end, chunk, b"data: [DONE]"], [chunk, b'data: {"error":true}']):
             with self.assertRaises(ValueError):
                 read_stream(frames, RequestClock())
-        for batch in ([call, call], [dict(call, id="")], [call, dict(call, function={})]):
+        for batch in ([], {}, [None], [call, call], [dict(call, id="")], [call, dict(call, function={})],
+                      [call, dict(id="b", function={"name": "stage_code"})],
+                      [call, dict(id="b", function={"name": "read_file", "arguments": ""})]):
             seen = set()
             self.assertFalse(complete_calls(batch, "tool_calls", seen))
             self.assertFalse(seen)
@@ -173,6 +175,58 @@ class Repeat(Workspace):
         self.assertTrue(receipt["test_run_passed"] and receipt["earlier_test_run"])
         self.assertEqual(receipt["last_outcome"], "command_passed")
         self.assertEqual(len(list(w.OUT.glob("Code-*"))), 1)
+
+    def test_passing_suite_before_unstarted_extra_step_needs_a_clean_run(self):
+        # A real transfer trial mixed a valid test with an unavailable follow-up.
+        # A successful first step alone cannot certify the requested run.
+        resolve = w.project_run.resolve
+
+        def available(args, cwd, workshop):
+            if args[0] == "unavailable-check":
+                raise ValueError("No such command on this machine")
+            return resolve(args, cwd, workshop)
+
+        with patch.object(w.project_run, "resolve", side_effect=available):
+            mixed = self.run_check(commands=CMD+["unavailable-check"], edits=FIX)
+            stage = mixed["folder"]
+            self.assertTrue(mixed["tests"][0]["passed"])
+            self.assertTrue(mixed["matches_manifest"])
+            self.assertFalse(mixed["passed"])
+            self.assertEqual(mixed["outcome"], "not_started")
+            self.assertIn("last command", mixed["next"])
+            self.assertFalse(self.run_check(stage, commands=["unavailable-check"])["passed"])
+        latest = self.ok("resume_project", project="Orders")["latest"]
+        self.assertEqual(latest["folder"], stage)
+        self.assertFalse(w.project_run.passing_tests(latest))
+        recovered = self.run_check(stage)
+        self.assertEqual(recovered["outcome"], "tests_passed")
+        self.assertTrue(recovered["matches_manifest"])
+        self.assertTrue(w.project_run.passing_tests(self.ok("resume_project", project="Orders")["latest"]))
+        self.assertEqual(len(list(w.OUT.glob("Code-*"))), 1)
+        self.assertEqual((self.src/"rates.py").read_text(), CODE)
+
+    def test_later_unavailable_check_keeps_earlier_proof_but_cannot_teach_a_verified_recipe(self):
+        self.ok("track_task", project="Orders", goal="Check rates and validate the boundary")
+        good = self.teach()
+        stage = good["folder"]
+        # A separate read-only boundary check works with the normal runner.
+        check = ['python -c "from rates import charge; print(charge(5))"']
+        actual = self.run_check(stage, commands=check)
+        self.assertEqual(actual["outcome"], "command_passed")
+        self.assertEqual(actual["commands"][0]["output"].strip(), "12")
+        with patch.object(w.project_run, "resolve", side_effect=ValueError("Extra check unavailable")):
+            failed = self.run_check(stage, commands=check)
+        self.assertEqual(failed["outcome"], "not_started")
+        receipt = self.ok("track_task", project="Orders", finish=True)["latest_stage"]
+        self.assertEqual(receipt["folder"], stage)
+        self.assertEqual(receipt["last_outcome"], "not_started")
+        self.assertFalse(receipt["last_command_passed"])
+        self.assertTrue(receipt["earlier_test_run"] and receipt["test_run_passed"])
+        self.assertEqual(receipt["test_log"], good["log"])
+        with learning.database() as db:
+            self.assertEqual(db.execute("SELECT verified,plan FROM recipes WHERE project='orders'").fetchone(), (0, "[]"))
+        self.assertTrue(self.run_check(stage)["passed"])
+        self.assertEqual((self.src/"rates.py").read_text(), CODE)
 
     def test_documented_check_is_a_fixed_suggestion_only(self):
         doc = self.src/"CURRENT.md"
@@ -541,6 +595,60 @@ class VisionLifecycle(Workspace):
 
 
 class Trial(Workspace):
+    def test_live_runner_records_malformed_reply_and_keeps_next_case(self):
+        import runpy
+        from unittest.mock import MagicMock
+
+        script = str(Path(__file__).with_name("harness_live.py"))
+        studio = SimpleNamespace(base="http://127.0.0.1:8888", key="private")
+        with (patch.dict(sys.modules, local_studio=studio), patch.object(sys, "argv", [script]),
+              patch.object(sys, "path", list(sys.path))):
+            trial = runpy.run_path(script)["trial"]
+        http = MagicMock()
+        reply = http.post.return_value.__enter__.return_value
+        reply.status_code = 200
+        call = {"id": "a", "function": {"name": "inspect_cad", "arguments": '{"file":"tray_lid"}'}}
+        reply.json.side_effect = [
+            {"choices": [{"message": {"tool_calls": [call]}}]},
+            {"choices": [{"message": {"tool_calls": [call, None]}, "finish_reason": "tool_calls"}]},
+            {"choices": [{"message": {"content": "test response"}, "finish_reason": "stop"}]}]
+        rows = [asyncio.run(trial("lid", None, http, "mock", [])) for _ in range(3)]
+        self.assertEqual([r["stop"] for r in rows],
+                         ["response error: ValueError", "incomplete or repeated tool call", "stop"])
+        self.assertEqual(http.post.call_count, 3)
+        self.assertTrue(all(c.kwargs["headers"]["Connection"] == "close" for c in http.post.call_args_list))
+        self.assertTrue(all(not r["events"] and r["originals"] for r in rows))
+        self.assertNotIn("private", json.dumps(rows))
+
+    def test_transport_failure_is_counted_without_retry_or_disclosing_details(self):
+        import requests
+        studio = SimpleNamespace(base="http://127.0.0.1:8888", status=lambda: {"active_model": "mock"}, key="private")
+        duplicate = {"id": "abc", "function": {"name": "calculate", "arguments": "{}"}}
+        sequence = [requests.ConnectionError("private exception detail"), {},
+                    {"choices": [{"finish_reason": "length", "message": {"tool_calls": [{"id": "partial"}]}}]},
+                    {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [duplicate, duplicate]}}]},
+                    {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [duplicate, {}]}}]},
+                    {"choices": [{"finish_reason": "stop", "message": {"content": "2598960 and 2305843009213693951"}}]}]
+        def post(url, **kwargs):
+            self.assertEqual(kwargs["headers"]["Connection"], "close")
+            item = sequence.pop(0)
+            if isinstance(item, Exception):
+                raise item
+            return SimpleNamespace(status_code=200, json=lambda: item)
+        dest = self.root/"interrupted.json"
+        args = argparse.Namespace(cases=["exact_numbers"], rounds=3, seed=6, effort="medium", temperature=0.15)
+        with (patch.dict(sys.modules, local_studio=studio), patch("requests.Session.post", side_effect=post),
+              redirect_stdout(io.StringIO())):
+            asyncio.run(paired_hard.run(args, dest))
+        self.assertFalse(sequence)
+        text = dest.read_text("utf8")
+        self.assertNotIn("private", text)
+        rows = json.loads(text)["rows"]
+        self.assertEqual([row["stop"] for row in rows],
+                         ["HTTP transport error", "HTTP incomplete response"]+["HTTP incomplete tool call"]*3+["stop"])
+        self.assertEqual([row["passed"] for row in rows], [False]*5+[True])
+        self.assertEqual(sum(row["calls"] for row in rows), 0)
+
     def test_real_hard_driver_with_simulated_studio_and_fresh_learning_control(self):
         # A scripted model repeats an argument mistake, correcting it only on a tool error.
         studio = SimpleNamespace(base="http://127.0.0.1:8888", status=lambda: {"active_model": "mock"}, key="private")

@@ -82,13 +82,17 @@ def read_stream(lines, clock):
 
 def complete_calls(calls, finish, seen):
     """Never dispatch a partial, conflicting or replayed batch in the benchmark."""
-    if finish not in ("stop", "tool_calls"):
+    if not isinstance(calls, list) or not calls or finish not in ("stop", "tool_calls"):
         return False
     ids = set()
     for call in calls:
+        if not isinstance(call, dict) or not isinstance(call.get("function"), dict):
+            return False
         key = call.get("id")
-        fn = call.get("function") or {}
-        if not isinstance(key, str) or not key or key in ids or key in seen or not fn.get("name"):
+        fn = call["function"]
+        if (not isinstance(key, str) or not key.strip() or key in ids or key in seen
+                or not isinstance(fn.get("name"), str) or not fn["name"].strip()
+                or not isinstance(fn.get("arguments"), str) or not fn["arguments"].strip()):
             return False
         ids.add(key)
     seen.update(ids)

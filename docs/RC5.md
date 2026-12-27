@@ -75,7 +75,9 @@ $py = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.
 & $py -I -B tests/paired_hard.py --compare "$env:TEMP\build-A.json" "$env:TEMP\build-B.json"
 ~~~
 
-For a build comparison, run the same driver and options once per checkout and supply the two corresponding reports. For audited RC4, copy only `tests/paired_hard.py`, `tests/transfer_cases.py` and `tests/learning_trial.py` from RC5 into a separate prepared test tree. Use `--measure` on the RC4 scripted learning trial to record its results. The comparison requires matching cases, grader, driver, shipped prompt, selected model fields, settings, order and complete pairs. It cannot verify an installed model's weights or hardware identity. Keep those fixed yourself.
+For the [Windows comparison](RC5-WINDOWS.md), a variant of the transfer trial put the test command in the project's CURRENT.md. To repeat this variant, substitute `--documented-transfer` for `--transfer` and use a new output path. Both variants keep the same grading requirements. The private Windows experiment also applied a separate command check. It is not included in the public driver.
+
+For a build comparison, run the same driver and options once per checkout and supply the two corresponding reports. For audited RC4, prepare a separate disposable test tree with the same RC5 copies of `tests/paired_hard.py`, `tests/harness_hard.py`, `tests/live_metrics.py`, `tests/transfer_cases.py` and `tests/learning_trial.py`. Use `--measure` on the RC4 scripted learning trial to record its results. The comparison requires matching cases, grader, driver, shipped prompt, selected model fields, settings, order and complete pairs. It cannot verify an installed model's weights or hardware identity. Keep those fixed yourself.
 
 ## Limits and recovery
 

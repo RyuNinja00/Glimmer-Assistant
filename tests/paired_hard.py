@@ -1,4 +1,4 @@
-"""Pair fresh and retained learning on exactly the same hard tasks with a local Studio model.
+"""Pair fresh and retained learning on the same hard tasks with a local Unsloth Studio model.
 
 --live runs real tools and model-written programs as the current user. Use a disposable account.
 --compare A B checks two finished runs for matching tasks and settings before comparing builds.
@@ -94,7 +94,8 @@ def sha(path):
 async def run(args, dest):
     import local_studio as local
     transfer = None
-    if getattr(args, "transfer", False):
+    documented = getattr(args, "documented_transfer", False)
+    if getattr(args, "transfer", False) or documented:
         import transfer_cases as transfer
         if args.rounds != 3:
             raise ValueError("The changing-rule challenge uses three rounds")
@@ -109,15 +110,17 @@ async def run(args, dest):
     def profile():
         current = status()
         if not current.get("active_model"):
-            raise ValueError("Load a local model in Studio first")
+            raise ValueError("Load a local model in Unsloth Studio first")
         return {k: current.get(k) for k in PROFILE}
 
     model = profile()
     protocol = dict(cases=cases, rounds=args.rounds, seed=args.seed, profile=model,
                     prompt=sha(hard.DESK/"Instructions.txt"), grader=sha(hard.__file__), driver=sha(__file__),
+                    calls=sha(Path(hard.__file__).with_name("live_metrics.py")),
                     effort=args.effort, temperature=args.temperature, turns=30, max_tokens=4096)
     if transfer:
         protocol["transfer"] = sha(transfer.__file__)
+        protocol["documented_transfer"] = documented
     report = dict(protocol=protocol, build=sha(hard.ROOT/"SHA256SUMS"), rows=[])
     dest.parent.mkdir(parents=True, exist_ok=True)
     with dest.open("x", encoding="utf8") as f:
@@ -126,7 +129,7 @@ async def run(args, dest):
 
     def matched():
         if profile() != model:
-            raise ValueError("Studio model or settings changed. Trial incomplete.")
+            raise ValueError("Unsloth Studio model or settings changed. Trial incomplete.")
         return model
 
     total = len(cases)*args.rounds*2
@@ -143,7 +146,7 @@ async def run(args, dest):
             opts = argparse.Namespace(repeat=1, turns=30, max_tokens=4096, temperature=args.temperature,
                                       effort=args.effort, out=str(out))
             print(f"[{n}/{total}] round {i+1} {case} {arm}", flush=True)
-            variants = {case: transfer.FAMILIES[case](i, args.seed)} if transfer else {}
+            variants = {case: transfer.variant(case, i, args.seed, documented)} if transfer else {}
             with (patch.dict(hard.TASKS, variants),
                   patch.object(hard, "LEARN", learn), patch.object(hard.learning, "SETTINGS", root/"settings.json"),
                   patch.object(hard.w.project_run, "WORK", root/arm/"work"), patch.object(local, "status", matched),
@@ -175,6 +178,8 @@ def main():
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--cases", choices=list(hard.TASKS), nargs="+")
     selection.add_argument("--transfer", action="store_true", help="Two extra task families with changing rules over three rounds")
+    selection.add_argument("--documented-transfer", action="store_true",
+                           help="Same changing rules and graders, with the test command stated in CURRENT.md")
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--temperature", type=float, default=0.15)
     args = parser.parse_args()
