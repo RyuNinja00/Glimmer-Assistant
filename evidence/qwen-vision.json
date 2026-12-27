@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-27",
+  "runtime_commit": "30ec4bff9a0a214049a02dbd0c1579a6fe987128",
+  "platform": "Windows",
+  "transport": "Installed Workshop HTTP connector",
+  "model_repository": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF",
+  "model_revision": "52d6c8ffea26cc873ac5ad116f8631268d7eb503",
+  "files": {
+    "Qwen3VL-2B-Instruct-Q4_K_M.gguf": {
+      "size_bytes": 1107409952,
+      "sha256": "089d75c52f4b7ffc56ba998ffc50aae89fcafc755f9e7208aacca281dca6c2ae"
+    },
+    "mmproj-Qwen3VL-2B-Instruct-F16.gguf": {
+      "size_bytes": 819394848,
+      "sha256": "c3d5afbef5287953acd57b4043d2269456e5761a4eaccb3b71b062996970aea5"
+    }
+  },
+  "configuration": {
+    "device": "cpu",
+    "gpu_layers": 0,
+    "projector_offload": false,
+    "enabled": "auto",
+    "idle_ttl_seconds": 300,
+    "main_model_native_vision": false
+  },
+  "fixture": "Synthetic red rectangle with KITE 27 label",
+  "samples_per_request": 1,
+  "observations": [
+    {
+      "request": "red",
+      "result": "match",
+      "cold_start": true,
+      "seconds": 5.85
+    },
+    {
+      "request": "green",
+      "result": "mismatch",
+      "cold_start": false,
+      "seconds": 3.05
+    },
+    {
+      "request": "ocr",
+      "result": "KITE 27",
+      "cold_start": false,
+      "seconds": 2.65
+    },
+    {
+      "request": "repeat red",
+      "result": "match",
+      "cached": true,
+      "seconds": 0.08
+    }
+  ],
+  "placeholder_loaded_model": false,
+  "observed_idle_exit_seconds": 300.6,
+  "process_exit_confirmed": true,
+  "tools_after_test": 27,
+  "scope": "Tool timings only. No desktop chat timing, GPU memory measurement or second GPU test."
+}

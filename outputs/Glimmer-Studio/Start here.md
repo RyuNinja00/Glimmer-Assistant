@@ -11,6 +11,10 @@ Open the saved assistant or choose **More → Assistants → Glimmer Workshop** 
 3. Ask for the result you need. For a behavior test give an example input and expected result. Ask for a handoff by project name before ending a work session.
 4. Click **View results** or look in **Results** for new work. Every build, revision, browser report and handoff has its own folder. In a new conversation say “Resume RateDemo” or “Where did we leave off?” to see recent options. Naming the original Inbox folder explicitly starts from the original.
 
+## Read a screenshot with Qwen
+
+With [optional CPU vision](../../docs/VISION.md#set-up-qwen-on-windows) configured, use **Add files.cmd** to put a screenshot in the Workshop Inbox. Ask “Use inspect_image to read the labels in Inbox/panel.png and flag anything unclear.” Substitute the filename you received. Qwen loads on demand and exits after five idle minutes by default. Your main chat model stays selected.
+
 ## New in RC3
 
 - “Run the tests in Inbox/MyTool and fix whatever fails.” Glimmer runs the project in a temporary copy, reads the output, edits a copy in Results and runs it again.

@@ -1,15 +1,60 @@
-# On-demand local vision (Option A)
+# On-demand vision for Glimmer Workshop
+
+**RC5 source installations on Windows** can use Qwen3-VL-2B-Instruct to read images on the CPU. Muse-Glimmer stays loaded for chat. You can leave its built-in vision disabled. This is optional and the stable 1.6.3 installer does not provide this setup.
+
+## Set up Qwen on Windows
+
+1. Open your usual Glimmer folder in File Explorer. Find **Start Glimmer.cmd** and **work**. Create a folder named **Models** here if needed, then a folder named **Vision** inside it.
+2. Download both files below from [Qwen on Hugging Face](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/tree/52d6c8ffea26cc873ac5ad116f8631268d7eb503). Together they take about **1.93 GB**. Keep the filenames unchanged. The projector lets the model interpret images.
+3. Put the two finished downloads in **Models → Vision**. Use only this pair in that folder. If you already use another vision model or a custom endpoint, keep it intact and see [existing configurations](#existing-configurations).
+4. Open your **Glimmer Workshop** favorite in Unsloth Studio. Ask **“Check the status of inspect_image. Which model and device are configured?”** Expect the Qwen filename, `cpu` and `configured: true`. A stopped worker is ready to load. With the default settings you can add the files while Workshop is running.
+
+| Download both files | Size |
+| --- | ---: |
+| [Qwen3VL-2B-Instruct-Q4_K_M.gguf](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/Qwen3VL-2B-Instruct-Q4_K_M.gguf?download=true) | 1,107 MB |
+| [mmproj-Qwen3VL-2B-Instruct-F16.gguf](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/mmproj-Qwen3VL-2B-Instruct-F16.gguf?download=true) | 819 MB |
+
+The links download the exact revision tested on Windows. [File sizes and SHA-256 checksums](../evidence/qwen-vision.json) are available for verification. GitHub ships the worker and instructions. The model files stay on your PC.
+
+## Try it
+
+Use **Add files.cmd** in **outputs → Glimmer-Studio** to copy a screenshot into the Workshop Inbox. Use the filename it gives you. For example, ask **“Use inspect_image to read the text in Inbox/panel.png. Tell me which words are unclear.”** A chat attachment and a Workshop Inbox file are separate. A displayed image alone does not mean Qwen analyzed it.
+
+The first request loads Qwen. Follow-up requests reuse the worker. A repeated question about the same image can reuse a cached answer. After five minutes of inactivity the default CPU worker exits. To stop it sooner, ask **“Unload the local vision worker and confirm it stopped.”** This cancels unfinished managed vision work. The next new image can load it again.
+
+If status says `configured: false`, check that you put both completed files in the active installation, alongside each other in **Models → Vision**. Check that Unsloth Studio is installed. If the tool reports only pixel statistics, it has not read the image with Qwen. A fully transparent image can be identified without starting Qwen.
+
+## Existing configurations
+
+The default `auto` setting discovers one local model and a matching projector. Explicit file paths, a separate endpoint or a disabled worker take precedence. **Vision settings.cmd** in **outputs → Glimmer-Studio** can point to an existing pair. Keep your current paths for rollback. To choose another pair, select both matching files together. Avoid mixing pairs in the discovery folder.
+
+Source updates preserve the model folder and existing vision settings. To undo the automatic setup, unload the worker and move the two files you added out of **Models → Vision**. Check status again. Moving the files back restores automatic discovery. No change to your main model is needed.
+
+## Installed Windows results
+
+On December 27, 2026, the installed RC5 Workshop connector used the two files above on CPU with Muse-Glimmer loaded. A transparent placeholder left Qwen stopped. A generated red rectangle with the label **KITE 27** produced these results.
+
+| Request | Result | Seconds |
+| --- | --- | ---: |
+| First image, including model startup | Correctly identified red | 5.85 |
+| Same image, new question | Correctly rejected green | 3.05 |
+| Read the label | KITE 27 | 2.65 |
+| Repeat the first request | Cached answer | 0.08 |
+
+The worker exited after **300.6 seconds** idle. The connector stayed configured with 27 tools. The process used zero GPU layers and CPU projector processing. The favorite, tool permissions and text model profile stayed unchanged. These are single observations through the installed tool connector. Desktop chat latency, VRAM savings and performance on a second GPU were not measured. Check important text against the image and use measured geometry for dimensions.
+
+## How Workshop uses images
 
 [Integrated Windows checks](WINDOWS-PROMPT-REUSE.md) exercise the CPU model through the actual screenshot and CAD tools. For screenshots, direct transcription requests such as “Read the headings” use OCR and ask the worker to mark absent labels. For a layout review, ask about alignment, clipping or overlap. Check `vision.mode` and verify important text independently. For generated CAD previews, `view_layout` lists the four panel positions. A simple question such as “Is the lower-left panel isometric?” also returns `panel_identity` from the renderer. The model reads the printed name from that panel alone. Code compares the transcribed name in `vision.panel_read` with the claim. Use the renderer’s label if they disagree.
 
 Glimmer Workshop supports an optional, decoupled local vision worker (`outputs/Glimmer-Studio/vision_worker.py`) exposed through the read-only `inspect_image` tool and optional `vision_question` verification on `browser_read`, `test_page`, `inspect_cad`, and `build_cad`.
 
-It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070 Ti / RTX 5070 Ti) where loading Muse-Glimmer 1.5's own 2.06–3.85 GB vision projector into VRAM would evict LLM layers or KV cache and slow down text generation.
+A separate CPU model lets you keep the existing GPU allocation for chat on 12 GB and 16 GB systems. CPU vision still needs system memory and competes for CPU time.
 
 ## How the separate image worker runs
 
 1. **CPU by default.** Workshop hides CUDA devices from the CPU child and requests `-ngl 0 --no-mmproj-offload`. It leaves the main text model settings alone. The two processes still share host RAM, CPU and memory bandwidth. Check actual GPU usage on your hardware.
-2. **Warm-on-demand sidecar with idle auto-unload:** The worker stays stopped (0 bytes RAM, 0% CPU) until the first vision request. Once started, it remains warm in system RAM across follow-up calls for `idle_ttl_seconds` (default `300` seconds = 5 minutes), then terminates automatically to reclaim RAM.
+2. **Automatic unload.** A new image request starts the process when needed. The default idle interval is 300 seconds. Setting `idle_ttl_seconds` to zero keeps the worker loaded until it is stopped explicitly.
 3. **Overlapped background prewarm:** Passing `vision_question` on `browser_read` (with `image_count`), `test_page`, `inspect_cad` (for `.stl`), or `build_cad` starts `prewarm_async()` *before* Chromium or CadQuery finishes, hiding cold-start load time behind browser/CAD work. Concurrent callers ride the same startup cleanly without double-spawning.
 4. **Resolution & token budgeting (`detail` profiles):** Pillow normalizes, strips EXIF, composites alpha on neutral gray, and resizes before base64 encoding:
    - `fast` *(default)*: 448 px max edge, JPEG q82, 160 max tokens — lowest CPU patch-encoding latency for photo checks and verification.
@@ -20,17 +65,11 @@ It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070
 7. **Pixel checks and cache.** Pillow examines transparency first, including PNG color keys. Invisible placeholders can be identified without inference. Explicit pixel questions and small visible icons still work. Repeated inspections can reuse a cache entry. OCR and UI text retain case. Time varies with image size and hardware.
 8. **Single-call batching & built-in visual checks:** `inspect_image(files=[...])` inspects up to 4 local images in one turn. `test_page(..., screenshots=true, vision_question=...)` saves 390/1280px PNGs in `Results/Check-.../` and checks UI layout. `build_cad(..., preview=true)` and `inspect_cad(..., vision_question=...)` use `cad_preview.py` (pure Python + Pillow) to render 4-view shaded STL PNGs (Front, Right, Top, Isometric).
 
-## Setup on Windows
+<a id="setup-on-windows"></a>
 
-Workshop has a dedicated vision worker. A source upgrade does not download vision weights or change the vision settings of your main text model. To check your actual connector, ask Workshop to call `inspect_image(action="status")`. With automatic local setup, `configured: false` means the worker could not resolve a usable model, projector and server. A stopped, configured worker starts on demand. Displaying a cover in chat works independently of these model files.
+## Other models and devices
 
-No extra inference runtime is required—Workshop auto-discovers Unsloth Studio's bundled `llama-server.exe` under `~/.unsloth/llama.cpp` or `~/.unsloth/studio`.
-
-1. Select a compact multimodal GGUF and its matching projector (target **<4 GB total** for responsive CPU inference; check available RAM, compatible llama.cpp version and accuracy on your hardware):
-   - **Recommended compact CPU sidecars (~1.5–2.5 GB total):** `Qwen3-VL-2B-Instruct` (Q4_K_M + Q8_0/F16 mmproj), `Qwen3.5-2B`, or `Gemma-4-E2B`.
-   - **Sharper OCR / UI detail (~2.8–4.0 GB total):** `Qwen3-VL-4B`, `Qwen3.5-4B`, or `Gemma-4-E4B` (benchmark CPU latency vs the 60 s timeout or run on a second GPU).
-2. Drop the single model `.gguf` and matching `mmproj*.gguf` into `Models/Vision/` inside your Glimmer Workshop root—**or** double-click `outputs/Glimmer-Studio/Vision settings.cmd` to point to existing files or a separate local GPU (`device: "gpu"`, `gpu_device: "CUDA1"`).
-3. Refresh the Workshop connector in Unsloth Studio (`Enable Workshop.cmd` or connector refresh) so Unsloth Studio discovers all tools (27 in RC3) (including `inspect_image`, `search_project`, and the updated `browser_read` schema) and start a fresh chat.
+For the tested combination, follow [Set up Qwen on Windows](#set-up-qwen-on-windows). Workshop looks for the local `llama-server.exe` supplied by Unsloth Studio. Alternative compact models include Qwen3.5-2B and Gemma-4-E2B. Assess their accuracy, memory and latency separately. To use a second GPU, verify its device ID before changing **Vision settings.cmd**. Leave CPU selected for the setup measured here.
 
 ## Benchmarking on physical hardware
 
@@ -49,10 +88,12 @@ Before relying on visual verification for a new model, test three known local fi
 2. A **near miss** (similar object with a different color/detail).
 3. An **uncertain / low-resolution** example (confirming the worker reports `Uncertain` instead of guessing).
 
-## Verify the running Studio connector releases memory
+<a id="verify-the-running-studio-connector-releases-memory"></a>
+
+## Verify worker shutdown in Unsloth Studio
 
 The CLI above starts its own Python process and therefore its own vision manager. Its
-status and unload cannot prove that a different, already running Studio connector
+status and unload cannot prove that a different, already running Unsloth Studio connector
 has stopped. Use the following calls in one **actual Workshop connector session**,
 on a disposable copy of the configuration and known non-private image fixtures.
 
@@ -97,9 +138,8 @@ on a disposable copy of the configuration and known non-private image fixtures.
    loss of text context or accuracy. Do not report a speed improvement based
    on fixture servers, cache hits alone or unverified memory configuration.
 
-The subprocess receipts are intended to make residency measurable; they do not
-change inference defaults or measure real GPU memory themselves. The compact
-CPU worker's earlier measurements are a separate baseline, not a new result.
+Process exit confirms that the worker stopped. Use a separate measurement
+to assess GPU memory or changes to chat speed.
 
 ## Security boundaries & honesty
 
@@ -109,5 +149,4 @@ CPU worker's earlier measurements are a separate baseline, not a new result.
 
 ## Rollback
 
-- **Disable without reverting code:** Set `"enabled": "off"` in `outputs/Glimmer-Studio/Vision settings.json` (or via `Vision settings.cmd`)—zero worker processes will spawn, while every tool remains registered and `inspect_image` falls back to <5 ms Pillow stats.
-- **Full rollback to 21-tool `61ba146`:** Restore your pre-update backup of `outputs/Glimmer-Studio/` (`workshop.py`, `browser_reader.py`, `health.py`, `controls.py`, `Instructions.txt`) and remove `vision_worker.py`, `Vision settings.json`, and `Vision settings.cmd`, then refresh the Workshop connector in Unsloth Studio.
+For automatic setup, follow [the removal steps](#existing-configurations). To keep the files but disable local inference, unload the worker and choose `off` in **Vision settings.cmd**. All tools stay registered. To switch back, choose `auto`. For a source version rollback, use the [matching source update backup](SETUP.md#update-a-source-installation).

@@ -1,5 +1,7 @@
 # Evidence map
 
+[On-demand Qwen vision](qwen-vision.json) records the exact upstream model revision, two file digests, individual request timings and the observed process exit on the installed RC5 connector. See [setup and test conditions](../docs/VISION.md#installed-windows-results). The published evidence omits personal paths, machine identifiers and chat content.
+
 [Prompt reuse and turns](windows-prompt-reuse.json) records six eight-task Windows trials, two explicit instruction controls and two series of duplicate requests. The [protocol and limitations](../docs/WINDOWS-PROMPT-REUSE.md) explain the intermediate revisions and timing differences. A null seed denotes omission, a trailing ! denotes a failed tool call, and initial cached tokens are included in the overall cached count.
 
 [Windows visual measurements](windows-visual-validation.json) cover eight common tasks, default and streaming API usage, and Qwen3-VL 2B CPU trials before and after correction. `initial_prompt` counts the first request within each task, already included in `prompt`. A trailing ! marks a failed call. See the [validation report](../docs/WINDOWS-VISUAL-VALIDATION.md) for desktop rendering, Chromium, CAD and limitations.

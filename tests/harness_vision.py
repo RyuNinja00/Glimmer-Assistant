@@ -688,6 +688,34 @@ class VisionWorkerTests(unittest.TestCase):
         self.assertTrue(receipt["exit_confirmed"])
         self.assertIsNotNone(process.poll())
 
+    def test_qwen_auto_discovery_needs_both_files_and_stays_lazy(self):
+        # Use the documented filenames with fixture bytes. No network or real model needed.
+        cfg = dict(self.vw.DEFAULT_SETTINGS)
+        self.assertEqual(cfg["enabled"], "auto")
+        self.assertEqual((cfg["model_path"], cfg["mmproj_path"], cfg["endpoint_url"]), ("", "", ""))
+        self.assertEqual(cfg["gpu_layers"], 0)
+        cfg["llama_server_path"] = str(self.fake_bin)
+        self.vw.save_settings(cfg, self.settings_path)
+        model = self.models_dir / "Qwen3VL-2B-Instruct-Q4_K_M.gguf"
+        projector = self.models_dir / "mmproj-Qwen3VL-2B-Instruct-F16.gguf"
+        (self.models_dir / "tiny-vlm-q4.gguf").rename(model)
+        pending = (self.models_dir / "mmproj-tiny-vlm-q8.gguf").rename(self.tmp / projector.name)
+        before = self.settings_path.read_bytes()
+        self.assertFalse(self.mgr.status()["configured"])
+        self.assertEqual(self.mgr.inspect_bytes(make_patterned_png())["status"], "vision_unavailable")
+        pending.rename(projector)
+        ready = self.mgr.status()
+        self.assertTrue(ready["configured"])
+        self.assertEqual(ready["model"], model.name)
+        self.assertEqual((ready["device"], ready["idle_ttl_seconds"]), ("cpu", 300))
+        self.assertIsNone(ready["process_id"])
+        self.assertEqual(self._events(), [])
+        self.assertEqual(self.vw.discover_model_pair(cfg, self.models_dir), (model, projector))
+        model.rename(self.tmp / model.name)
+        self.assertFalse(self.mgr.status()["configured"])
+        self.assertEqual(self.settings_path.read_bytes(), before)
+        self.assertEqual(self._events(), [])
+
     def test_unconfigured_disabled_and_http_error(self):
         img = make_patterned_png((120, 80))
 

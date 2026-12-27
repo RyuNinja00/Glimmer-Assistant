@@ -35,10 +35,16 @@ with tempfile.TemporaryDirectory() as temp:
     old, new = base/"Glimmer", base/"download"
     make(old, {"README.md": b"1", u.DESK+"workshop.py": b"v1", u.DESK+"Research settings.json": b'{"safe_search":"off"}', "gone.txt": b"kept"})
     make(new, {"README.md": b"2", u.DESK+"workshop.py": b"v2", u.DESK+"new_tool.py": b"new",
-               u.DESK+"Research settings.json": b"default", u.DESK+"Run settings.json": b"run"})
+               u.DESK+"Research settings.json": b"default", u.DESK+"Run settings.json": b"run",
+               u.DESK+"Vision settings.json": b'{"enabled":"off"}'})
     rejected("no registered Glimmer", u.update, old, new)
     private = {"work/studio-install/character.json": b"{}", u.DESK+"Inbox/a.txt": b"mine", u.DESK+"Memory/m.json": b"m",
                u.DESK+"Results/r.txt": b"r", u.DESK+"workshop.py": b"v1 with my edit", u.DESK+"Research settings.json": b'{"safe_search":"moderate"}'}
+    private.update({
+        "Models/Vision/Qwen3VL-2B-Instruct-Q4_K_M.gguf": b"local model fixture",
+        "Models/Vision/mmproj-Qwen3VL-2B-Instruct-F16.gguf": b"local projector fixture",
+        u.DESK+"Vision settings.json": b'{"enabled":"auto","device":"cpu","idle_ttl_seconds":300}',
+    })
     for name, body in private.items():
         (old/name).parent.mkdir(parents=True, exist_ok=True)
         (old/name).write_bytes(body)

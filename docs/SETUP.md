@@ -71,6 +71,10 @@ Only for a PC without Glimmer. If you already have it, see the table at the top.
 
 After each Windows restart, double-click **Start Glimmer.cmd** in that folder.
 
+### Optional image reading with Qwen
+
+After the first chat works, [add on-demand Qwen vision](VISION.md#set-up-qwen-on-windows) if you want Glimmer to read screenshots or inspect pictures. The two files take about 1.93 GB. The default worker runs on CPU, loads when needed and exits after five idle minutes. Your chat model stays selected in Unsloth Studio.
+
 ## Update a source installation
 
 1. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract it into a **new** folder. Always use the updater from the new download.

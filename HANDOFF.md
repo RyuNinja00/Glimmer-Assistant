@@ -2,6 +2,12 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## On-demand Qwen vision · December 27
+
+The installed RC5 connector at `30ec4bf` detected the Qwen3-VL-2B-Instruct Q4_K_M model and matching F16 projector without a restart or profile change. The [Windows guide](docs/VISION.md#set-up-qwen-on-windows) links the tested files. [Measurements and hashes](evidence/qwen-vision.json) cover the real CPU worker and its five-minute idle shutdown. Keep GGUF files, local settings and chat logs out of releases.
+
+This update adds documentation, evidence and regression coverage. It leaves the runtime, tool catalog, default settings and signed downloads unchanged. Fresh PC setup, end-to-end desktop chat timings for these prompts, general OCR accuracy and GPU memory savings remain unverified. To undo the optional automatic setup, unload the worker and move only the added pair out of `Models/Vision`. A source rollback preserves local models.
+
 ## Managed vision integration · December 27
 
 RC5 now includes the [vision unload fix](docs/VISION.md) from `daefa86` on top of `15283f5`. The updated screenshot path keeps field recognition. The earlier Linux results below describe the original branch. Use the source updater's restore option with the archive for this update to return to the previous installation. The signed test packages described below predate this integration.

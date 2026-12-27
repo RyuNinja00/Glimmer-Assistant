@@ -2,6 +2,12 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## On-demand Qwen in the installed Workshop · December 27, 2026
+
+The owner requested CPU vision on demand and a reproducible GitHub setup. The installed connector previously returned pixel statistics for ordinary images because the optional model was missing. With the verified [Qwen model and projector](VISION.md#set-up-qwen-on-windows) in `Models/Vision`, the same connector reported configured while stopped. A new process also discovered both files. No user settings, prompts, tool permissions or product defaults changed.
+
+The [installed measurements](../evidence/qwen-vision.json) cover a transparent placeholder, a correct match, rejection of a wrong color, OCR, a cached answer and confirmed automatic process exit. An empty folder reproduced the previous unconfigured state. Keep each model with its own projector. If multiple pairs share one folder, automatic selection can mix files. [Removal and existing configurations](VISION.md#existing-configurations) explain recovery. This evidence covers one Windows PC, one compact model and synthetic images.
+
 ## RC5 vision cancellation on Windows · December 27, 2026
 
 The owner requested integration of `daefa86` into `15283f5`. Explicit unload now cancels older managed vision work even during image preparation or after the response arrives. RC5 keeps its screenshot field recognition and CAD checks. No catalog, prompt, permission, model default or hosting change is required. See [vision setup and verification](VISION.md).

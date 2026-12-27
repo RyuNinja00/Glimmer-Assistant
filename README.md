@@ -4,7 +4,9 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 **[Try RC5](docs/RC5.md)** on this branch. Glimmer can recall a tested project fix, recognize repeated argument corrections and compare fresh and retained learning on the same hard tasks. A separate challenge changes the rules between rounds.
 
-See [the latest small-task and Windows installer checks](docs/RC5-SMALL-TASKS.md) and [how the earlier RC5 pilot compared with 1.6.3](docs/RC5-PILOT.md).
+**[Add on-demand Qwen vision to RC5](docs/VISION.md#set-up-qwen-on-windows)** to read screenshots and inspect images on your CPU while Muse-Glimmer handles chat. The optional two-file download is about 1.93 GB. The worker exits after five idle minutes by default.
+
+See [the installed vision results](docs/VISION.md#installed-windows-results), [small-task and Windows installer checks](docs/RC5-SMALL-TASKS.md) and [how the earlier RC5 pilot compared with 1.6.3](docs/RC5-PILOT.md).
 
 ## Two versions
 
