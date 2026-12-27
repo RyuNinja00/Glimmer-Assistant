@@ -64,6 +64,18 @@ def exercise(previous, package):
         assert all(after[k] == sha for k,sha in files(package).items() if k not in sample)
         update.switch(root, package, True)
         assert files(root) == before
+        assert update.restored_bridge(root).D == root/"outputs/Glimmer-Studio"
+        helper = root/"outputs/Glimmer-Studio/bridge.py"
+        saved_helper = helper.read_bytes()
+        helper.write_bytes(saved_helper+b"# locally edited")
+        try:
+            update.restored_bridge(root)
+        except ValueError as exc:
+            assert "helper differs" in str(exc)
+        else:
+            raise AssertionError("An edited helper cannot be started by the recovery check")
+        helper.write_bytes(saved_helper)
+        assert files(root) == before
         for mode in ("on", "moderate"):
             setting=json.dumps({"safe_search":mode},indent=4).encode()
             preference.write_bytes(setting)

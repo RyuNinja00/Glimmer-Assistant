@@ -224,8 +224,15 @@ def installed_tools(a, health):
         if response is None or response.status_code != 409 or "refresh" not in response.text.casefold():
             raise
     else:
-        if not (ROOT / "Backup-1.6.3.zip").is_file() or current_project_tools(tools):
-            return
+        # Cached descriptors can be stale after a source update or restart
+        # too. A Windows app backup is unrelated to the connector's cache.
+        try:
+            health.check_tools(tools)
+        except RuntimeError:
+            pass  # Missing, extra or duplicate tool names. Refresh once.
+        else:
+            if current_project_tools(tools):
+                return
     print("Refreshing the saved Workshop tool list in Unsloth Studio...")
     if not a.req("POST", server + "/refresh").get("ok"):
         raise SetupError("Unsloth Studio could not refresh Workshop. Retry from the installed app.")

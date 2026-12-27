@@ -2,6 +2,12 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 Windows tool discovery after restore · December 27, 2026
+
+The owner requested wider Windows validation. Restoring 1.6.3 files twice left 27 tools cached in Unsloth Studio. Both restored app launches failed on a list mismatch. Manual discovery recovered the original 21. The RC5 launcher now separates [file recovery and discovery](SETUP.md#restoring-the-signed-test-app). It checks the restored launcher, manifest, helper and existing registration before refreshing the enabled connector. An offline or disabled connector can leave discovery pending. The download provides a retry without switching files. The offline file operation stays available.
+
+The RC5 setup worker also checks cached names and project schemas without relying on the presence of an executable backup. Stale responses get one refresh. Valid listings and authorization failures do not trigger one. No new tool, permission default, filter or prompt change. Keep the earlier signed download to reproduce its file-only recovery on an isolated installation.
+
 ## RC5 installed Windows verification · December 27, 2026
 
 The owner authorized upgrading the existing source installation and testing the self-signed package. The installed runtime is `d78d7a6`. The first update synchronized stock instructions, retaining the saved model profile, custom edits and original projects. The next two updates left the instructions unchanged. All 27 tools were discovered after each upgrade. A separate working copy restored the three actual source archives in sequence. See [measurements, unsuccessful attempts, approval scope, signed installer identity and remaining checks](RC5-DEPLOYMENT.md). The stable release, system trust and permission defaults remain unchanged.

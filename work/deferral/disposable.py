@@ -1,5 +1,6 @@
 """Run Unsloth Studio in a fresh temporary Windows profile for a single experiment."""
 from contextlib import contextmanager
+import gc
 from pathlib import Path
 import os
 import socket
@@ -59,7 +60,7 @@ def isolated():
     # The API client and child backend must agree on a private, empty home.
     if "unsloth_cli.commands.start" in sys.modules:
         raise RuntimeError("Start a fresh Python process before importing Unsloth Studio")
-    with tempfile.TemporaryDirectory(prefix="glimmer-trial-", ignore_cleanup_errors=True) as directory:
+    with tempfile.TemporaryDirectory(prefix="glimmer-trial-") as directory:
         root = Path(directory).resolve()
         studio = root / ".unsloth/studio"
         studio.mkdir(parents=True)
@@ -117,3 +118,6 @@ def isolated():
         finally:
             os.environ.clear()
             os.environ.update(env)
+            # On Windows a pending SQLite cycle in the local client can hold
+            # auth.db open past backend shutdown. Release it before cleanup.
+            gc.collect()

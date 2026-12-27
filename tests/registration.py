@@ -244,7 +244,17 @@ def check_installer(work, d, state, profile, servers, cards, tools, bridge, inve
             tools[:] = current
             attempt()
             assert check.call_count == 3 and cards[0]["description"] == "owner changes"
-        # Only the specific stale listing on a verified connector merits one retry.
+        # A stale 200 response can also follow a source update without an app backup.
+        legacy = deepcopy(current)
+        next(t for t in legacy if t["name"] == "run_project")["inputSchema"]["properties"].pop("commands")
+        for listing in (legacy, current[:-1], current[:-1]+current[:1]):
+            with patch.object(admin, "get", side_effect=[listing, current]), patch.object(admin, "req", return_value={"ok": True}) as req:
+                install.installed_tools(admin, health)
+                req.assert_called_once_with("POST", "/api/mcp/servers/s1/refresh")
+        with patch.object(admin, "get", return_value=current), patch.object(admin, "req") as req:
+            install.installed_tools(admin, health)
+            req.assert_not_called()
+        # Of HTTP errors, only the specific stale listing merits one retry.
         from requests import HTTPError
         stale = HTTPError(response=SimpleNamespace(status_code=409, text="Please refresh tools"))
         with patch.object(admin, "get", side_effect=[stale, current]), patch.object(admin, "req", return_value={"ok": True}) as req:

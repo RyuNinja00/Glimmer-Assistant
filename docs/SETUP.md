@@ -51,6 +51,14 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Choose **Glim
 
 [Release checksums and certificate](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Microsoft’s explanation of SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
+## Restoring the signed test app
+
+This section applies only to a signed test upgrade from Glimmer 1.6.3. Keep the matching RC5 download and the backup in the installation folder. The public RC5 trial uses the [source updater](#update-a-source-installation).
+
+1. Finish your tasks and close Workshop. If the helper is still running, restart Windows. Open Unsloth Studio and wait for chat before opening the RC5 download again.
+2. Choose **Restore 1.6.3**. The files can be restored offline. If your existing connector is enabled, the app also starts the restored helper and checks that Unsloth Studio lists the original 21 tools.
+3. If the files were restored but the tools could not be verified, open Unsloth Studio, reopen the same RC5 download and choose **Refresh 21 tools**. This repeats discovery without reinstalling. Disabled tools stay disabled. Then use the installed shortcut and start a new chat.
+
 ## Install RC5 from source
 
 Only for a PC without Glimmer. If you already have it, see the table at the top. A full first installation this way has not been tested on a clean PC.
