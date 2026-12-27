@@ -21,11 +21,19 @@ def probe():
         try:r=sess.get(URL+'/health/'+challenge,timeout=1,allow_redirects=False)
         except requests.RequestException:return False
     return r.status_code==200 and hmac.compare_digest(r.content,hmac.digest(key(),challenge.encode(),'sha256').hex().encode())
+def activity():
+    if not probe():raise RuntimeError('Workshop unavailable')
+    with requests.Session() as sess:
+        sess.trust_env=False
+        r=sess.get(URL+'/activity',headers=headers(),timeout=2,allow_redirects=False)
+        if r.status_code!=200:raise RuntimeError('Activity unavailable')
+        return r.json()
 def serve():
     import uvicorn
     sys.path.insert(0,str(D))
     from workshop import server
-    from starlette.responses import PlainTextResponse
+    import workshop_activity
+    from starlette.responses import PlainTextResponse, JSONResponse
     core=server.streamable_http_app(stateless_http=True,json_response=True,max_request_body_size=512000)
     secret=key()
     async def gate(scope,receive,send):
@@ -37,6 +45,8 @@ def serve():
             return await PlainTextResponse(hmac.digest(secret,path[8:].encode(),'sha256').hex())(scope,receive,send)
         if not allowed or not hmac.compare_digest(hdr.get(b'authorization',b''),b'Bearer '+secret.hex().encode()):
             return await PlainTextResponse('Unauthorized',status_code=401)(scope,receive,send)
+        if path=='/activity' and scope.get('method')=='GET':
+            return await JSONResponse(workshop_activity.snapshot(),headers={'Cache-Control':'no-store'})(scope,receive,send)
         return await core(scope,receive,send)
     uvicorn.run(gate,host='127.0.0.1',port=PORT,proxy_headers=False,access_log=False,log_level='error',limit_concurrency=10)
 def launch():

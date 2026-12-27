@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from harness_rc4 import Workspace, learning, w
 import paired_hard
 import test_results
+import workshop_activity as activity
 from live_metrics import RequestClock, read_stream, complete_calls
 
 CODE = "def charge(count):\n    return 8 if count >= 5 else 12\n"
@@ -28,6 +29,32 @@ CMD = ["python -m unittest"]
 
 
 class LiveMetrics(unittest.TestCase):
+    def test_parallel_activity_has_no_arguments_or_answers_and_expires(self):
+        ticks = [0]
+        def second(value):
+            ticks[0] = 2
+            live = activity.snapshot()
+            self.assertEqual([r["tool"] for r in live["active"]], ["run_project", "calculate"])
+            self.assertNotIn(value, repr(live))
+            self.assertIn("working", activity.describe(live)[0])
+            return value
+        def first(value):
+            ticks[0] = 1
+            self.assertEqual(activity.observe("calculate", second)(value), value)
+            self.assertNotIn(value, repr(activity.snapshot()))
+            return json.dumps({"outcome": "tests_failed", "output": value})
+        with patch.object(activity, "_last", None), patch.object(activity.time, "monotonic", lambda: ticks[0]):
+            activity.observe("run_project", first)("private test sentinel")
+            state = activity.snapshot()
+            self.assertEqual(state["active"], [])
+            self.assertEqual(state["last"]["status"], "tests_failed")
+            self.assertIn("Tests failed", activity.describe(state)[1])
+            with self.assertRaises(ZeroDivisionError):
+                activity.observe("calculate", lambda: 1/0)()
+            self.assertEqual(activity.snapshot()["last"]["status"], "error")
+            ticks[0] = 303
+            self.assertIsNone(activity.snapshot()["last"])
+
     def test_split_unicode_call_and_usage(self):
         now = iter([1, 1.2, 1.3, 1.4, 2])
         clock = RequestClock(lambda: next(now))
@@ -132,6 +159,7 @@ class Repeat(Workspace):
         with patch.object(w.project_run, "resolve", side_effect=ValueError("Unavailable command")):
             stopped = self.run_check(edits=FIX)
         self.assertEqual(stopped["outcome"], "not_started")
+        self.assertEqual(activity.snapshot()["last"]["status"], "not_started")
         self.assertFalse(stopped["passed"])
         self.assertIn("without repeating edits", stopped["next"])
         stage = stopped["folder"]

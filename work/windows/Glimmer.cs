@@ -35,7 +35,7 @@ internal sealed class Glimmer : Form {
     readonly ProgressBar bar;
     readonly CheckBox shortcut;
     readonly LinkLabel desktopLink;
-    readonly Button addFiles, results, reddit;
+    readonly Button addFiles, results, reddit, activity;
     readonly Button restore;
     readonly bool external, upgrade;
     bool busy, done;
@@ -91,9 +91,18 @@ internal sealed class Glimmer : Form {
         desktopLink = Add(new LinkLabel(),"Get Unsloth Studio for Windows",30,141,530,27);
         desktopLink.Click += delegate { Open(DesktopUrl); };
         desktopLink.Visible = !Registered || !File.Exists(Python);
-        addFiles = Add(new Button(),"Add files",30,141,151,36);
-        results = Add(new Button(),"View results",195,141,151,36);
-        reddit = Add(new Button(),"Reddit settings",356,141,175,36);
+        addFiles = Add(new Button(),"Add files",30,141,114,36);
+        results = Add(new Button(),"View results",152,141,128,36);
+        activity = Add(new Button(),"Activity",288,141,114,36);
+        reddit = Add(new Button(),"Reddit settings",410,141,165,36);
+        activity.Visible = false;
+        activity.Click += delegate {
+            try {
+                var monitor = Path.Combine(root,@"outputs\Glimmer-Studio\workshop_activity.py");
+                Process.Start(new ProcessStartInfo(Path.Combine(Path.GetDirectoryName(Python),"pythonw.exe"),
+                    "-I -B \""+monitor+"\""){UseShellExecute=false,WorkingDirectory=root});
+            } catch { MessageBox.Show(this,"Could not open Workshop activity. Check the installation folder."); }
+        };
         reddit.Visible = false;
         reddit.Click += delegate {
             try {
@@ -328,7 +337,7 @@ internal sealed class Glimmer : Form {
             }
             heading.Text = "Workshop is ready";
             desktopLink.Visible = false;
-            addFiles.Visible = results.Visible = reddit.Visible = true;
+            addFiles.Visible = results.Visible = reddit.Visible = activity.Visible = true;
             detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question. Check the chat for tool requests.";
             status.Text = (kept ? "Kept your loaded model. " : "") + "All 27 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
             restore.Visible = false;

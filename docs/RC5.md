@@ -1,15 +1,27 @@
 # Glimmer Workshop RC5 trial
 
-This is a preliminary Windows **source** build on [codex/rc5](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5). It builds on the [audited RC4 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/d21fd59). The signed 1.6.3 app has a different installer.
+This is a preliminary Windows **source** build on [codex/rc5-validation](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). It builds on the [audited RC4 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/d21fd59). The signed 1.6.3 app has a different installer.
 
 ## What to try first
 
-1. [Download RC5](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5.zip) and extract it into a **new** folder. If you already start Glimmer with **Start Glimmer.cmd**, use **Update Glimmer.cmd** from the new folder and select your current source installation. [Setup and recovery](SETUP.md#update-a-source-installation) cover customizations and the backup. Keep the new folder for rollback.
+1. [Download RC5](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract it into a **new** folder. If you already start Glimmer with **Start Glimmer.cmd**, use **Update Glimmer.cmd** from the new folder and select your current source installation. [Setup and recovery](SETUP.md#update-a-source-installation) cover customizations and the backup. Keep the new folder for rollback.
 2. Start Glimmer in your usual folder and check for 27 tools with **outputs/Glimmer-Studio/Check Workshop.cmd**. Start a new chat. The tool list, instructions, model and sampling defaults are unchanged from audited RC4. Earlier builds can have different instructions.
-3. Open **Try RC5.cmd** in the updated folder. The scripted check uses temporary projects, Python and Node. It needs the Studio Python environment and project execution enabled. It does not require a loaded model. Expect two recovered fixes, zero stale suggestions, three correct calls with new values and one matched procedure.
-4. Press **N** to finish. To compare live performance, load your usual local model in Studio first and choose **T** for the shorter changing-rule trial or **F** for the original hard benchmark.
+3. Open **Try RC5.cmd** in the updated folder. The scripted check uses temporary projects, Python and Node. It needs the Unsloth Studio Python environment and project execution enabled. It does not require a loaded model. Expect two recovered fixes, zero stale suggestions, three correct calls with new values and one matched procedure.
+4. Press **N** to finish. To compare live performance, load your usual local model in Unsloth Studio first and choose **T** for the shorter changing-rule trial or **F** for the original hard benchmark.
 
 **Live runs execute model-written programs as your Windows account.** The benchmark blocks the named online tools and uses disposable projects. A process launched by a tool can still read other files or reach the internet. Use an isolated test account or disposable machine. The trials do not need your real Inbox or learning history. Close unrelated chats before timing.
+
+## Checking an edit
+
+To see whether a tool is running, open **Activity** in the Windows launcher after starting Workshop. For the source version, double-click **outputs/Glimmer-Studio/Workshop activity.cmd**. This optional window shows running tools, elapsed time and the most recent outcome for up to five minutes. It never shows file contents, arguments or credentials. Close the window at any time without stopping the work.
+
+Only calls that reach the helper appear here. When it is idle, Unsloth Studio may still be generating a response or waiting for permission in chat. The window cannot approve actions. A tool returning a result does not by itself establish that a task succeeded.
+
+Ask Glimmer to run the project's documented test command on the copy it delivers. A command that could not start, a run with no active tests, and a failing test now give separate outcomes. If the command could not start, retry on the same staged folder. Repeating the edit may create an unnecessary second copy.
+
+When a project plan finishes, the receipt identifies the last staged copy and distinguishes earlier test evidence from a more recent command. A successful version query does not prove that the project works. If a change needs permission, check the current chat in Unsloth Studio. Withholding permission leaves the action pending until the client resolves it.
+
+The optional speed test records the drafter that Unsloth Studio reports. It skips an unconfirmed DFlash trial when choosing a profile. This build installs no draft model and leaves your reasoning preference unchanged.
 
 ## What Glimmer learns
 

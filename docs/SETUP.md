@@ -57,7 +57,7 @@ Only for a PC without Glimmer. If you already have it, see the table at the top.
 
 1. Set up Unsloth Studio as in [section 1](#1-open-unsloth-studio).
 2. Load a local GGUF model with tool support in Unsloth Studio. The source installer does not download one. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. Below about 36,000, Unsloth Studio makes the model search for each tool, which is slower and less reliable.
-3. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
+3. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
 4. Double-click **Install Glimmer.cmd**. It asks before installing missing Node.js or Python 3.12, then downloads the browser and CAD tools. This can take several minutes.
 5. When it says **Workshop is ready**, do [the 5.2 mm check](#3-try-it-once).
 
@@ -65,7 +65,7 @@ After each Windows restart, double-click **Start Glimmer.cmd** in that folder.
 
 ## Update a source installation
 
-1. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5.zip) and extract it into a **new** folder. Always use the updater from the new download.
+1. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract it into a **new** folder. Always use the updater from the new download.
 2. Open Unsloth Studio and let active chats finish.
 3. In the new folder, double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It is the one that contains **Start Glimmer.cmd** and **work**.
 4. Type `y` to start. If you edited a file that the update also changes, it asks whether to replace yours. Press Enter to keep yours. Then it offers to update the favorite’s instructions. Check the proposed text if you have customized the favorite. The previous text and the proposal are saved in **work/studio-install** when a change is offered.

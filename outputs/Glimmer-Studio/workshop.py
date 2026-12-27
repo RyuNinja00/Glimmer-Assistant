@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 import ast, csv, difflib, functools, hashlib, io, json, math, operator, os, re, secrets
 import inspect, shutil, subprocess, sys, time
+import workshop_activity
 from pathlib import Path
 from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
@@ -64,7 +65,7 @@ def tool(write=False,online=False,name=None,destructive=False):
                 raise Feedback(text) from exc
             learning.succeeded(label,given,took(),REPAIRED.get())
             return result
-        server.tool(name=name,annotations=ann,structured_output=False)(explained)
+        server.tool(name=name,annotations=ann,structured_output=False)(workshop_activity.observe(label, explained))
         return fn
     return register
 def explain(exc):
