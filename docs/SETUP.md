@@ -64,7 +64,7 @@ This section applies only to a signed test upgrade from Glimmer 1.6.3. Keep the 
 Only for a PC without Glimmer. If you already have it, see the table at the top. A full first installation this way has not been tested on a clean PC.
 
 1. Set up Unsloth Studio as in [section 1](#1-open-unsloth-studio).
-2. Load a local GGUF model with tool support in Unsloth Studio. The source installer does not download one. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. Below about 36,000, Unsloth Studio makes the model search for each tool, which is slower and less reliable.
+2. Load a local GGUF model with tool support in Unsloth Studio. Source setup expects your chat model to be loaded. It can download the optional image model separately. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. Below about 36,000, Unsloth Studio makes the model search for each tool, which is slower and less reliable.
 3. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
 4. Double-click **Install Glimmer.cmd**. It asks before installing missing Node.js or Python 3.12, then downloads the browser and CAD tools. This can take several minutes.
 5. When it says **Workshop is ready**, do [the 5.2 mm check](#3-try-it-once).
@@ -73,7 +73,11 @@ After each Windows restart, double-click **Start Glimmer.cmd** in that folder.
 
 ### Optional image reading with Qwen
 
-After the first chat works, [add on-demand Qwen vision](VISION.md#set-up-qwen-on-windows) if you want Glimmer to read screenshots or inspect pictures. The two files take about 1.93 GB. The default worker runs on CPU, loads when needed and exits after five idle minutes. Your chat model stays selected in Unsloth Studio.
+**RC5 test app.** Leave **Include on-demand Qwen vision** checked when you choose **Set up Glimmer** or **Update Glimmer**. Clear it to skip the download. The stable 1.6.3 app does not include this option.
+
+**RC5 source.** Answer **Y** when **Install Glimmer.cmd** or **Update Glimmer.cmd** offers Qwen. Press Enter to skip.
+
+Glimmer downloads about 1.93 GB from Qwen on Hugging Face, verifies both files and makes them available automatically. The default worker runs on CPU, loads when needed and exits after five idle minutes. Your chat model stays selected in Unsloth Studio. [Try it or resume a paused download](VISION.md#set-up-qwen-on-windows).
 
 ## Update a source installation
 

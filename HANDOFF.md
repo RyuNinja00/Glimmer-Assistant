@@ -2,6 +2,12 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC5 installer with automatic Qwen setup · December 27
+
+The Windows test app now offers Qwen on the first screen and during a supported signed 1.6.3 upgrade. Keep [setup and retry instructions](docs/VISION.md#set-up-qwen-on-windows) with the app. The latest source installer and interactive updater offer the same download. The desktop default is checked for setup and upgrade, unchecked on ordinary starts. The source prompt needs a Yes. The running assistant, main model profiles, saved instructions and tool approvals are unchanged.
+
+The installer baseline is `5e78a09`. Keep the previous test packages and the public 1.6.3 release. RC5 builds share the same Windows version, so verify the executable hash and use the matching download for rollback. Earlier signed RC5 editions cannot be upgraded in place by the 1.6.3 file switch. Repeat the [installed connector checks](docs/VISION.md#verify-worker-shutdown-in-unsloth-studio) on clean Windows systems and on the 16 GB profile before stable promotion.
+
 ## On-demand Qwen vision · December 27
 
 The installed RC5 connector at `30ec4bf` detected the Qwen3-VL-2B-Instruct Q4_K_M model and matching F16 projector without a restart or profile change. The [Windows guide](docs/VISION.md#set-up-qwen-on-windows) links the tested files. [Measurements and hashes](evidence/qwen-vision.json) cover the real CPU worker and its five-minute idle shutdown. Keep GGUF files, local settings and chat logs out of releases.

@@ -2,6 +2,14 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 installer downloads Qwen · December 27, 2026
+
+The owner requested automatic vision setup for friends. Previously each user had to obtain two files and place them in the discovery folder. The new Windows launcher preselects a 1.93 GB download for initial setup and the supported upgrade. Clearing the box skips it. A normal start does not initiate the transfer unless the user selects the setup option. Interactive source setup and update ask first. Dependency-only tests, file-only updates and restoration skip the download.
+
+`work/qwen_setup.py` uses a fixed Qwen revision and the existing public Hugging Face download transport. The pair is checked against [published sizes and hashes](../evidence/qwen-vision.json). Neither weight is embedded in the executable. The installer keeps alternative vision configurations and never overwrites existing model files. A conflicting file can prevent automatic setup even if it works with a different model. See [retry and removal](VISION.md#if-vision-setup-pauses). The optional step follows successful chat setup or the signed file switch, so a download failure leaves the base installation usable.
+
+Windows checks covered an interrupted public download, resume, reuse, two-file verification, saved settings, a disabled worker and the graphical default. Offline fixtures cover denied downloads, low space, mismatched content, redirects, linked partial files and interrupted transfers. Keep the [earlier CPU measurements](VISION.md#installed-windows-results) separate from installation timing. No new text-model, permission or content setting is required.
+
 ## On-demand Qwen in the installed Workshop · December 27, 2026
 
 The owner requested CPU vision on demand and a reproducible GitHub setup. The installed connector previously returned pixel statistics for ordinary images because the optional model was missing. With the verified [Qwen model and projector](VISION.md#set-up-qwen-on-windows) in `Models/Vision`, the same connector reported configured while stopped. A new process also discovered both files. No user settings, prompts, tool permissions or product defaults changed.

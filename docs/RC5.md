@@ -2,7 +2,7 @@
 
 This is a preliminary Windows **source** build on [codex/rc5-validation](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). It builds on the [audited RC4 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/d21fd59). The signed 1.6.3 app has a different installer.
 
-For image reading, [add Qwen3-VL-2B on demand](VISION.md#set-up-qwen-on-windows). It uses the existing `inspect_image` tool. The [installed Windows results](VISION.md#installed-windows-results) cover cold startup, text recognition, cached answers and automatic shutdown.
+For image reading, leave **Include on-demand Qwen vision** selected in the new RC5 Windows test installer or accept the offer in source setup. Glimmer downloads, verifies and configures [Qwen3-VL-2B](VISION.md#set-up-qwen-on-windows) for the existing `inspect_image` tool. The [installed Windows results](VISION.md#installed-windows-results) cover cold startup, text recognition, cached answers and automatic shutdown.
 
 The [installed desktop comparison](RC5-DESKTOP.md) covers the earlier upgrade, six paired workflows and recovery checks before the vision unload fix.
 

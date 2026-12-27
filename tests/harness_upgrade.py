@@ -23,6 +23,7 @@ def exercise(previous, package):
         shutil.copytree(previous, root)
         sample = ["work/studio-install/character.json", "work/studio-install/reddit.bin",
                   "outputs/Glimmer-Studio/Inbox/original.txt", "outputs/Glimmer-Studio/Memory/test.json",
+                  "Models/Vision/Qwen3VL-2B-Instruct-Q4_K_M.gguf", "Models/Vision/mmproj-Qwen3VL-2B-Instruct-F16.gguf",
                   "outputs/Glimmer-Studio/Results/sample.txt","outputs/Glimmer-Studio/Research settings.json"]
         for name in sample:
             p = root/name

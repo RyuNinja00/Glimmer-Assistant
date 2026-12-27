@@ -12,6 +12,7 @@ SUITES = ["tests/verify_release.py", "tests/harness_rc3.py", "tests/harness_rc4.
           "tests/harness_v2.py", "tests/harness_context.py", "tests/harness_rag.py", "tests/harness_vision.py",
           "tests/harness_visual_checks.py", "tests/harness_turn_savings.py", "tests/harness_browser_stack.py",
           "tests/harness_windows_audit.py", "tests/harness_regression.py --browser", "tests/windows_setup.py",
+          "tests/installer_vision.py",
           "tests/registration.py", "tests/windows_restore.py", "tests/check.py --browser", "tests/browser_images.py", "tests/harness_windows_visual.py",
           "work/learning/check.py full", "work/continuity/probe.py full", "work/restore/roundtrip.py",
           "work/deferral/scale.py --browser"]

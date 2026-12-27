@@ -336,6 +336,11 @@ if __name__ == "__main__":
     DESKTOP = bool(args.desktop)
     try:
         main(args.dependencies_only, args.desktop)
+        # The graphical launcher's checkbox handles desktop downloads separately.
+        if not args.desktop and not args.dependencies_only:
+            sys.path.insert(0, str(WORK))
+            from qwen_setup import offer
+            offer(ROOT, consent)
     except (KeyboardInterrupt, EOFError):
         sys.exit("Stopped. Run setup again from this same folder to continue.")
     except (SetupError, RuntimeError) as exc:

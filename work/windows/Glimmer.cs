@@ -35,6 +35,7 @@ internal sealed class Glimmer : Form {
     readonly Button go, folder, copy;
     readonly ProgressBar bar;
     readonly CheckBox shortcut;
+    internal readonly CheckBox vision;
     readonly LinkLabel desktopLink;
     readonly Button addFiles, results, reddit, activity;
     readonly Button restore;
@@ -63,7 +64,7 @@ internal sealed class Glimmer : Form {
         return control;
     }
     void Link(string title, int x, int width, string destination) {
-        var link = Add(new LinkLabel(),title,x,505,width,30);
+        var link = Add(new LinkLabel(),title,x,537,width,30);
         link.LinkColor = Color.FromArgb(18,84,146);
         link.Click += delegate { Open(destination); };
     }
@@ -80,7 +81,7 @@ internal sealed class Glimmer : Form {
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
-        ClientSize = new Size(606,542);
+        ClientSize = new Size(606,574);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
@@ -121,7 +122,7 @@ internal sealed class Glimmer : Form {
                     "-I -B \""+picker+"\""){UseShellExecute=false,WorkingDirectory=root});
             } catch { MessageBox.Show(this,"Open your installation folder and copy trusted files into the Workshop Inbox."); }
         };
-        Add(new Label(),"Model to use when no model is loaded",30,182,540,25);
+        Add(new Label(),"Chat model to use when no model is loaded",30,182,540,25);
         Add(model,"",30,210,545,34);
         model.DropDownStyle = ComboBoxStyle.DropDownList;
         model.Items.AddRange(new object[]{"RTX 5070 Ti desktop (16 GB)  -  IQ4_XS  /  15.2 GB download",
@@ -139,17 +140,21 @@ internal sealed class Glimmer : Form {
         Add(new Label(),Registered ?
             "An already loaded model always takes priority. To change it, unload it in Unsloth Studio first." :
             "Setup adds a local helper, Chromium and CAD tools. It asks before installing missing Node.js or Python. An already loaded model takes priority.",30,253,545,63);
-        shortcut = Add(new CheckBox(),"Add a Glimmer Workshop shortcut to my desktop",30,315,540,28);
+        vision = Add(new CheckBox(), Registered && !upgrade ?
+            "Set up or check Qwen vision on CPU (up to 1.93 GB)" :
+            "Include on-demand Qwen vision on CPU (1.93 GB from Hugging Face)",30,315,545,28);
+        vision.Checked = !Registered || upgrade;
+        shortcut = Add(new CheckBox(),"Add a Glimmer Workshop shortcut to my desktop",30,347,540,28);
         shortcut.Checked = !Registered;
         status = Add(new Label(),Registered ? "Ready to start." :
-            "Workshop requests SafeSearch off by default. Keep this window open until setup finishes.",30,356,545,59);
-        bar = Add(new ProgressBar(),"",30,418,545,5);
-        go = Add(new Button(),Registered ? "Start Glimmer" : "Set up Glimmer",30,441,175,43);
+            "Workshop requests SafeSearch off by default. Keep this window open until setup finishes.",30,388,545,59);
+        bar = Add(new ProgressBar(),"",30,450,545,5);
+        go = Add(new Button(),Registered ? "Start Glimmer" : "Set up Glimmer",30,473,175,43);
         go.FlatStyle = FlatStyle.Flat;
         go.BackColor = Color.FromArgb(13,88,110);
         go.ForeColor = Color.White;
         go.Click += async delegate { await Start(); };
-        restore = Add(new Button(),"Restore 1.6.3",387,441,188,43);
+        restore = Add(new Button(),"Restore 1.6.3",387,473,188,43);
         restore.Visible = external && File.Exists(Path.Combine(root,"Backup-1.6.3.zip"));
         refreshRestored = upgrade && File.Exists(Path.Combine(root,"Backup-1.6.3.zip"))
             && Hash(Installed).Replace("-","")==StableHash;
@@ -163,18 +168,19 @@ internal sealed class Glimmer : Form {
                 "1.6.3 is installed. Open Unsloth Studio and refresh the 21 tools if needed. Close Workshop before updating." :
                 "Close Workshop before updating. Other versions and locally edited release files cannot be replaced here.";
         }
-        folder = Add(new Button(),"Open folder",219,441,155,43);
+        folder = Add(new Button(),"Open folder",219,473,155,43);
         folder.Visible = Directory.Exists(root);
         folder.Click += delegate { Open(done ? Path.Combine(root,@"outputs\Glimmer-Studio") : root); };
-        copy = Add(new Button(),"Copy first question",387,441,188,43);
+        copy = Add(new Button(),"Copy first question",387,473,188,43);
         copy.Visible = false;
         copy.Click += delegate {
             try { Clipboard.SetText(Sample); copy.Text = "Copied"; }
             catch { MessageBox.Show(this,Sample); }
         };
-        Link("Setup help",30,115,Guide);
-        Link("Model details",158,130,ModelUrl);
-        Link("Source and privacy",308,225,Github + "/tree/codex/rc5-validation#what-gets-installed");
+        Link("Setup help",30,105,Guide);
+        Link("Chat model",148,110,ModelUrl);
+        Link("Qwen model",270,115,"https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF");
+        Link("Source and privacy",398,178,Github + "/tree/codex/rc5-validation#what-gets-installed");
         FormClosing += delegate(object sender,FormClosingEventArgs e) {
             if (busy && e.CloseReason == CloseReason.UserClosing) {
                 e.Cancel = true;
@@ -250,6 +256,37 @@ internal sealed class Glimmer : Form {
             StandardErrorEncoding=Encoding.UTF8
         };
     }
+    // The text assistant is already installed. Optional vision failures must not
+    // invalidate the registration, the text model or the 1.6.3 rollback.
+    internal async Task<string> SetupVision() {
+        if (!vision.Checked) return "";
+        status.Text = "Checking Qwen vision files...";
+        bar.Style = ProgressBarStyle.Marquee;
+        string reason = "Check Unsloth Studio and your internet connection.";
+        try {
+            var job = Worker(root,"");
+            job.Arguments = "-I -B -u -X utf8 \""+Path.Combine(root,@"work\qwen_setup.py")+"\" --download";
+            using (var proc = Process.Start(job)) {
+                proc.StandardInput.Close();
+                Task<string> errors = proc.StandardError.ReadToEndAsync();
+                string line, last = "";
+                while ((line = await proc.StandardOutput.ReadLineAsync()) != null) {
+                    if (line.Length > 0) status.Text = last = line;
+                }
+                string error = (await errors).Trim();
+                proc.WaitForExit();
+                if (proc.ExitCode == 0 && last.Length > 0) return last;
+                if (error.Length > 0 && error.Length < 220 && !error.Contains("Traceback")) reason = error;
+            }
+        } catch (Exception) {
+            reason = "Check the installation folder and available disk space.";
+        } finally {
+            bar.Style = ProgressBarStyle.Blocks;
+        }
+        MessageBox.Show(this,reason+"\n\nChat is still available. Reopen the installed app, select Set up or check Qwen vision, then click Start Glimmer.",
+                        "Qwen vision setup paused",MessageBoxButtons.OK,MessageBoxIcon.Information);
+        return "Qwen setup paused. You can retry from the installed app.";
+    }
     async Task SwitchBuild(bool undo) {
         if (busy) return;
         bool refresh = undo && refreshRestored;
@@ -260,7 +297,8 @@ internal sealed class Glimmer : Form {
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;
-        go.Enabled = restore.Enabled = false;
+        go.Enabled = restore.Enabled = vision.Enabled = false;
+        string visionNote = "";
         status.Text = refresh ? "Refreshing the restored tools..." : "Checking release files and backup...";
         string stage = Path.Combine(Path.GetTempPath(),"Glimmer-"+Guid.NewGuid().ToString("N"));
         bool finished = false;
@@ -286,6 +324,7 @@ internal sealed class Glimmer : Form {
                     MessageBox.Show(this,error.Length>0 && error.Length<400 ? error : "See Setup help and retry.");
                 } else finished = true;
             }
+            if (finished && !undo) visionNote = await SetupVision();
         } catch {
             status.Text = "Could not switch builds. Check Unsloth Studio and folder permissions.";
         } finally {
@@ -293,11 +332,12 @@ internal sealed class Glimmer : Form {
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
             busy = false;
-            go.Enabled = restore.Enabled = true;
+            go.Enabled = restore.Enabled = vision.Enabled = true;
         }
         if (refreshPending) { Close(); return; }
         if (finished) {
             MessageBox.Show(this, (undo ? "1.6.3 verified with 21 tools. " : "Update verified. ")+
+                (visionNote.Length > 0 ? visionNote+"\n\n" : "")+
                 "Open your installed Glimmer Workshop shortcut and start a new chat in Unsloth Studio.");
             Close();
         }
@@ -311,7 +351,7 @@ internal sealed class Glimmer : Form {
             return;
         }
         busy = true;
-        go.Enabled = model.Enabled = shortcut.Enabled = restore.Enabled = false;
+        go.Enabled = model.Enabled = shortcut.Enabled = restore.Enabled = vision.Enabled = false;
         status.Text = "Preparing your private Glimmer folder...";
         bar.Style = ProgressBarStyle.Marquee;
         try {
@@ -342,6 +382,7 @@ internal sealed class Glimmer : Form {
                     return;
                 }
             }
+            string visionNote = await SetupVision();
             done = true;
             if (!kept || mode=="current") {
                 try { File.WriteAllText(Saved,mode); }
@@ -355,7 +396,8 @@ internal sealed class Glimmer : Form {
             desktopLink.Visible = false;
             addFiles.Visible = results.Visible = reddit.Visible = activity.Visible = true;
             detail.Text = "In Unsloth Studio open More > Assistants > Glimmer Workshop. Start a new chat and paste the first question. Check the chat for tool requests.";
-            status.Text = (kept ? "Kept your loaded model. " : "") + "All 27 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
+            status.Text = (visionNote.Length > 0 ? visionNote+"\n" : (kept ? "Kept your loaded model. " : "")) +
+                "All 27 tools found. Check for an inspect_cad call and 5.2 mm in the reply.";
             restore.Visible = false;
             copy.Visible = true;
             folder.Text = "Open my files";
@@ -368,7 +410,7 @@ internal sealed class Glimmer : Form {
             busy = false;
             go.Enabled = true;
             go.Text = done ? "Close" : "Try again";
-            model.Enabled = shortcut.Enabled = !done;
+            model.Enabled = shortcut.Enabled = vision.Enabled = !done;
             restore.Enabled = !done;
             bar.Style = ProgressBarStyle.Blocks;
             bar.Value = done ? 100 : 0;

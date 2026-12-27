@@ -1,8 +1,22 @@
 # On-demand vision for Glimmer Workshop
 
-**RC5 source installations on Windows** can use Qwen3-VL-2B-Instruct to read images on the CPU. Muse-Glimmer stays loaded for chat. You can leave its built-in vision disabled. This is optional and the stable 1.6.3 installer does not provide this setup.
+**RC5 on Windows** can use Qwen3-VL-2B-Instruct to read images on the CPU. Muse-Glimmer stays loaded for chat. You can leave its built-in vision disabled. This is optional and the stable 1.6.3 installer does not provide this setup.
 
 ## Set up Qwen on Windows
+
+**New RC5 test installer.** Leave **Include on-demand Qwen vision** checked. Choose **Set up Glimmer** for a fresh installation or **Update Glimmer** for the supported signed 1.6.3 upgrade. Clear the box if you prefer to skip vision. A chat model that is already loaded still takes priority.
+
+**RC5 source.** Accept the Qwen offer in **Install Glimmer.cmd** or **Update Glimmer.cmd**. Starting your usual Workshop does not initiate a download.
+
+Setup downloads the model and its matching image projector from Qwen on Hugging Face. Allow about 1.93 GB of data and 2.2 GB of free space in addition to the chat model and tools. Setup checks the size and SHA-256 of each file before placing the verified pair in **Models → Vision**. No account, manual file selection or chat model change is required.
+
+## If vision setup pauses
+
+You can keep using chat. In the installed RC5 app, select **Set up or check Qwen vision** and click **Start Glimmer**. Source users can rerun **Install Glimmer.cmd** from the same folder. Setup resumes interrupted transfers when the server supports it and reuses verified files. A failed download check leaves the unverified file out of the vision folder.
+
+If an existing file fails verification, move that file somewhere safe before retrying. If you use custom paths, another model, a local endpoint, GPU mode or disabled vision, setup keeps your choice. See [existing configurations](#existing-configurations). Restoring 1.6.3 keeps downloaded models and projects.
+
+## Manual setup for earlier RC5 source builds
 
 1. Open your usual Glimmer folder in File Explorer. Find **Start Glimmer.cmd** and **work**. Create a folder named **Models** here if needed, then a folder named **Vision** inside it.
 2. Download both files below from [Qwen on Hugging Face](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/tree/52d6c8ffea26cc873ac5ad116f8631268d7eb503). Together they take about **1.93 GB**. Keep the filenames unchanged. The projector lets the model interpret images.

@@ -19,6 +19,8 @@ static class Smoke {
             window.Location = new Point(-8000,-8000);
             window.Show();
             Application.DoEvents();
+            if (!window.vision.Checked || !window.vision.Visible || !window.vision.Text.Contains("1.93 GB")) return 9;
+            if (TextRenderer.MeasureText(window.vision.Text, window.vision.Font).Width + 20 > window.vision.Width) return 10;
             using(var shot = new Bitmap(window.Width,window.Height)) {
                 window.DrawToBitmap(shot,new Rectangle(0,0,window.Width,window.Height));
                 shot.Save(args[1],System.Drawing.Imaging.ImageFormat.Png);
@@ -43,6 +45,24 @@ static class Smoke {
         Glimmer.Extract(test);
         if (File.ReadAllText(Path.Combine(test,"preserve.txt"))!="fixture") return 4;
         if (File.ReadAllText(preference)!="{\"safe_search\":\"on\"}") return 7;
+        string visionConfig = Path.Combine(retry,@"outputs\Glimmer-Studio\Vision settings.json");
+        File.WriteAllText(visionConfig,"{\"enabled\":\"off\"}");
+        Directory.CreateDirectory(Path.Combine(retry,@"work\studio-install"));
+        File.WriteAllText(Path.Combine(retry,@"work\studio-install\character.json"),"{}");
+        using (var installed = new Glimmer(retry)) {
+            if (installed.vision.Checked || installed.SetupVision().Result != "") return 11;
+            installed.vision.Checked = true;
+            var task = installed.SetupVision();
+            var timer = Stopwatch.StartNew();
+            while (!task.IsCompleted && timer.Elapsed.TotalSeconds < 30) {
+                Application.DoEvents();
+                System.Threading.Thread.Sleep(20);
+            }
+            if (!task.IsCompleted || !task.Result.Contains("disabled") ||
+                Directory.Exists(Path.Combine(retry,"Models")) ||
+                File.ReadAllText(visionConfig)!="{\"enabled\":\"off\"}") return 12;
+        }
+        Console.WriteLine("PASS Qwen checkbox, normal start, explicit retry and disabled settings");
         Console.WriteLine("PASS fresh Workshop SafeSearch off and saved override on retry");
         Console.WriteLine("PASS form, card selection, conflict, extraction and retry");
         using(var proc=Process.Start(Glimmer.Worker(test,"--desktop IQ4_XS --dependencies-only"))) {

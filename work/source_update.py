@@ -2,7 +2,8 @@
 
 Run Update Glimmer.cmd from a fresh download of the repository. Every replaced file goes into one
 backup first. Files the owner edited are kept unless the release changed them too, and then it asks.
-Projects, results, memory, tasks, settings, models and credentials are never touched.
+Projects, results, memory, tasks, settings, existing models and credentials are preserved.
+Interactive updates can offer to add the optional Qwen pair after the file update.
 """
 import argparse
 import hashlib
@@ -258,6 +259,9 @@ def main():
         print("If you accepted new instructions, paste the older prompt-....txt from work/studio-install back into the favorite.")
     else:
         sync_prompt(root, old, ask)
+        sys.path.insert(0, str(PACKAGE / "work"))
+        from qwen_setup import offer
+        offer(root, ask)
     print("Done. Start a new chat with the Glimmer Workshop favorite.")
 
 
