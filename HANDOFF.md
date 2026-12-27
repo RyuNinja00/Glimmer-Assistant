@@ -2,7 +2,15 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
-## Current pilot · December 27
+## Small-task follow-up · December 27
+
+The latest signed test package uses [fc0b300](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc0b300f418854c36e05d5efbcba41c91d377264). See the [paired results, test coverage and release limits](docs/RC5-SMALL-TASKS.md). The report updates documentation and the manifest. The installed source remains on the preceding pilot. Its customizations survived a separate update and rollback rehearsal. Keep stable 1.6.3 available.
+
+The first learning call on a fresh database became faster. Repeat reads were effectively unchanged. Previously an interrupted migration could leave partial tables, and restoring an older file under a running helper could skip migration. Both failure paths are covered. The other corrections cover duplicate receipt data and deletion counts. Consumers of the duplicate check and hash in small project replies should read the inline manifest or use `full=true` on the original request.
+
+The new signed package passed all 31 Windows suites. Compare the timing components as well as overall time. Record whether samples have warm prefixes and how much draft text the provider accepted. Repeated examples are favorable to speculation. Keep the 27 tools, existing inference settings and owner preferences. The next independent test needs a new Windows profile and an operator for first setup, registered graphical upgrade and rollback, real downloads, reboot, offline launch and trust prompts. A physical 16 GB test remains open. Keep the source updater and signed app workflows separate.
+
+## Previous pilot · December 27
 
 Start with the [Windows pilot results and remaining checks](docs/RC5-PILOT.md). The installed source and local self-signed test package use [41ad89d](https://github.com/RyuNinja00/Glimmer-Assistant/tree/41ad89d75c59b75596a0c7adbf0a86cbbb4a3f60). The report adds documentation and updates the manifest. Use the executable hash to distinguish local builds. Keep stable 1.6.3 available.
 

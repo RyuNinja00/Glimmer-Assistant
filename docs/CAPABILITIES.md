@@ -4,6 +4,8 @@ Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools
 
 ## RC5 small edits and restored learning · December 27, 2026
 
+The [Windows results](RC5-SMALL-TASKS.md) include timing by component, unsuccessful tests, corrected counts, signing evidence and upgrade rehearsal. The installed pilot remains available for comparison.
+
 The owner requested further performance and reliability work after the [pilot](RC5-PILOT.md). A fresh learning database previously synchronized each table change independently. A failed migration could leave partial tables, and a replaced file at the same path could miss later migrations. Setup now makes one transaction with the existing sync setting and checks file identity and schema version before trusting an earlier migration. Existing rows and the older schema's named columns are preserved.
 
 A project with images and deletions could report too few unchanged files. The revision now counts deletions once and computes staged totals from the files actually kept. Default small revision replies report each check and digest once in the inline manifest. See [output compatibility](PROJECT-CONTEXT.md) for `full=true`. Maps omit the explanatory scope only when there is no saved information to interpret. Reads and single-file patches use compact JSON. The tool catalog, instructions, permission defaults, content access and model configuration are unchanged.

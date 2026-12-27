@@ -2,7 +2,7 @@
 
 This is a preliminary Windows **source** build on [codex/rc5-validation](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). It builds on the [audited RC4 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/d21fd59). The signed 1.6.3 app has a different installer.
 
-The [Windows pilot report](RC5-PILOT.md) covers the latest signed test build, desktop approval, rollback fix and live comparisons with 1.6.3. The [earlier deployment](RC5-DEPLOYMENT.md) used a different installer with the same version number. RC5 remains a source trial for public testers.
+The [small-task follow-up](RC5-SMALL-TASKS.md) covers the latest signed test build, first-use performance, edit fixes and measurements. The [previous Windows pilot](RC5-PILOT.md) covers desktop approval, rollback and comparisons with 1.6.3. The [earlier deployment](RC5-DEPLOYMENT.md) used a different installer with the same version number. RC5 remains a source trial for public testers.
 
 ## What to try first
 
