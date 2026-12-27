@@ -2,9 +2,13 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## Installed RC5 desktop validation · December 27, 2026
+
+At the owner's request the backed-up Windows source installation moved from `41ad89d` to `fc0b300`. No default, model, favorite, permission or tool changes were needed during deployment. The [desktop report](RC5-DESKTOP.md) covers six paired workflows, timings, an incomplete permission-dependent trial, a Markdown display issue and five tested restore points.
+
 ## RC5 small edits and restored learning · December 27, 2026
 
-The [Windows results](RC5-SMALL-TASKS.md) include timing by component, unsuccessful tests, corrected counts, signing evidence and upgrade rehearsal. The installed pilot remains available for comparison.
+The [Windows results](RC5-SMALL-TASKS.md) include timing by component, unsuccessful tests, corrected counts, signing evidence and upgrade rehearsal. A verified rollback archive preserves the preceding pilot.
 
 The owner requested further performance and reliability work after the [pilot](RC5-PILOT.md). A fresh learning database previously synchronized each table change independently. A failed migration could leave partial tables, and a replaced file at the same path could miss later migrations. Setup now makes one transaction with the existing sync setting and checks file identity and schema version before trusting an earlier migration. Existing rows and the older schema's named columns are preserved.
 

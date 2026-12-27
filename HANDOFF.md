@@ -2,9 +2,13 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## Installed desktop comparison · December 27
+
+The [Windows desktop comparison](docs/RC5-DESKTOP.md) upgraded the source installation from `41ad89d` to `fc0b300` with customizations and all 27 tools preserved. Both builds passed six paired tasks. The updated build took less time in one pass. Repeat in alternating order before making a speed claim. The Markdown exponent issue persists, an extra desktop revision was cancelled at the permission prompt and desktop denial remains untested. Five restores passed on a disposable copy. Keep the [earlier limitations](docs/RC5-SMALL-TASKS.md) open and retain stable 1.6.3.
+
 ## Small-task follow-up · December 27
 
-The latest signed test package uses [fc0b300](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc0b300f418854c36e05d5efbcba41c91d377264). See the [paired results, test coverage and release limits](docs/RC5-SMALL-TASKS.md). The report updates documentation and the manifest. The installed source remains on the preceding pilot. Its customizations survived a separate update and rollback rehearsal. Keep stable 1.6.3 available.
+The latest signed test package uses [fc0b300](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc0b300f418854c36e05d5efbcba41c91d377264). See the [paired results, test coverage and release limits](docs/RC5-SMALL-TASKS.md). At the time of those trials the installed source was still on the preceding pilot. Its customizations survived a separate update and rollback rehearsal.
 
 The first learning call on a fresh database became faster. Repeat reads were effectively unchanged. Previously an interrupted migration could leave partial tables, and restoring an older file under a running helper could skip migration. Both failure paths are covered. The other corrections cover duplicate receipt data and deletion counts. Consumers of the duplicate check and hash in small project replies should read the inline manifest or use `full=true` on the original request.
 
