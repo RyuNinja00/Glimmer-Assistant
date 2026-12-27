@@ -29,6 +29,36 @@ CMD = ["python -m unittest"]
 
 
 class LiveMetrics(unittest.TestCase):
+    def test_stop_targets_only_one_active_project_command(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        gate = threading.Event()
+        entered = [threading.Event(), threading.Event()]
+        def wait(i):
+            with activity.project_commands():
+                entered[i].set()
+                gate.wait(5)
+                return activity.cancelled()
+        with patch.object(activity, '_last_stop', None), ThreadPoolExecutor(2) as pool:
+            try:
+                a = pool.submit(activity.observe('run_project', wait), 0)
+                self.assertTrue(entered[0].wait(3))
+                token = activity.snapshot()['active'][0]['run_id']
+                b = pool.submit(activity.observe('run_project', wait), 1)
+                self.assertTrue(entered[1].wait(3))
+                self.assertFalse(activity.cancel('not-a-run'))
+                self.assertTrue(activity.cancel(token))
+                self.assertFalse(activity.cancel(token))
+            finally:
+                gate.set()
+            self.assertTrue(a.result())
+            self.assertFalse(b.result())
+            self.assertFalse(activity.cancel(token))
+            self.assertFalse(activity.snapshot()['last_stop']['interrupted'])
+            with patch.object(activity.time, 'monotonic', return_value=activity._last_stop[2]+301):
+                self.assertNotIn('last_stop', activity.snapshot())
+        self.assertFalse(activity.cancelled())
+
     def test_parallel_activity_has_no_arguments_or_answers_and_expires(self):
         ticks = [0]
         def second(value):
@@ -110,6 +140,44 @@ class Repeat(Workspace):
         out = self.run_check(edits=FIX)
         self.assertTrue(out["passed"])
         return out
+
+    def test_required_secondary_check_cannot_be_certified_by_a_suite_retry(self):
+        self.ok("track_task", project="Orders", goal="Check rates and packaging")
+        stage = self.teach()["folder"]
+        failed = self.run_check(stage, commands=["glimmer-fixture-unavailable-513c"])
+        self.assertEqual(failed["outcome"], "not_started")
+        self.assertTrue(self.ok("run_project", **failed["retry_check"])["passed"])
+        receipt = self.ok("track_task", project="Orders", finish=True)["latest_stage"]
+        self.assertTrue(receipt["test_run_passed"])
+        self.assertEqual(receipt["verification"], "suite_only")
+        with learning.database() as db:
+            self.assertEqual(db.execute("SELECT verified,plan FROM recipes WHERE project='orders'").fetchone(), (0, "[]"))
+
+    def test_build_suite_and_separate_packaging_step(self):
+        # A passing test suite alone cannot verify a deliverable made by another step.
+        goal = "Generate, test and package product"
+        self.ok("track_task", project="Kit", goal=goal, steps=["Build and check"])
+        original = self.project("Kit", {
+            "generate.py":"from pathlib import Path\nPath('price.txt').write_text('17')\n",
+            "test_kit.py":"import unittest, pathlib\nclass Test(unittest.TestCase):\n"
+                          "    def test_exists(self): self.assertTrue(pathlib.Path('price.txt').exists())\n",
+            "pack.py":"from pathlib import Path\nassert Path('price.txt').read_text() == '19'\nprint('Packed 19')\n"})
+        commands = ["python generate.py", "python -m unittest", "python pack.py"]
+        bad = self.run_check("Inbox/Kit", commands=commands)
+        self.assertFalse(bad["passed"])
+        self.assertEqual(bad["tests"][0]["passed"], 1)
+        self.assertNotIn("retry_check", bad)
+        good = self.run_check("Inbox/Kit", edits=[dict(file="generate.py", old="'17'", new="'19'")], commands=commands)
+        self.assertEqual(good["outcome"], "tests_passed")
+        self.assertIn("Packed 19", good["commands"][-1]["output"])
+        self.assertFalse((original/"price.txt").exists())
+        self.assertIn("'17'", (original/"generate.py").read_text())
+        self.assertFalse((self.root/good["folder"]/"price.txt").exists())
+        receipt = self.ok("track_task", project="Kit", goal=goal, done=[1], finish=True)["latest_stage"]
+        self.assertTrue(receipt["test_run_passed"])
+        self.assertEqual(receipt["folder"], good["folder"])
+        with learning.database() as db:
+            self.assertEqual(db.execute("SELECT verified FROM recipes WHERE project='kit'").fetchone(), (1,))
 
     def test_resume_between_approval_steps_does_not_invent_results(self):
         # A pending or denied client action never reached the server. Simulate

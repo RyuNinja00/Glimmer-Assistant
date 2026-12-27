@@ -17,6 +17,10 @@ To see whether a tool is running, open **Activity** in the Windows launcher afte
 
 Only calls that reach the helper appear here. When it is idle, Unsloth Studio may still be generating a response or waiting for permission in chat. The window cannot approve actions. A tool returning a result does not by itself establish that a task succeeded.
 
+To interrupt a running project command, choose **Stop project run** in Activity and confirm. Wait for the outcome. If two projects are running, the button stays disabled until only one remains. A command already finishing can win the race. Project setup, file staging, saving results and other tools have no stop button here. A stop can take longer during environment setup. This is separate from stopping a chat in Unsloth Studio.
+
+An interrupted run skips later commands. Check the saved log and the staged copy before asking for a retry. Stopping a program cannot undo external writes, and a program that detached from the process tree may still be running. Workshop leaves the original project alone when preparing its test copy.
+
 Ask Glimmer to run the project's documented test command on the copy it delivers. A command that could not start, a run with no active tests, and a failing test now give separate outcomes. If the command could not start, retry on the same staged folder. Repeating the edit may create an unnecessary second copy.
 
 If a suite passed and a separate check could not start, Workshop can offer the previously observed suite and folder as `retry_check`. Review the proposed command as usual. A successful retry verifies that suite only. The exact retry links back to the earlier failure in `prior_launch_log` and asks Glimmer to mention it. Ask which additional checks are still outstanding. A common test command can execute project code, even when its name looks familiar.

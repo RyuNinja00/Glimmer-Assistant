@@ -141,7 +141,10 @@ def delivery(project, data):
             if run.get('outcome'):
                 result['last_outcome'] = run['outcome']
             if 'prior_launch_log' in run:
-                result.update(prior_launch_log=run['prior_launch_log'], verification_next=state['verification_next'])
+                result.update(verification='suite_only', prior_launch_log=run['prior_launch_log'],
+                              verification_next=state['verification_next'])
+            if run.get('cancelled'):
+                result.update(verification='interrupted', cancelled=True)
         elif state['integrity'] == 'recorded files match':
             result['last_outcome'] = 'no_recorded_run'
         if tests and tests.get('tests'):

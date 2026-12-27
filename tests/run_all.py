@@ -15,6 +15,8 @@ SUITES = ["tests/verify_release.py", "tests/harness_rc3.py", "tests/harness_rc4.
           "tests/registration.py", "tests/check.py --browser", "tests/browser_images.py", "tests/harness_windows_visual.py",
           "work/learning/check.py full", "work/continuity/probe.py full", "work/restore/roundtrip.py",
           "work/deferral/scale.py --browser"]
+if sys.platform == "win32":
+    SUITES.append("tests/harness_stop.py")
 
 if __name__ == "__main__":
     if not __debug__:

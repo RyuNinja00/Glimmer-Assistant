@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 import test_results
+import workshop_activity
 
 D = Path(__file__).resolve().parent
 SETTINGS = D/'Run settings.json'
@@ -281,6 +282,8 @@ def execute(args, cwd, env, text, seconds, log):
     import psutil
     start = time.monotonic()
     offset = log.tell()
+    if workshop_activity.cancelled():
+        return dict(exit_code=None, seconds=0, stopped='cancelled'), offset
     flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) | getattr(subprocess, 'CREATE_NEW_PROCESS_GROUP', 0)
     with tempfile.TemporaryFile() as given:
         given.write(text.encode('utf8'))
@@ -299,6 +302,9 @@ def execute(args, cwd, env, text, seconds, log):
                 seen.update(psutil.Process(process.pid).children(recursive=True))
             except psutil.Error:
                 pass
+            if workshop_activity.cancelled():
+                reason = 'cancelled'
+                break
             if time.monotonic()-start > seconds:
                 reason = 'timeout'
                 break
@@ -355,6 +361,8 @@ def from_inside(args, folder, cwd):
 
 
 def advice(output, row):
+    if row.get('stopped') == 'cancelled':
+        return 'Stopped from Workshop activity. Leave the run interrupted until the user asks to continue.'
     if row['exit_code'] == 0 and row.get('tests', {}).get('failed'):
         return 'The command returned zero but its test summary reports failures. Check the test output and runner exit handling.'
     if row.get('stopped') == 'timeout':
@@ -380,7 +388,7 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
     rows = []
     env = environment(scratch)
     cwd = scratch
-    with log_path.open('w+b') as log:
+    with workshop_activity.project_commands(), log_path.open('w+b') as log:
         for args in plan:
             args = from_inside(args, folder, cwd)
             shown = display_command(w, args)
@@ -491,6 +499,8 @@ def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
     result = dict(changed=changed, tests_caught_it=caught, command=last['command'],
                   exit_code=last['exit_code'], output=clip(last['output'], 1500), kept='Nothing. This copy was temporary')
     if last.get('stopped') or unusable or last.get('no_tests_ran'):
+        if last.get('stopped') == 'cancelled':
+            result['stopped'] = 'cancelled'
         result['hint'] = ('This proves nothing about the tests: '+('the broken code does not load' if unusable else 'no test ran' if last.get('no_tests_ran')
                           else 'the run was stopped ('+last['stopped']+')')+'. Use a small bug that still runs.')
     elif not caught and last['exit_code']:
@@ -581,8 +591,12 @@ def register(w):
             if broken and passed:
                 try:
                     tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
+                    if tried.get('stopped') == 'cancelled':
+                        passed, outcome = False, 'interrupted'
                 except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
                     problem = 'The second run was inconclusive. '+w.explain(exc)
+            stopped_by_user = (rows[-1].get('stopped') == 'cancelled'
+                               or (tried or {}).get('stopped') == 'cancelled')
             with w.pending('Run') as (tmp, final):
                 saved, unsaved, size = [], [], 0
                 for name in sorted(made):
@@ -601,11 +615,15 @@ def register(w):
                     shutil.copyfile(p, dest)
                     saved.append(name)
                 full = '\n\n'.join('$ '+r['command']+'\n'+r['output'] for r in rows)
+                if stopped_by_user:
+                    phase = 'temporary bug check' if tried else 'project command'
+                    full += f'\n\nWorkshop activity stopped the {phase}. Verification interrupted.\n'
                 (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
                 (tmp/'run.json').write_text(w.js(dict(
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
                     tests=tests, replay=replay, outcome=outcome, used_stdin=bool(input_text),
                     **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
+                    **({'cancelled': True} if stopped_by_user else {}),
                     manifest_sha256=manifest_sha, **prior,
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
         # A command requiring private stdin cannot be reproduced from the plan alone.
@@ -615,7 +633,11 @@ def register(w):
         for index, row in enumerate(rows):
             row['output'] = clip(row['output'], SHOWN if index == len(rows)-1 else 900)
         result = dict(project=project, folder=folder, passed=passed, outcome=outcome, log=w.rel(final/'log.txt'))
-        if outcome == 'not_started':
+        if stopped_by_user:
+            result['cancelled'] = True
+            result['next'] = ('Stopped from Workshop activity. Report what completed and what did not. '
+                              'Do not retry automatically. A staged copy or external changes may remain.')
+        elif outcome == 'not_started':
             result['next'] = ('The last command never started. Check its error and the documented project command. '
                               'Retry run_project on this same folder without repeating edits.')
         elif outcome == 'no_active_tests':
@@ -735,6 +757,8 @@ def run_history(w, project, folder, manifest_sha):
                     result['prior_launch_log'] = data['prior_launch_log']
                 if 'tests_caught_bug' in data:
                     result['tests_caught_bug'] = data['tests_caught_bug'] is True
+                if data.get('cancelled') is True and result.get('outcome') == 'interrupted':
+                    result['cancelled'] = True
                 if recent:
                     best = (data['created_ns'], result)
                 if recent_test:

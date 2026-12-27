@@ -28,6 +28,16 @@ def activity():
         r=sess.get(URL+'/activity',headers=headers(),timeout=2,allow_redirects=False)
         if r.status_code!=200:raise RuntimeError('Activity unavailable')
         return r.json()
+def stop_run(run_id):
+    if not probe():raise RuntimeError('Workshop unavailable')
+    with requests.Session() as sess:
+        sess.trust_env=False
+        r=sess.post(URL+'/activity/stop',headers={**headers(),'X-Workshop-Run':run_id},
+                    timeout=3,allow_redirects=False)
+        if r.status_code==409:return False
+        if r.status_code!=200:raise RuntimeError('Stop request unavailable')
+        return r.json().get('requested') is True
+
 def serve():
     import uvicorn
     sys.path.insert(0,str(D))
@@ -47,6 +57,11 @@ def serve():
             return await PlainTextResponse('Unauthorized',status_code=401)(scope,receive,send)
         if path=='/activity' and scope.get('method')=='GET':
             return await JSONResponse(workshop_activity.snapshot(),headers={'Cache-Control':'no-store'})(scope,receive,send)
+        if path=='/activity/stop' and scope.get('method')=='POST':
+            ident=hdr.get(b'x-workshop-run',b'')
+            ok=len(ident)==32 and ident.isascii() and workshop_activity.cancel(ident.decode('ascii'))
+            return await JSONResponse({'requested':ok},status_code=200 if ok else 409,
+                                      headers={'Cache-Control':'no-store'})(scope,receive,send)
         return await core(scope,receive,send)
     uvicorn.run(gate,host='127.0.0.1',port=PORT,proxy_headers=False,access_log=False,log_level='error',limit_concurrency=10)
 def launch():

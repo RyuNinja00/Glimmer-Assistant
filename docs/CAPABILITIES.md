@@ -2,6 +2,15 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 project stop and multi-step verification · December 27, 2026
+
+The owner requested desktop cancellation, repeated Windows validation and an upgrade with custom settings retained. Earlier builds displayed activity but had no way to stop a running project command from that window. Closing chat could leave work running.
+
+- **Stop project run** uses the existing authenticated loopback connector and an identifier valid only during the current command sequence. It accepts no process ID, path or command. Stale requests, missing credentials and browser origins cannot signal a different run. The window asks for confirmation and disables Stop for overlapping project runs.
+- The runner uses its existing timeout cleanup for detected processes. A cancelled run reports an interruption, leaves its log and staged copy available, skips later commands and advises against automatic retries. External side effects and detached processes can survive. A stop request can arrive too late. Check the actual outcome. See [the controls and limitations](RC5.md#checking-an-edit).
+- A reproduced failure let a passing suite retry mark the entire task as verified when an additional command never started. The current task receipt now distinguishes a suite-only retry. That immediate receipt can still report a passing suite, but cannot teach a verified whole-task procedure. An optional extra check can also produce this conservative result. Check required steps together on the intended copy. The helper cannot infer every requirement or permanently track all earlier attempts.
+- No new model tool, permission default, content filter or assistant setting is introduced. Use the matching source updater and backup to [return to the earlier version](SETUP.md#update-a-source-installation).
+
 ## RC5 recovery after an additional check · December 27, 2026
 
 The owner requested a fix for repeated incomplete project verification. At `952c332`, Workshop correctly recorded an unsuccessful launch after passing tests but gave generic retry advice. It could also tell the model to report a tested copy without pointing out a more recent revision. See the [live comparisons, Windows results and remaining gaps](RC5-VERIFICATION.md).
