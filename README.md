@@ -4,6 +4,8 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 
 **[Try RC5](docs/RC5.md)** on this branch. Glimmer can recall a tested project fix, recognize repeated argument corrections and compare fresh and retained learning on the same hard tasks. A separate challenge changes the rules between rounds.
 
+See [how RC5 compared with 1.6.3 on Windows](docs/RC5-PILOT.md) for timing, accuracy and installer test results.
+
 ## Two versions
 
 | | 1.6.3, stable | 2.0.0-rc.5, preliminary |

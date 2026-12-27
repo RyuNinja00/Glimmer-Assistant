@@ -2,11 +2,19 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
-## Installed RC5 and signed test build · December 27
+## Current pilot · December 27
 
-Start with the [deployment results and remaining checks](docs/RC5-DEPLOYMENT.md). The owner's source installation and the local signed installer now use [d78d7a6](https://github.com/RyuNinja00/Glimmer-Assistant/commit/d78d7a690a553b66e7e4d9649dcdb6220e44cf28). This report changes documentation and its manifest. Earlier local installers share the version number, so check the executable hash. Keep stable 1.6.3 available.
+Start with the [Windows pilot results and remaining checks](docs/RC5-PILOT.md). The installed source and local self-signed test package use [41ad89d](https://github.com/RyuNinja00/Glimmer-Assistant/tree/41ad89d75c59b75596a0c7adbf0a86cbbb4a3f60). The report adds documentation and updates the manifest. Use the executable hash to distinguish local builds. Keep stable 1.6.3 available.
 
-The three Windows runs passed 30/30 each. A Node.js case found that even a correct answer could leave a failed package marked verified in learning. Check both the task receipt and stored procedure after repeated suite passes. Keep the ordinary suite path free of extra history scans. Test a clean signed installation and graphical upgrade and restore on another Windows profile next. Include both desktop permission choices, restart, offline operation and a physical 16 GB card. API decisions and desktop cancellation were exercised separately. Keep all snapshots, chats and signing material private.
+Windows passed 31/31 suites. The two full live comparisons favored RC5 on large project counts and continuity. The extra small-task comparisons showed longer elapsed time despite fewer calls. Recheck short responses under controlled load before changing defaults. File-only restore exposed stale discovery twice. The corrected registered lifecycle passed twice, and the separate graphical restore showed the pending discovery step on a copy with no registration.
+
+Limit distribution to a small pilot. A fresh Windows account still needs a complete signed first run and registered graphical upgrade and restore, including actual downloads, desktop chat, reboot, offline launch and trust prompts. Test physical 16 GB hardware separately. Desktop approval succeeded. The owner opted out of the desktop Deny trial. Leave saved permissions untouched. Keep snapshots, chats, installer builds and signing material private.
+
+## Earlier installed RC5 and signed test build · December 27
+
+The [earlier deployment report](docs/RC5-DEPLOYMENT.md) covers [d78d7a6](https://github.com/RyuNinja00/Glimmer-Assistant/commit/d78d7a690a553b66e7e4d9649dcdb6220e44cf28).
+
+The three Windows runs passed 30/30 each. A Node.js case found that even a correct answer could leave a failed package marked verified in learning. Check both the task receipt and stored procedure after repeated suite passes. Keep the ordinary suite path free of extra history scans. API decisions and desktop cancellation were exercised separately.
 
 ## Project stop and multi-step builds · December 27
 

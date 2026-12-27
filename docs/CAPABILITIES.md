@@ -2,6 +2,10 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 Windows pilot · December 27, 2026
+
+The [pilot report](RC5-PILOT.md) records the owner-authorized source update and backup checks, signed graphical upgrade and restore, real discovery on an isolated backend, desktop approval and 44 live API tasks. RC5 got the staged counts right twice where 1.6.3 missed the images. Short tasks showed mixed timings. All 31 Windows suites passed. The signed test build remains local. The report changes no runtime behavior or permissions.
+
 ## RC5 Windows tool discovery after restore · December 27, 2026
 
 The owner requested wider Windows validation. Restoring 1.6.3 files twice left 27 tools cached in Unsloth Studio. Both restored app launches failed on a list mismatch. Manual discovery recovered the original 21. The RC5 launcher now separates [file recovery and discovery](SETUP.md#restoring-the-signed-test-app). It checks the restored launcher, manifest, helper and existing registration before refreshing the enabled connector. An offline or disabled connector can leave discovery pending. The download provides a retry without switching files. The offline file operation stays available.
