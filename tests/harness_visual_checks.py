@@ -339,6 +339,27 @@ class VisualChecksTests(unittest.TestCase):
             with self.assertRaises(self.w.Feedback):
                 self.w.inspect_cad("tray_lid", vision_question="x" * 251)
 
+    def _assert_cancelled_vision(self, vision):
+        self.assertEqual(vision["status"], "vision_error")
+        self.assertFalse(vision["visually_verified"])
+        self.assertIn("unload", vision["reason"])
+        self.assertNotIn("observation", vision)
+        self.assertEqual(self.vw.MANAGER.status()["worker_state"], "stopped")
+
+    def test_unload_during_cad_measurement_preserves_dimensions(self):
+        self._setup_fake_vision_worker()
+
+        def measure(*args):
+            self.vw.MANAGER.unload()
+            return {"extents": [100, 62, 5.2]}
+
+        with patch.object(self.w, "cad", side_effect=measure):
+            report = json.loads(self.w.inspect_cad("tray_lid", vision_question="Is the lid visible?"))
+        self.assertEqual(report["measurements"]["extents"][2], 5.2)
+        self._assert_cancelled_vision(report["visual_check"]["vision"])
+        self.assertFalse(report["visual_check"]["visually_verified"])
+        self.assertEqual(list(self.out.iterdir()), [])
+
     def test_build_cad_preview_and_vision_preserves_parts_integrity(self):
         self._setup_fake_vision_worker()
         plate_stl = ROOT / "outputs/Plate/plate.stl"
@@ -395,6 +416,20 @@ class VisualChecksTests(unittest.TestCase):
             summary = self.w.latest_summary(cad_root, rec)
             self.assertEqual(summary["integrity"], "recorded files match")
             self.assertEqual(len(summary["files"]), 1)
+
+            # Unload after geometry completes. The preview still belongs to the user.
+            def finish_and_unload(*args):
+                result = fake_cad(*args)
+                self.vw.MANAGER.unload()
+                return result
+
+            with patch.object(self.w, "cad", side_effect=finish_and_unload):
+                cancelled = json.loads(self.w.build_cad(
+                    "plate", params, preview=True, vision_question="Is the plate visible?"))
+            self.assertTrue((self.tmp / cancelled["preview_images"][0]).is_file())
+            self.assertEqual(cancelled["visually_verified_count"], 0)
+            self.assertEqual(cancelled["vision_matches"], 0)
+            self._assert_cancelled_vision(cancelled["visual_checks"][0]["vision"])
 
     def test_test_page_screenshots_vision_and_saved_tests_compat(self):
         self._setup_fake_vision_worker()
@@ -476,6 +511,24 @@ class VisualChecksTests(unittest.TestCase):
                 self.w.test_page(html_rel, vision_question="ok", vision_detail="bad")
             with self.assertRaises(self.w.Feedback):
                 self.w.test_page(html_rel, vision_question="x" * 251)
+
+            # Unload as the browser returns screenshots for a field-based OCR request.
+            def capture_and_unload(*args, **kwargs):
+                self.assertEqual(json.loads(kwargs["input"])["ocr_fields"], ["channel", "connection status"])
+                completed = fake_run(*args, **kwargs)
+                self.vw.MANAGER.unload()
+                return completed
+
+            with patch.object(self.w.subprocess, "run", side_effect=capture_and_unload):
+                cancelled = json.loads(self.w.test_page(
+                    html_rel, screenshots=True, vision_question="Read the channel and connection status."))
+            self.assertTrue(cancelled["passed"])
+            self.assertEqual(cancelled["visually_verified_count"], 0)
+            self.assertEqual(len(cancelled["screenshots"]), 2)
+            for screen in cancelled["screens"][1:]:
+                self.assertTrue((self.tmp / screen["screenshot"]).is_file())
+                self.assertEqual(screen["vision"]["mode"], "ocr")
+                self._assert_cancelled_vision(screen["vision"])
 
     def test_catalog_count_and_instructions_invariants(self):
         self.assertEqual(len(self.w.server.tools), 27)

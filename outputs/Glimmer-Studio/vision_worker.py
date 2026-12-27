@@ -369,6 +369,7 @@ class VisionManager:
         self._start_error = ''
         self._last_used = 0.0
         self._active_requests = 0
+        self._managed_active_requests = 0  # current generation only
         self._warming = False
         self._generation = 0
         self._stop_failed = False
@@ -462,7 +463,7 @@ class VisionManager:
                         ttl = self._cfg()['idle_ttl_seconds']
                     except Exception:
                         ttl = DEFAULT_SETTINGS['idle_ttl_seconds']
-                    if ttl > 0 and self._active_requests == 0 and (time.monotonic() - self._last_used) >= ttl:
+                    if ttl > 0 and self._managed_active_requests == 0 and (time.monotonic() - self._last_used) >= ttl:
                         self._cleanup_proc_locked()
 
         t = threading.Thread(target=loop, name='glimmer-vision-watchdog', daemon=True)
@@ -616,8 +617,13 @@ class VisionManager:
                     ready_ev.set()
             raise
 
-    def prewarm_async(self):
+    def request_generation(self):
+        with self._lock:
+            return self._generation
+
+    def prewarm_async(self, request_generation=None):
         """Start loading the vision worker in a background thread to hide cold-start behind I/O."""
+        generation = self.request_generation() if request_generation is None else request_generation
         try:
             cfg = self._cfg()
             target = self._resolve_target(cfg)
@@ -626,6 +632,8 @@ class VisionManager:
         if not target.get('ready') or target.get('kind') != 'llama_server':
             return False
         with self._lock:
+            if generation != self._generation:
+                return False
             if (self._proc is not None and self._proc.poll() is None and not self._stop_failed
                     and self._fingerprint == target['fingerprint']):
                 self._last_used = time.monotonic()
@@ -633,7 +641,6 @@ class VisionManager:
             if self._warming:
                 return True
             self._warming = True
-            generation = self._generation
 
         def runner():
             try:
@@ -652,7 +659,8 @@ class VisionManager:
 
     def unload(self):
         with self._lock:
-            self._generation += 1  # invalidate prewarm and retries that started before unload
+            self._generation += 1  # invalidate all managed work that started before unload
+            self._managed_active_requests = 0
             self._warming = False
             pid = self._proc.pid if self._proc is not None else None
             was_running = self._proc is not None and self._proc.poll() is None
@@ -727,9 +735,11 @@ class VisionManager:
                 out['setup_hint'] = UNAVAILABLE_GUIDANCE
             return out
 
-    def inspect_bytes(self, data, question='', mode='describe', detail='', allow_blank=False, *, cad_layout=None):
+    def inspect_bytes(self, data, question='', mode='describe', detail='', allow_blank=False, *,
+                      cad_layout=None, request_generation=None):
         """Inspect raw image bytes with pixel stats + cached, warm-on-demand local VLM."""
         t_start = time.monotonic()
+        generation = self.request_generation() if request_generation is None else request_generation
         if mode not in SYSTEM_PROMPTS:
             raise ValueError('mode must be describe, verify, ocr, or ui')
         if not isinstance(question, str) or len(question) > MAX_QUESTION_CHARS:
@@ -775,6 +785,19 @@ class VisionManager:
                 'total_ms': round((time.monotonic() - t_start) * 1000, 2),
             }
 
+        managed = target['kind'] == 'llama_server'
+
+        def error_result(reason):
+            return {
+                'status': 'vision_error',
+                'visually_verified': False,
+                'verified_by': 'pixel_stats_only',
+                'reason': str(reason)[:220],
+                'pixel_stats': stats,
+                'cached': False,
+                'total_ms': round((time.monotonic() - t_start) * 1000, 2),
+            }
+
         # Normalize sentence-initial question words, preserving case in quoted identifiers and OCR.
         cache_question = question
         if mode in ('verify', 'describe'):
@@ -807,6 +830,8 @@ class VisionManager:
                            'before the final verdict. Different counts mean No.')
         cache_key = (stats['sha256'], mode, chosen_detail, cache_question, target['fingerprint'], system)
         with self._lock:
+            if managed and generation != self._generation:
+                return error_result('Vision request cancelled by unload')
             hit = self._cache.get(cache_key)
             if hit is not None:
                 self._cache.move_to_end(cache_key)
@@ -857,12 +882,18 @@ class VisionManager:
             payload['chat_template_kwargs']['reasoning_effort'] = 'low'
 
         with self._lock:
+            if managed and generation != self._generation:
+                return error_result('Vision request cancelled by unload')
             self._active_requests += 1
-            generation = self._generation
+            if managed:
+                self._managed_active_requests += 1
         try:
             attempt_error = None
             for attempt in range(2):
                 host, port, base_path, api_key, cold_start, load_ms = self._ensure_worker(cfg, target, generation)
+                with self._lock:
+                    if managed and generation != self._generation:
+                        raise RuntimeError('Vision request cancelled by unload')
                 t_inf = time.monotonic()
                 try:
                     status_code, raw_resp = self._http_json(
@@ -913,20 +944,16 @@ class VisionManager:
                 raise attempt_error
         except Exception as exc:
             with self._lock:
+                if managed and generation != self._generation:
+                    return error_result('Vision request cancelled by unload')
                 self._last_error = str(exc)[:220]
-            return {
-                'status': 'vision_error',
-                'visually_verified': False,
-                'verified_by': 'pixel_stats_only',
-                'reason': str(exc)[:220],
-                'pixel_stats': stats,
-                'cached': False,
-                'total_ms': round((time.monotonic() - t_start) * 1000, 2),
-            }
+            return error_result(exc)
         finally:
             with self._lock:
                 self._active_requests = max(0, self._active_requests - 1)
-                self._last_used = time.monotonic()
+                if managed and generation == self._generation:
+                    self._managed_active_requests = max(0, self._managed_active_requests - 1)
+                    self._last_used = time.monotonic()
 
         result = {
             'status': 'inspected',
@@ -966,6 +993,9 @@ class VisionManager:
         elif mode == 'verify':
             result['verdict'] = verification_verdict(text)
         with self._lock:
+            if managed and generation != self._generation:
+                # Unload fences publication as well as process startup.
+                return error_result('Vision request cancelled by unload')
             self._cache[cache_key] = dict(result)
             self._cache.move_to_end(cache_key)
             while len(self._cache) > CACHE_CAPACITY:
@@ -976,13 +1006,19 @@ class VisionManager:
 MANAGER = VisionManager()
 
 
-def prewarm_async():
-    return MANAGER.prewarm_async()
+def request_generation():
+    return MANAGER.request_generation()
 
 
-def inspect_bytes(data, question='', mode='describe', detail='', allow_blank=False, *, cad_layout=None):
+def prewarm_async(request_generation=None):
+    return MANAGER.prewarm_async(request_generation=request_generation)
+
+
+def inspect_bytes(data, question='', mode='describe', detail='', allow_blank=False, *,
+                  cad_layout=None, request_generation=None):
     return MANAGER.inspect_bytes(data, question=question, mode=mode, detail=detail,
-                                 allow_blank=allow_blank, cad_layout=cad_layout)
+                                 allow_blank=allow_blank, cad_layout=cad_layout,
+                                 request_generation=request_generation)
 
 
 def register(w):
@@ -1005,6 +1041,7 @@ def register(w):
             return w.js(dict(warming=started, **MANAGER.status()))
         if action != 'inspect':
             raise w.Feedback('action must be inspect, status, warm, or unload')
+        generation = MANAGER.request_generation()
         if file and files:
             raise w.Feedback('Provide either file or files, not both.')
         targets = [file] if file else list(files)
@@ -1017,7 +1054,8 @@ def register(w):
             resolved.append((item, w.locate(item, w.ASSETS)))
         results = []
         for label_path, real_path in resolved:
-            entry = MANAGER.inspect_bytes(real_path.read_bytes(), question=question, mode=mode, detail=detail)
+            entry = MANAGER.inspect_bytes(real_path.read_bytes(), question=question, mode=mode, detail=detail,
+                                          request_generation=generation)
             results.append(dict(file=label_path, **entry))
         if len(results) == 1:
             return w.js(results[0])

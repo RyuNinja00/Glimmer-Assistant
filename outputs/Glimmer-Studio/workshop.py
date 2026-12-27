@@ -490,11 +490,12 @@ def _trim_vision(vr:dict)->dict:
     return {k:vr[k] for k in ('status','verdict','panel_read','model_count','model_shape','visually_verified','verified_by','observation','reason',
             'cached','cold_start','load_ms','inference_ms') if k in vr}
 
-def _cad_vision(png,meta,question,detail):
+def _cad_vision(png,meta,question,detail,request_generation=None):
     layout=meta['view_layout']
     identity=cad_preview.panel_identity(question,layout)
     # Keep the model observation intact, including contradictory verdicts.
-    vr=vision_worker.inspect_bytes(png,question=question,mode='verify',detail=detail,cad_layout=layout)
+    vr=vision_worker.inspect_bytes(png,question=question,mode='verify',detail=detail,cad_layout=layout,
+                                   request_generation=request_generation)
     evidence=dict(view_layout=layout,extents_mm=meta['extents_mm'],triangles_total=meta['triangles_total'],
                   triangles_rendered=meta['triangles_rendered'])
     if identity:
@@ -533,11 +534,12 @@ def _cad_vision(png,meta,question,detail):
 def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0,vision_question:str='',vision_detail:str='')->str:
     """Measure XYZ extents (including height) and volume in mm of STL or STEP in Inbox/Results or a sample: bracket, plate, tray_body, tray_lid (DryBox lid plus saved comparison), tray_assembly. Optional fit via space_mm XYZ and clearance_per_side_mm. vision_question inspects a 4-view STL preview (vision_detail fast/balanced/high)."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
+    vision_generation=vision_worker.request_generation() if vision_question else None
     samples={'bracket':'Bracket/part.stl','plate':'Plate/plate.stl','tray_body':'DryBox-Tray/body.stl','tray_lid':'DryBox-Tray/lid.stl','tray_assembly':'DryBox-Tray/assembled.step'}
     path=dep(samples[file]) if file in samples else locate(file,SHAPES)
     prewarmed=False
     if vision_question and path.suffix.lower()=='.stl':
-        prewarmed=vision_worker.prewarm_async()
+        prewarmed=vision_worker.prewarm_async(request_generation=vision_generation)
     measured=cad('inspect',path)
     result=dict(file=file,units='mm, mm^3',measurements=measured)
     if space_mm is not None:
@@ -556,7 +558,7 @@ def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:fl
             try:
                 png_bytes,meta=cad_preview.render_stl_file(path,title=file)
                 result['visual_check']=dict(views=meta['views'],vision_prewarmed=prewarmed,
-                                            **_cad_vision(png_bytes,meta,vision_question,vision_detail))
+                                            **_cad_vision(png_bytes,meta,vision_question,vision_detail,vision_generation))
             except (ValueError,OSError) as exc:
                 result['visual_check']=dict(status='preview_error',visually_verified=False,reason=str(exc)[:180])
         else:
@@ -572,13 +574,14 @@ def tray_report()->str:
 def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str='',preview:bool=False,vision_question:str='',vision_detail:str='')->str:
     """Generate new STEP and STL in Results. Units mm. Plate requires width, depth, height (thickness), radius, holes as lists [centerX,centerY,diameter] relative to center. Tray uses DryBox defaults with optional width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops, ordered lists [add or cut, box or cylX/Y/Z, centerX,centerY,centerZ,sizeX,sizeY,sizeZ] using diameter,length,0 for cylinders. Each operation must leave one solid. preview=true saves 4-view PNGs; vision_question inspects them locally."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
+    vision_generation=vision_worker.request_generation() if vision_question else None
     check(len(js(parameters))<11000,'Too many parameters')
     if kind=='tray':
         parameters={**json.loads(dep('DryBox-Tray/checks.json').read_bytes())['parameters'],**parameters}
     if kind=='plate':
         check(set(parameters)=={'width','depth','height','radius','holes'},'Plate needs width depth height radius holes')
     want_preview=bool(preview or vision_question)
-    prewarmed=vision_worker.prewarm_async() if vision_question else False
+    prewarmed=vision_worker.prewarm_async(request_generation=vision_generation) if vision_question else False
     with pending('CAD') as (tmp,out):
         src=tmp/'spec.json';src.write_text(js(parameters),encoding='utf8')
         data=cad(kind,src,tmp/'parts')
@@ -599,7 +602,7 @@ def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str=''
             preview_rel=rel(preview_path)
             preview_images.append(preview_rel)
             if vision_question:
-                evidence=_cad_vision(png_bytes,meta,vision_question,vision_detail)
+                evidence=_cad_vision(png_bytes,meta,vision_question,vision_detail,vision_generation)
                 if evidence['visually_verified']:
                     visually_verified+=1
                     if (evidence['vision'].get('verdict')=='match' and
@@ -1291,6 +1294,7 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
     path=parts(file)
     check(len(path)>=3 and path[0]=='Results' and file.lower().endswith('.html'),'Choose a staged Results/Code-... HTML file')
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
+    vision_generation=vision_worker.request_generation() if vision_question else None
     folder='/'.join(path[:2]);entry='/'.join(path[2:])
     files,skipped,assets=bundle(folder)
     manifest=json.loads(read(folder+'/verification.json'))
@@ -1312,7 +1316,7 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
         step[1]=step[1].removeprefix('#')
         check(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,72}',step[1]) and len(step[-1])<=160,'Use simple IDs and short values')
     capture=bool(screenshots or vision_question)
-    prewarmed=vision_worker.prewarm_async() if vision_question else False
+    prewarmed=vision_worker.prewarm_async(request_generation=vision_generation) if vision_question else False
     fields=_ocr_fields(vision_question) if _screenshot_mode(vision_question)=='ocr' else []
     payload=js(dict(files=served,entry=entry,steps=steps,interactive=interactive,capture_screenshots=capture,ocr_fields=fields))
     env={k:v for k,v in os.environ.items() if k.upper() in ('SYSTEMROOT','TEMP','TMP','USERPROFILE','LOCALAPPDATA','APPDATA','WINDIR','PROGRAMDATA','PROGRAMFILES','PROGRAMFILES(X86)','COMSPEC')}
@@ -1342,7 +1346,8 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
             # the labels. In that case ask the original question as written.
             if mode=='ocr' and not (fields and labelled):
                 prompt+=_OCR_NOTE
-            vr=vision_worker.inspect_bytes(raw_png,question=prompt,mode=mode,detail=vision_detail)
+            vr=vision_worker.inspect_bytes(raw_png,question=prompt,mode=mode,detail=vision_detail,
+                                           request_generation=vision_generation)
             row['vision']=dict(mode=mode,**_trim_vision(vr))
             if vr.get('status')=='inspected' and vr.get('visually_verified'):
                 visually_verified+=1

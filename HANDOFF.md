@@ -2,6 +2,12 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## Managed vision integration · December 27
+
+RC5 now includes the [vision unload fix](docs/VISION.md) from `daefa86` on top of `15283f5`. The updated screenshot path keeps field recognition. The earlier Linux results below describe the original branch. Use the source updater's restore option with the archive for this update to return to the previous installation. The signed test packages described below predate this integration.
+
+See [Windows results](docs/CAPABILITIES.md#rc5-vision-cancellation-on-windows--december-27-2026) for the two-image failure, corrected behavior, CPU inference and CAD checks. The real-model comparison used synthetic inputs through isolated connectors. It did not exercise a physical secondary GPU, measure VRAM recovery or validate desktop chat permission behavior. Existing RC5 pilot limitations remain open.
+
 ## Installed desktop comparison · December 27
 
 The [Windows desktop comparison](docs/RC5-DESKTOP.md) upgraded the source installation from `41ad89d` to `fc0b300` with customizations and all 27 tools preserved. Both builds passed six paired tasks. The updated build took less time in one pass. Repeat in alternating order before making a speed claim. The Markdown exponent issue persists, an extra desktop revision was cancelled at the permission prompt and desktop denial remains untested. Five restores passed on a disposable copy. Keep the [earlier limitations](docs/RC5-SMALL-TASKS.md) open and retain stable 1.6.3.
@@ -65,6 +71,24 @@ in browser screenshots and counts in generated CAD projections. Browser
 connections are now scoped to a single render. No profile update is required.
 The live OCR and CAD pass needs the optional local CPU model and projector.
 The ordinary offline suite alone did not catch the original failure.
+
+## RC5 managed vision unload race follow-up · December 26
+
+Development branch `codex/rc5-vision-unload-fence`, based on `194aa3d`.
+Two previously failing event-gated regressions reproduced old image preparation
+restarting a managed worker after unload, and a buffered old success publishing
+a new observation/cache entry after unload. The inspection generation now
+starts before image preparation and follows an entire multi-image, browser
+preview, screenshot or CAD vision operation. Unload invalidates managed
+prewarm, worker start/retry and result publication, and an outstanding old
+request cannot hold a new worker resident past its idle expiry. An unmanaged
+endpoint and ordinary completed-cache or pixel-only results keep their existing
+behavior. No defaults, model settings, prompts, tools, permissions or hardware
+configuration changed. On Linux, all 20 vision and seven visual/CAD/screenshot
+fixture tests passed (27 total); see [capability record](docs/CAPABILITIES.md).
+No Windows Studio or real GPU measurement; the owner installation is unchanged.
+The [physical connector checks](docs/VISION.md#verify-the-running-studio-connector-releases-memory)
+remain required before making performance or memory claims.
 
 ## RC5 recipe and vision lifecycle follow-up · December 26
 

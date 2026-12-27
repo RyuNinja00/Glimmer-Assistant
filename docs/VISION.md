@@ -22,6 +22,8 @@ It is designed specifically for **12 GB–16 GB consumer NVIDIA GPUs** (RTX 4070
 
 ## Setup on Windows
 
+Workshop has a dedicated vision worker. A source upgrade does not download vision weights or change the vision settings of your main text model. To check your actual connector, ask Workshop to call `inspect_image(action="status")`. With automatic local setup, `configured: false` means the worker could not resolve a usable model, projector and server. A stopped, configured worker starts on demand. Displaying a cover in chat works independently of these model files.
+
 No extra inference runtime is required—Workshop auto-discovers Unsloth Studio's bundled `llama-server.exe` under `~/.unsloth/llama.cpp` or `~/.unsloth/studio`.
 
 1. Select a compact multimodal GGUF and its matching projector (target **<4 GB total** for responsive CPU inference; check available RAM, compatible llama.cpp version and accuracy on your hardware):
@@ -84,6 +86,12 @@ on a disposable copy of the configuration and known non-private image fixtures.
    `exit_confirmed: true` means the owned process exited, not that a GPU counter
    was measured. `stop_unconfirmed` means the handle is retained for cleanup;
    check status again. An externally owned loopback endpoint is not stopped.
+   Managed unload also invalidates vision work already preparing images or
+   waiting for a response, including remaining images in a batch. Such work
+   cannot restart the owned worker or publish a new verified observation
+   after the unload fence; an old call may still unwind before returning.
+   A fresh image request can start a new worker as usual, and completed
+   cached results remain valid.
 6. Repeat text timing after release and compare cold/warm/post-release VRAM,
    RAM, first-token latency and generation rate across matched runs. Record any
    loss of text context or accuracy. Do not report a speed improvement based

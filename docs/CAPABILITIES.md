@@ -2,6 +2,21 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 vision cancellation on Windows · December 27, 2026
+
+The owner requested integration of `daefa86` into `15283f5`. Explicit unload now cancels older managed vision work even during image preparation or after the response arrives. RC5 keeps its screenshot field recognition and CAD checks. No catalog, prompt, permission, model default or hosting change is required. See [vision setup and verification](VISION.md).
+
+All 31 suites in `tests/run_all.py` passed on the merged Windows runtime. The same vision fixtures ran against the previous runtime and the integration. Subprocess tests use synthetic model replies. Three additional checks cover unload during CAD inspection, part generation and browser capture, including OCR fields on both screenshots. They require geometry and previews to survive, with no unsupported vision claim.
+
+| Windows suite | Previous RC5 | Integrated RC5 |
+| --- | ---: | ---: |
+| Worker lifecycle, registered image batches and browser images | 14/20 | 20/20 |
+| CAD, screenshots and layout checks with cancellation coverage | 8/11 | 11/11 |
+
+**Real CPU model.** Two isolated, authenticated Workshop HTTP connectors used Qwen3-VL-2B-Instruct Q4_K_M with its F16 projector. During a two-image request, unload stopped the first worker. The old runtime then started a replacement for the second image, returned a verdict and cached the result. The integrated connector reported two unverified cancellations, no active worker and zero cache entries. A fresh call correctly identified a red rectangle, rejected the same claim for green, read `KITE 27` and reused a completed result. The process exited after a 12-second test timeout. A cached answer left it stopped, a new image started a new process, and explicit unload confirmed process exit. The default idle timeout remains 300 seconds.
+
+**Real Chromium and CAD.** The Windows MCP suite with `--vision` passed interactive layout at three widths, labelled and unlabelled OCR at two widths, plate generation, four-hole counting, incorrect claims, panel identity, aspect checks and unchanged part hashes. These are selected synthetic tasks. Neither general model accuracy nor VRAM savings were measured. The optional CPU worker is separate from the chat model. External endpoints retain control of their own processes.
+
 ## Installed RC5 desktop validation · December 27, 2026
 
 At the owner's request the backed-up Windows source installation moved from `41ad89d` to `fc0b300`. No default, model, favorite, permission or tool changes were needed during deployment. The [desktop report](RC5-DESKTOP.md) covers six paired workflows, timings, an incomplete permission-dependent trial, a Markdown display issue and five tested restore points.
@@ -141,6 +156,33 @@ The measurements apply to Workshop's `browser_read` only.
 tree separately or restore its matching Workshop source from a backup
 with the helper closed. Reopen Glimmer Workshop and verify tool discovery.
 Keep projects and settings in place. No state migration is needed.
+
+## RC5 managed vision unload race follow-up · December 26, 2026
+
+Baseline `194aa3d` on `codex/rc5-recipe-vision`; the owner explicitly
+prioritized on-demand vision, low VRAM residency and development after RC5.
+Two synthetic event-gated tests failed before the fix: unload while an older
+inspection was preparing its image still spawned a child; unload after a
+buffered successful HTTP reply still returned verified output and populated
+cache. A managed vision operation now captures its generation at entry,
+shares it across the full registered batch and browser/CAD/screenshot
+preparation, checks it before start/retry and under lock at publication.
+Cancelled work returns honest pixel-only `vision_error` when applicable.
+Old finalizers neither pin the replacement worker's idle expiry nor reset
+its activity timestamp or error. New calls can load normally. Already
+completed cache entries, deterministic pixel-only paths and externally
+owned endpoints are not invalidated. A socket already in flight may unwind
+later; unload is not a remote interruption command.
+
+Seven additional vision tests cover those races, old prewarm configuration,
+multi-image tool invocation, browser download, independent unmanaged
+endpoint and expiry of a replacement worker while old work is still
+buffered. All 20 vision and seven visual-check fixture tests passed using
+the registered tool fixture and real loopback subprocess, plus release
+hash verification. CAD and screenshot ordinary behavior remained covered
+by the seven visual-check tests. The owner's hardware, Windows Studio
+integration, real latency and VRAM were not measured; no configuration
+or installation changed. Rollback is the prior candidate `194aa3d`.
 
 ## RC5 recipe/vision follow-up · December 26, 2026
 

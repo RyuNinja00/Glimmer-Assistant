@@ -304,9 +304,10 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
     if search_text:search_text=r.query_ok(search_text)
     vision_question=' '.join(vision_question.split())
     prewarmed=False
+    vision_generation=vision_worker.request_generation() if vision_question else None
     if vision_question:
         # Overlap local vision worker cold start with Chromium rendering and network fetches.
-        prewarmed=vision_worker.prewarm_async()
+        prewarmed=vision_worker.prewarm_async(request_generation=vision_generation)
     start=time.monotonic()
     is_direct=bool(not follow_text and not search_text and re.search(r'(?i)\.(?:jpe?g|png|gif|webp|avif|svg)$',urlsplit(url).path))
     window=max(12,count*4)
@@ -423,7 +424,8 @@ def previews(w,url,focus,count,follow_text='',search_text='',start_image=0,visio
         for entry, block in zip(attached,images,strict=True):
             data=base64.b64decode(block.data)
             try:
-                vr=vision_worker.inspect_bytes(data,question=vision_question,mode='verify',detail=vision_detail)
+                vr=vision_worker.inspect_bytes(data,question=vision_question,mode='verify',detail=vision_detail,
+                                               request_generation=vision_generation)
             except (ValueError, OSError, RuntimeError) as exc:
                 vr=dict(status='vision_error', visually_verified=False, reason=type(exc).__name__)
             compact_vr={k:vr[k] for k in ('status','visually_verified','verified_by','observation','reason','verdict',
