@@ -79,11 +79,27 @@ def _newer_stage(project, tested, recent):
         return w.rel(root)
 
 
-def follow(project, event, *, applied_backup='', undone_backup='', staged_folder='', tested_folder=''):
+def awaiting_retry(project, folder):
+    """A hint to check the actual logs. Never use it as evidence of a result."""
+    try:
+        with LOCK:
+            return folder in load(project).get('retry_folders', [])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return False
+
+
+def follow(project, event, *, applied_backup='', undone_backup='', staged_folder='', tested_folder='', retry=False):
     """Log one tool result. Returns the next planned step, if a plan is open. Never breaks the tool."""
     try:
         with LOCK:
             data = load(project)
+            if tested_folder and (retry or data.get('retry_folders')):
+                # No commands or arguments. Other folders can have independent retries.
+                pending = data.get('retry_folders', [])
+                pending = [x for x in pending if x != tested_folder] if isinstance(pending, list) else []
+                if retry:
+                    pending.append(tested_folder)
+                data['retry_folders'] = pending[-MAX_EVENTS:]
             # These receipts come from apply_project, not a model's notes.
             if staged_folder:
                 # Independent of a plan. Never turn this hint into evidence for a new goal.
@@ -124,6 +140,8 @@ def delivery(project, data):
             result['last_command_passed'] = run['passed']
             if run.get('outcome'):
                 result['last_outcome'] = run['outcome']
+            if 'prior_launch_log' in run:
+                result.update(prior_launch_log=run['prior_launch_log'], verification_next=state['verification_next'])
         elif state['integrity'] == 'recorded files match':
             result['last_outcome'] = 'no_recorded_run'
         if tests and tests.get('tests'):

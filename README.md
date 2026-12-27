@@ -12,7 +12,7 @@ A local assistant for **Unsloth Studio**. Ask it to review a project, make a cop
 | **Tools** | 21 | 27 |
 | **Adds** | | [Run a project's tests and fix what fails, apply a change to your real folder with undo, keep a plan across chats, work on public GitHub projects](docs/RC3.md). [Learning from use, exact CSV totals and a speed test](docs/RC4.md) |
 
-Both run locally with the same uncensored models. The signed RC5 test build is local only. Keep the stable app if you installed from Glimmer.exe. [See the Windows tests, model comparisons and remaining limits](docs/RC5-WINDOWS.md).
+Both run locally with the same uncensored models. The signed RC5 test build is local only. Keep the stable app if you installed from Glimmer.exe. See the [latest project verification tests](docs/RC5-VERIFICATION.md) and [earlier Windows and model comparisons](docs/RC5-WINDOWS.md).
 
 Earlier records: [RC1 and RC2](docs/HARNESS-V2.md) · [owner goals and history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
 

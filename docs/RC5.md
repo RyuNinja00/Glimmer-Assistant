@@ -19,7 +19,7 @@ Only calls that reach the helper appear here. When it is idle, Unsloth Studio ma
 
 Ask Glimmer to run the project's documented test command on the copy it delivers. A command that could not start, a run with no active tests, and a failing test now give separate outcomes. If the command could not start, retry on the same staged folder. Repeating the edit may create an unnecessary second copy.
 
-If a suite passed and a separate check could not start, Workshop can offer the previously observed suite and folder as `retry_check`. Review the proposed command as usual. A successful retry verifies that suite only. Ask which additional checks are still outstanding. A common test command can execute project code, even when its name looks familiar.
+If a suite passed and a separate check could not start, Workshop can offer the previously observed suite and folder as `retry_check`. Review the proposed command as usual. A successful retry verifies that suite only. The exact retry links back to the earlier failure in `prior_launch_log` and asks Glimmer to mention it. Ask which additional checks are still outstanding. A common test command can execute project code, even when its name looks familiar.
 
 If you test an earlier copy after another revision, look for `newer_stage`. You can still use the older copy. Confirm the intended folder and test it before handing it over. A passing result belongs to the exact folder and recorded files it checked.
 
@@ -85,7 +85,7 @@ For a build comparison, run the same driver and options once per checkout and su
 
 ## Reproduce an unavailable verification step
 
-The [recovery replay](../tests/verification_recovery.py) prepares a small synthetic change and records real MCP results up to a deliberately unavailable additional check. One case runs both commands together. The other makes a second call after the suite passes. The original changing-rule grader checks the project, including a hidden boundary. Recovery also requires an explicit folder in the answer, exactly one stage and a clean final suite.
+The [recovery replay](../tests/verification_recovery.py) prepares a small synthetic change and records real MCP results up to a deliberately unavailable additional check. One case runs both commands together. The other makes a second call after the suite passes. The original changing-rule grader checks the project, including a hidden boundary. Recovery also requires an explicit folder in the answer, exactly one stage and a clean final suite. See the [Windows results and interpretation](RC5-VERIFICATION.md).
 
 From the same developer setup, use `& $py -I -B tests/verification_recovery.py --self-test` for the scripted checks. To test the loaded Unsloth Studio model, replace `--self-test` with `--live`. Add `--tree` and a trusted export path to compare earlier code with the same driver. The export contains executable Python. The replay uses a fixed test project and command. It allows only a few read and calculation tools for this experiment. Those controls do not change the installed assistant.
 

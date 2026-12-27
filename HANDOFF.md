@@ -4,11 +4,11 @@ Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older han
 
 ## Project verification recovery · December 27
 
-The source now includes application changes after the local signed build. Use the [recovery replay](docs/RC5.md#reproduce-an-unavailable-verification-step) as well as the original transfer trials. Keep the actual delivered folder, test evidence, last command and any unperformed extra check distinct. A closed task alone cannot prove verification. Keep approvals and all original command capabilities in place. The [capability record](docs/CAPABILITIES.md) describes the recovery fields and rollback.
+Start with the [comparison, failures and next checks](docs/RC5-VERIFICATION.md). The project fixes in `fb95974` postdate the local signed build. The [recovery replay](docs/RC5.md#reproduce-an-unavailable-verification-step) gained a real missing-command case in `510a907`. Use both replay modes alongside the original transfer trials. Keep the actual delivered folder, test evidence, last command and any unperformed extra check distinct. A closed task alone cannot prove verification. Keep approvals and all original command capabilities in place. The [capability record](docs/CAPABILITIES.md) describes the recovery fields and rollback.
 
 ## RC5 Windows follow-up · December 27
 
-Use [the Windows report](docs/RC5-WINDOWS.md) for the current branch, release checks, failures and next tests. The local signed candidate was built from `9c2f616`. Follow-up test driver and documentation changes have their own source manifest. Preserve the signed artifact separately. Public stable remains 1.6.3.
+Use [the Windows report](docs/RC5-WINDOWS.md) for the earlier release checks, failures and desktop evidence. The local signed candidate was built from `9c2f616`. The later source and tests have their own manifest. Preserve the signed artifact separately. Public stable remains 1.6.3.
 
 Keep the owner's local uncensored target, automatic speculation, 49,152 context, one slot and existing reasoning preference. DFlash-2 worked on the original target via a standalone backend but cost more time on the 12 GB machine. Do not put a draft file next to the normal model for routine tests. Check the actual mode independently of the requested mode. There is no 16 GB result.
 

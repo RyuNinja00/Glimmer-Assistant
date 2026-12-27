@@ -250,6 +250,8 @@ class Repeat(Workspace):
         self.assertEqual(self.ok("apply_project", folder=stage)["retry_check"], mixed["retry_check"])
         recovered = self.ok("run_project", **latest["retry_check"])
         self.assertEqual(recovered["outcome"], "tests_passed")
+        self.assertEqual(recovered["prior_launch_log"], latest["last_run"]["log"])
+        self.assertIn("extra check", recovered["next"])
         self.assertTrue(recovered["matches_manifest"])
         self.assertNotIn("retry_check", self.ok("resume_project", project="Orders")["latest"])
         self.assertTrue(w.project_run.passing_tests(self.ok("resume_project", project="Orders")["latest"]))
@@ -279,8 +281,45 @@ class Repeat(Workspace):
         self.assertEqual(failed["retry_check"], receipt["retry_check"])
         with learning.database() as db:
             self.assertEqual(db.execute("SELECT verified,plan FROM recipes WHERE project='orders'").fetchone(), (0, "[]"))
-        self.assertTrue(self.run_check(stage)["passed"])
+        retry = self.run_check(stage)
+        self.assertTrue(retry["passed"])
+        self.assertEqual(retry["prior_launch_log"], failed["log"])
+        self.assertNotIn("from rates", str(retry))
+        self.assertNotIn("prior_launch_log", self.run_check(stage))
         self.assertEqual((self.src/"rates.py").read_text(), CODE)
+
+    def test_recovered_suite_keeps_failed_launch_distinct_in_delivery(self):
+        self.ok("track_task", project="Orders", goal="Verify project")
+        stage = self.teach()["folder"]
+        with patch.object(w.project_run, "resolve", side_effect=ValueError("Extra check unavailable")):
+            failure = self.run_check(stage, commands=["python -V"])
+        retry = self.ok("run_project", **failure["retry_check"])
+        state = self.ok("resume_project", project="Orders")["latest"]
+        self.assertEqual(state["last_run"]["prior_launch_log"], failure["log"])
+        receipt = self.ok("track_task", project="Orders", finish=True)["latest_stage"]
+        self.assertEqual(receipt["test_log"], retry["log"])
+        self.assertTrue(receipt["test_run_passed"] and receipt["last_command_passed"])
+        self.assertEqual(receipt["prior_launch_log"], failure["log"])
+        self.assertIn("extra check", receipt["verification_next"])
+        self.assertNotIn("retry_check", receipt)
+
+    def test_no_scan_for_ordinary_suite_and_independent_pending_retries(self):
+        first = self.teach()["folder"]
+        second = self.run_check(edits=FIX)["folder"]
+        with patch.object(w.project_run, "run_history", side_effect=AssertionError("Unneeded history scan")):
+            self.assertTrue(self.run_check(first)["passed"])
+        with patch.object(w.project_run, "resolve", side_effect=ValueError("Unavailable")):
+            failed = {stage: self.run_check(stage, commands=["python -V"]) for stage in (first, second)}
+        for stage in (second, first):
+            self.assertTrue(w.tasks.awaiting_retry("Orders", stage))
+            self.assertEqual(self.run_check(stage)["prior_launch_log"], failed[stage]["log"])
+            self.assertFalse(w.tasks.awaiting_retry("Orders", stage))
+            with patch.object(w.project_run, "run_history", side_effect=AssertionError("Unneeded history scan")):
+                self.assertNotIn("prior_launch_log", self.run_check(stage))
+        # A stale marker cannot create evidence, even after reloading the saved task.
+        w.tasks.follow("Orders", "Synthetic stale hint", tested_folder=first, retry=True)
+        self.assertNotIn("prior_launch_log", self.run_check(first))
+        self.assertFalse(w.tasks.awaiting_retry("Orders", first))
 
     def test_recheck_requires_the_same_recorded_copy_and_an_independent_test(self):
         def unavailable(folder):

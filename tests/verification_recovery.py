@@ -127,6 +127,8 @@ async def exercise(hard, tariff, args):
                     raise AssertionError("Fixture accepted a different operation")
                 response = await dispatch("run_project", retry)
                 assert not response.is_error
+                recovered = json.loads(response.content[0].text)
+                assert recovered["prior_launch_log"] == env.failed["log"] and "extra check" in recovered["next"]
                 env.calls.append(("run_project", False))
                 assert hard.verdict(mode, env)[0], "clean retry did not recover"
                 env.answer = "Done"

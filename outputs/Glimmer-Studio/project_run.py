@@ -26,6 +26,8 @@ SHOWN = 7000
 SUITE_CHECKS = ('python -m unittest', 'python -m unittest -v', 'python -m pytest',
                 'python -m pytest -q', 'pytest', 'pytest -q', 'npm test',
                 'node --test', 'cargo test', 'go test ./...')
+RETRY_SCOPE = ('In the final answer, mention the extra check that could not start. '
+               'Only the suite ran in this retry.')
 KEEP_ENV = {'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PROGRAMDATA', 'PROGRAMFILES',
             'PROGRAMFILES(X86)', 'PROGRAMW6432', 'COMMONPROGRAMFILES', 'NUMBER_OF_PROCESSORS', 'OS',
             'PROCESSOR_ARCHITECTURE', 'LANG', 'LC_ALL', 'TZ', 'JAVA_HOME', 'GOROOT', 'DOTNET_ROOT',
@@ -567,6 +569,15 @@ def register(w):
                       and len(rows) == sum(a[0].lower() != 'cd' for a in plan)
                       and not any(t['failed'] for t in tests))
             outcome = run_outcome(rows, passed, tests)
+            # Capture only the exact suggested retry. A successful suite does
+            # not imply that the other command ran. Never echo its arguments.
+            prior = {}
+            if (manifest_sha and not staged and outcome == 'tests_passed' and not input_text and not break_code
+                    and len(replay) == 1 and replay[0] in SUITE_CHECKS
+                    and w.tasks.awaiting_retry(project, folder)):
+                previous = run_history(w, project, folder, manifest_sha)
+                if previous.get('retry_check') == dict(folder=folder, commands=replay):
+                    prior = dict(prior_launch_log=previous['last_run']['log'])
             if broken and passed:
                 try:
                     tried = try_broken(w, plan, folder, broken, scratch.parent/'broken', input_text, deadline)
@@ -595,7 +606,7 @@ def register(w):
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
                     tests=tests, replay=replay, outcome=outcome, used_stdin=bool(input_text),
                     **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
-                    manifest_sha256=manifest_sha,
+                    manifest_sha256=manifest_sha, **prior,
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
         # A command requiring private stdin cannot be reproduced from the plan alone.
         learned = w.learning.ran(project, folder, [] if input_text else replay, rows[-1]['output'], passed, tests=tests,
@@ -642,10 +653,13 @@ def register(w):
         if tally['skipped']:
             result['left_out_of_run'] = sorted(set(tally['skipped']))[:8]
         result.update(w.tasks.follow(project, f"{rows[-1]['command']} on {folder}: {outcome.replace('_', ' ')}",
-                                     tested_folder=folder if manifest_sha else ''))
+                                     tested_folder=folder if manifest_sha else '', retry='retry_check' in result))
         if passed and result.get('newer_stage'):
             result['next'] = ('This result applies only to the older folder tested here. Check newer_stage before '
                               'delivery. Test the copy you intend to return and name that exact folder.')
+        if prior:
+            result.update(prior)
+            result['next'] = RETRY_SCOPE+' '+result['next']
         return w.js(result)
     return run_project
 
@@ -715,6 +729,10 @@ def run_history(w, project, folder, manifest_sha):
                     result['outcome'] = data['outcome']
                 if data.get('tests'):
                     result['tests'] = data['tests']
+                if (data.get('outcome') == 'tests_passed' and result['passed']
+                        and re.fullmatch(r'Results/Run-[0-9]{8}-[0-9]{6}-[0-9a-f]{6}/log\.txt',
+                                         str(data.get('prior_launch_log', '')))):
+                    result['prior_launch_log'] = data['prior_launch_log']
                 if 'tests_caught_bug' in data:
                     result['tests_caught_bug'] = data['tests_caught_bug'] is True
                 if recent:
@@ -726,6 +744,8 @@ def run_history(w, project, folder, manifest_sha):
     history = {}
     if best:
         history['last_run'] = best[1]
+        if 'prior_launch_log' in best[1]:
+            history['verification_next'] = RETRY_SCOPE
         if tested and tested[0] != best[0]:
             history['last_test_run'] = tested[1]
         if (manifest_sha and tested and tested[2] and not best[1]['passed']
