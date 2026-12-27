@@ -2,6 +2,8 @@
 
 This is a preliminary Windows **source** build on [codex/rc5-validation](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). It builds on the [audited RC4 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/d21fd59). The signed 1.6.3 app has a different installer.
 
+The [Windows deployment report](RC5-DEPLOYMENT.md) covers the installed upgrade, desktop tests, signed test build and rollback. RC5 remains a source trial for public testers.
+
 ## What to try first
 
 1. [Download RC5](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract it into a **new** folder. If you already start Glimmer with **Start Glimmer.cmd**, use **Update Glimmer.cmd** from the new folder and select your current source installation. [Setup and recovery](SETUP.md#update-a-source-installation) cover customizations and the backup. Keep the new folder for rollback.

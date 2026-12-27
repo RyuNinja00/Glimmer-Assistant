@@ -2,6 +2,12 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## Installed RC5 and signed test build · December 27
+
+Start with the [deployment results and remaining checks](docs/RC5-DEPLOYMENT.md). The owner's source installation and the local signed installer now use [d78d7a6](https://github.com/RyuNinja00/Glimmer-Assistant/commit/d78d7a690a553b66e7e4d9649dcdb6220e44cf28). This report changes documentation and its manifest. Earlier local installers share the version number, so check the executable hash. Keep stable 1.6.3 available.
+
+The three Windows runs passed 30/30 each. A Node.js case found that even a correct answer could leave a failed package marked verified in learning. Check both the task receipt and stored procedure after repeated suite passes. Keep the ordinary suite path free of extra history scans. Test a clean signed installation and graphical upgrade and restore on another Windows profile next. Include both desktop permission choices, restart, offline operation and a physical 16 GB card. API decisions and desktop cancellation were exercised separately. Keep all snapshots, chats and signing material private.
+
 ## Project stop and multi-step builds · December 27
 
 Use the latest RC5 source or its own signed test executable for this round. Earlier RC5 builds lack the Activity stop control. Keep signed 1.6.3 and older RC5 packages separate. See [how to stop a project command](docs/RC5.md#checking-an-edit) and the [capability record](docs/CAPABILITIES.md). The source updater and executable updater are separate paths. Neither updates an existing RC5 executable to a newer RC5 executable.

@@ -2,6 +2,10 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 installed Windows verification · December 27, 2026
+
+The owner authorized upgrading the existing source installation and testing the self-signed package. The installed runtime is `d78d7a6`. The first update synchronized stock instructions, retaining the saved model profile, custom edits and original projects. The next two updates left the instructions unchanged. All 27 tools were discovered after each upgrade. A separate working copy restored the three actual source archives in sequence. See [measurements, unsuccessful attempts, approval scope, signed installer identity and remaining checks](RC5-DEPLOYMENT.md). The stable release, system trust and permission defaults remain unchanged.
+
 ## RC5 repeated suite checks · December 27, 2026
 
 On `6a83829` a second successful `npm test` after an unavailable packaging check dropped the first retry's warning and stored a verified procedure. The owner requested further verification and recovery work. During existing history reads, Workshop now compares the newest recognized standalone suite with the latest other run on the same project, folder and manifest. An unstarted, failed or interrupted extra command can produce `incomplete_step` with its outcome and log. A `suite_only` task receipt cannot certify a whole procedure. The one-time retry prompt and ordinary execution path stay unchanged.
