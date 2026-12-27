@@ -732,13 +732,25 @@ def _standalone_suite(data):
 
 def run_history(w, project, folder, manifest_sha):
     """Separate the last command from earlier test evidence on the same copy."""
-    best = tested = None
+    best = tested = other = None
     for p in w.owned(w.OUT).glob('Run-*/run.json'):
         try:
             data = json.loads(p.read_bytes())
             if (data['folder'] != folder or data['manifest_sha256'] != manifest_sha or
                     data['project'].casefold() != project.casefold()):
                 continue
+            # A one-shot retry hint expires after the first pass. At delivery
+            # we already read the logs, so keep the latest separate step even
+            # across repeated suite passes. Never infer a command from a hint.
+            plan = data.get('replay')
+            if (type(data['created_ns']) is int and isinstance(plan, list) and plan
+                    and (len(plan) > 1 or plan[0] not in SUITE_CHECKS)
+                    and (other is None or data['created_ns'] > other[0])):
+                incomplete = None
+                if (data.get('passed') is False and plan[-1] not in SUITE_CHECKS
+                        and data.get('outcome') in ('not_started', 'command_failed', 'interrupted')):
+                    incomplete = dict(log=w.rel(p.parent/'log.txt'), outcome=data['outcome'])
+                other = (data['created_ns'], incomplete)
             has_tests = bool(data.get('tests'))
             recent = best is None or data['created_ns'] > best[0]
             recent_test = has_tests and (tested is None or data['created_ns'] > tested[0])
@@ -770,6 +782,12 @@ def run_history(w, project, folder, manifest_sha):
         history['last_run'] = best[1]
         if 'prior_launch_log' in best[1]:
             history['verification_next'] = RETRY_SCOPE
+        elif (manifest_sha and other and other[1] and other[0] < best[0] and best[1]['passed']
+              and tested and tested[0] == best[0] and tested[2]):
+            history['incomplete_step'] = other[1]
+            history['verification_next'] = (
+                'Only the suite passed. Check the earlier step in incomplete_step before claiming the full task '
+                'is verified. Run the required steps together on this copy if appropriate.')
         if tested and tested[0] != best[0]:
             history['last_test_run'] = tested[1]
         if (manifest_sha and tested and tested[2] and not best[1]['passed']

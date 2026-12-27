@@ -153,6 +153,57 @@ class Repeat(Workspace):
         with learning.database() as db:
             self.assertEqual(db.execute("SELECT verified,plan FROM recipes WHERE project='orders'").fetchone(), (0, "[]"))
 
+    def test_repeated_suites_do_not_verify_an_unstarted_step(self):
+        self.ok("track_task", project="Orders", goal="Test and package")
+        folder = self.teach()["folder"]
+        missing = self.run_check(folder, commands=["glimmer-fixture-unavailable-513c"])
+        first = self.ok("run_project", **missing["retry_check"])
+        self.assertEqual(first["prior_launch_log"], missing["log"])
+        # Keep the one-shot hint. Ordinary passes still need no history scan.
+        with patch.object(w.project_run, "run_history", side_effect=AssertionError("Unneeded scan")):
+            for _ in range(2):
+                later = self.run_check(folder)
+                self.assertTrue(later["passed"])
+                self.assertNotIn("prior_launch_log", later)
+        receipt = self.ok("track_task", project="Orders", finish=True)["latest_stage"]
+        self.assertEqual(receipt["test_log"], later["log"])
+        self.assertEqual(receipt["verification"], "suite_only")
+        self.assertEqual(receipt["incomplete_step"], {"log": missing["log"], "outcome": "not_started"})
+        self.assertEqual(self.rows("SELECT verified,plan FROM recipes WHERE project='orders'"), [(0, "[]")])
+
+    def test_node_suite_after_failed_packaging_and_actual_recovery(self):
+        self.ok("track_task", project="Box", goal="Test and package")
+        src = self.project("Box", {
+            "value.js": "module.exports = 10;\n",
+            "value.test.js": "require('node:test')('positive',()=>require('node:assert').ok(require('./value')>0));\n",
+            "package.js": "require('node:assert').strictEqual(require('./value'),21);\n"})
+        suite = ["node --test"]
+        plan = suite+["node package.js"]
+        bad = self.run_check("Inbox/Box", commands=plan, edits=[dict(file="value.js", old="10;", new="20;")])
+        self.assertEqual(bad["outcome"], "command_failed")
+        self.assertEqual(bad["tests"][0]["passed"], 1)
+        self.assertTrue(self.run_check(bad["folder"], commands=suite)["passed"])
+        partial = self.ok("resume_project", project="Box")["latest"]
+        self.assertEqual(partial["incomplete_step"], {"log": bad["log"], "outcome": "command_failed"})
+        self.assertNotIn("retry_check", partial)
+        fixed = self.run_check("Inbox/Box", commands=plan, edits=[dict(file="value.js", old="10;", new="21;")])
+        self.assertTrue(fixed["passed"])
+        self.assertNotIn("incomplete_step", self.ok("resume_project", project="Box")["latest"])
+        # On the same copy, rerunning the complete plan supersedes the missing step.
+        folder = fixed["folder"]
+        self.assertTrue(self.run_check(folder, commands=suite)["passed"])
+        self.assertFalse(self.run_check(folder, commands=["glimmer-fixture-unavailable-513c"])["passed"])
+        for _ in range(2):
+            self.assertTrue(self.run_check(folder, commands=suite)["passed"])
+        self.assertIn("incomplete_step", self.ok("resume_project", project="Box")["latest"])
+        self.assertTrue(self.run_check(folder, commands=plan)["passed"])
+        self.assertTrue(self.run_check(folder, commands=suite)["passed"])
+        receipt = self.ok("track_task", project="Box", finish=True)["latest_stage"]
+        self.assertNotIn("incomplete_step", receipt)
+        self.assertTrue(receipt["test_run_passed"])
+        self.assertEqual(self.rows("SELECT verified FROM recipes WHERE project='box'"), [(1,)])
+        self.assertIn("10;", (src/"value.js").read_text())
+
     def test_build_suite_and_separate_packaging_step(self):
         # A passing test suite alone cannot verify a deliverable made by another step.
         goal = "Generate, test and package product"

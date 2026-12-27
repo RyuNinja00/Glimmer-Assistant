@@ -480,9 +480,9 @@ def finished(project, goal, steps, lesson, started=None, backups=None, stage=Non
                           (key, started)).fetchone()
         # A later passing command on an older folder cannot certify the delivered stage.
         # A suite-only retry proves that suite. It cannot verify the whole
-        # task while its receipt still names an unstarted extra command.
+        # task while its receipt still names an incomplete extra command.
         if stage is not None and (not last or last[2] != stage.get('folder') or not stage.get('last_command_passed')
-                                  or stage.get('prior_launch_log')
+                                  or stage.get('verification') == 'suite_only'
                                   or stage.get('test_run_passed') is False or stage.get('browser_check_passed') is False):
             last = None
         plan = last[1] if last and last[0] and reusable(json.loads(last[1])) else '[]'

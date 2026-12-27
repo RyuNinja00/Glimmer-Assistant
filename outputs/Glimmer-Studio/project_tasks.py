@@ -143,6 +143,9 @@ def delivery(project, data):
             if 'prior_launch_log' in run:
                 result.update(verification='suite_only', prior_launch_log=run['prior_launch_log'],
                               verification_next=state['verification_next'])
+            if 'incomplete_step' in state:
+                result.update(verification='suite_only', incomplete_step=state['incomplete_step'],
+                              verification_next=state['verification_next'])
             if run.get('cancelled'):
                 result.update(verification='interrupted', cancelled=True)
         elif state['integrity'] == 'recorded files match':

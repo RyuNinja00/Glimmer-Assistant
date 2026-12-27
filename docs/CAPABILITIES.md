@@ -2,6 +2,12 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 repeated suite checks · December 27, 2026
+
+On `6a83829` a second successful `npm test` after an unavailable packaging check dropped the first retry's warning and stored a verified procedure. The owner requested further verification and recovery work. During existing history reads, Workshop now compares the newest recognized standalone suite with the latest other run on the same project, folder and manifest. An unstarted, failed or interrupted extra command can produce `incomplete_step` with its outcome and log. A `suite_only` task receipt cannot certify a whole procedure. The one-time retry prompt and ordinary execution path stay unchanged.
+
+Python and Node regressions check repeated passes, packaging failure, a different copy, a complete rerun and stored learning. A failed optional command can also cause this warning. Another run can replace it. Missing logs, custom suite commands and the project's true requirements remain outside this comparison. Inspect the evidence and repeat the required plan. Existing learned procedures are unchanged. No new tool, approval, assistant instructions or content defaults. Use the [source backup](SETUP.md#update-a-source-installation) to revert.
+
 ## RC5 project stop and multi-step verification · December 27, 2026
 
 The owner requested desktop cancellation, repeated Windows validation and an upgrade with custom settings retained. Earlier builds displayed activity but had no way to stop a running project command from that window. Closing chat could leave work running.

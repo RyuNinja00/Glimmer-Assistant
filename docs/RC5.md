@@ -23,7 +23,9 @@ An interrupted run skips later commands. Check the saved log and the staged copy
 
 Ask Glimmer to run the project's documented test command on the copy it delivers. A command that could not start, a run with no active tests, and a failing test now give separate outcomes. If the command could not start, retry on the same staged folder. Repeating the edit may create an unnecessary second copy.
 
-If a suite passed and a separate check could not start, Workshop can offer the previously observed suite and folder as `retry_check`. Review the proposed command as usual. A successful retry verifies that suite only. The exact retry links back to the earlier failure in `prior_launch_log` and asks Glimmer to mention it. Ask which additional checks are still outstanding. A common test command can execute project code, even when its name looks familiar.
+If a suite passed and a separate check could not start, Workshop can offer the previously observed suite and folder as `retry_check`. Review the proposed command as usual. A successful retry verifies that suite only. The exact retry links back to the earlier failure in `prior_launch_log` and asks Glimmer to mention it. A common test command can execute project code, even when its name looks familiar.
+
+Repeating the suite still leaves an unfinished packaging check open. Check `incomplete_step` in the project summary or task receipt for the earlier log. Run all required steps together on the intended copy before relying on the result. Workshop cannot tell which optional checks matter. It compares the latest recognized standalone suite with the most recent other run on that copy. A different run can supersede the warning.
 
 If you test an earlier copy after another revision, look for `newer_stage`. You can still use the older copy. Confirm the intended folder and test it before handing it over. A passing result belongs to the exact folder and recorded files it checked.
 
