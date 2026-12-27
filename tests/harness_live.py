@@ -26,7 +26,7 @@ parser.add_argument("--keep-reasoning", action="store_true", help="Preserve reas
 args = parser.parse_args()
 desk = args.tree.resolve() / "outputs/Glimmer-Studio"
 sys.path[:0] = list(map(str, [desk, ROOT/"work", ROOT/"work/deferral", ROOT/"tests"]))
-from live_metrics import RequestClock, read_stream, complete_calls
+from live_metrics import RequestClock, read_stream, complete_calls, timing_breakdown
 import workshop as w
 import local_studio as local
 import scale
@@ -40,6 +40,10 @@ TASKS = {
     "retrieve": "Search Inbox/Signal for what to do on loss of beacon. Return the fallback channel name and number, the wait time, and the exact file and line. No edits.",
     "map_clear": "In Inbox/Meter identify the two files connecting the Run button to the result. What number is the input 4 multiplied by, and what appears?",
     "edit": "In Inbox/Meter change the multiplier from 7 to 9 and the heading from Metric to Scale. Read both sources and revise the project once, preserving everything else. Report the new folder and changes.",
+    "delete_counts": (
+        "In Inbox/Signs read old.txt and spare.txt, then make one revised copy deleting just those two files. "
+        "Keep all other files including images. Report the new folder, deleted names, number of changed paths, "
+        "total staged files and number of unchanged files including images. Leave originals alone."),
     "large": scale.question("Inbox/Estimator"),
     "large_counts": scale.question("Inbox/Estimator") + (
         " Include the staged file total, number changed, unchanged text files, unchanged images "
@@ -75,6 +79,13 @@ def setup(case):
             (folder/name).write_bytes(body)
         return {**files, "index.html": files["index.html"].replace(b"Metric", b"Scale"),
                 "calc.js": files["calc.js"].replace(b"7", b"9")}
+    elif case == "delete_counts":
+        folder = w.BOX/"Signs"
+        folder.mkdir()
+        keep = {"label.txt": b"Open\n", "sign.png": scale.PNG}
+        for name, content in {**keep, "old.txt": b"Old label\n", "spare.txt": b"Spare label\n"}.items():
+            (folder/name).write_bytes(content)
+        return keep
     elif case in ("large", "large_counts"):
         return scale.populate(w.BOX/"Estimator")[1]
     elif case == "resume":
@@ -190,6 +201,7 @@ async def trial(case, client, http, model, tools):
             row["events"].append([name, target_label, error, len(text), data.get("first_line", 1)])
             messages.append(dict(role="tool", tool_call_id=call["id"], content=text[:16000]))
     row["seconds"] = round(time.monotonic()-start, 2)
+    row["timing"] = timing_breakdown(row)
     # A first request can reuse a prior task's shared system/tool prefix.
     # Keep this separate from reuse observed on subsequent requests.
     counts = [turn[3] for turn in row["usage"]]
@@ -197,13 +209,15 @@ async def trial(case, client, http, model, tools):
     row["continuation_cached"] = sum(counts[1:]) if None not in counts[1:] else None
     scale.verify_source(w.BOX, original)
     row["originals"] = True
-    if case in ("edit", "large", "large_counts", "recover"):
+    if case in ("edit", "large", "large_counts", "recover", "delete_counts"):
         copies = list(w.OUT.glob("Code-*"))
         row["copies"] = len(copies)
         row["verified"] = False
         if len(copies) == 1:
             try:
                 scale.verify(copies[0], expected)
+                if case == "delete_counts":
+                    assert all(not (copies[0]/name).exists() for name in ("old.txt", "spare.txt"))
                 row["verified"] = True
                 row["path_reported"] = copies[0].name in row.get("answer", "")
             except (OSError, AssertionError, KeyError):
@@ -237,7 +251,7 @@ async def run():
                 if (desk/"project_run.py").is_file():
                     expected.update(("run_project", "apply_project", "track_task", "import_github"))
                 assert len(tools) == len(expected) and {t["function"]["name"] for t in tools} == expected
-                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts", "retrieve")]:
+                for case in args.cases or [k for k in TASKS if k not in ("map_clear", "typo_retry", "large_counts", "retrieve", "delete_counts")]:
                     with tempfile.TemporaryDirectory() as tmp, requests.Session() as http:
                         http.trust_env = False
                         root = Path(tmp).resolve()

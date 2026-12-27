@@ -17,7 +17,7 @@ from harness_rc4 import Workspace, learning, w
 import paired_hard
 import test_results
 import workshop_activity as activity
-from live_metrics import RequestClock, read_stream, complete_calls
+from live_metrics import RequestClock, read_stream, complete_calls, timing_breakdown
 
 CODE = "def charge(count):\n    return 8 if count >= 5 else 12\n"
 TEST = ("import unittest\nfrom rates import charge\n"
@@ -29,6 +29,21 @@ CMD = ["python -m unittest"]
 
 
 class LiveMetrics(unittest.TestCase):
+    def test_tool_and_generation_time_are_distinct(self):
+        data = dict(requests=[
+            dict(seconds=1, prompt_ms=0, predicted_ms=900, predicted_n=45, draft_n=60, draft_n_accepted=0),
+            dict(seconds=2, prompt_ms=300, predicted_ms=1600, predicted_n=55)],
+            tool_timings=[dict(status="returned", seconds=.01), dict(status="mcp_error", seconds=.1)])
+        summary = timing_breakdown(data)
+        self.assertEqual((summary["tool_errors"], summary["tool_seconds"]), (1, .11))
+        self.assertEqual((summary["request_seconds"], summary["prompt_ms"], summary["generation_ms"]), (3, 300, 2500))
+        self.assertEqual(summary["generation_tokens_per_second"], 40)
+        self.assertEqual((summary["draft_requests"], summary["drafts"], summary["accepted"]), (1, 60, 0))
+        data["requests"].append(dict(seconds=.5))
+        self.assertIsNone(timing_breakdown(data)["generation_tokens_per_second"])
+        self.assertIsNone(timing_breakdown(data)["prompt_ms"])
+        self.assertIsNone(timing_breakdown(dict(requests=[], tool_timings=[]))["accepted"])
+
     def test_stop_targets_only_one_active_project_command(self):
         import threading
         from concurrent.futures import ThreadPoolExecutor
@@ -710,6 +725,43 @@ class Repeat(Workspace):
 
 
 class Adaptation(Workspace):
+    def test_restored_learning_file_is_migrated_in_same_process(self):
+        self.ok("calculate", expression="1+2")
+        path = learning.location()
+        restored = path.with_name("restore.sqlite3")
+        with sqlite3.connect(restored) as db:
+            db.execute("CREATE TABLE runs(id INTEGER PRIMARY KEY, project TEXT, folder TEXT, sig TEXT, error TEXT, passed INTEGER, plan TEXT, ts REAL)")
+            db.execute("INSERT INTO runs(project,passed) VALUES('restored',1)")
+        db.close()
+        restored.replace(path)
+        self.ok("calculate", expression="6*7")
+        self.assertEqual(self.rows("SELECT project,passed,evidence FROM runs"), [("restored", 1, "{}")])
+        self.assertEqual(self.rows("SELECT ok FROM calls"), [(1,)])
+
+    def test_schema_failure_rolls_back_and_retries(self):
+        path = learning.location()
+        path.parent.mkdir(exist_ok=True)
+        # Keep an existing table and row through a failed migration.
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE local_data(value TEXT)")
+            db.execute("INSERT INTO local_data VALUES('preserved')")
+        db.close()
+        with patch.object(learning, "SCHEMA", learning.SCHEMA + "INVALID SQL;"):
+            with self.assertRaises(sqlite3.OperationalError), learning.database():
+                self.fail("unexpected success")
+        with sqlite3.connect(path) as db:
+            tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            row = db.execute("SELECT value FROM local_data").fetchone()
+        db.close()
+        self.assertEqual(tables, [("local_data",)])
+        self.assertEqual(row, ("preserved",))
+        with learning.database() as db:
+            self.assertFalse(db.in_transaction)
+            self.assertGreaterEqual(db.execute("PRAGMA synchronous").fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT COUNT(evidence) FROM repairs").fetchone(), (0,))
+        self.ok("calculate", expression="4*7")
+        self.assertEqual(self.rows("SELECT ok FROM calls"), [(1,)])
+
     def test_learns_only_after_two_unambiguous_corrections(self):
         for i in (3, 7):
             self.fails("calculate", calc_text=f"{i}*3")

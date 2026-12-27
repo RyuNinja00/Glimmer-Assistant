@@ -3,6 +3,32 @@ import json
 import time
 
 
+def timing_breakdown(row):
+    """Separate transport, model and tool timings without treating missing counters as zero."""
+    requests = row["requests"]
+    calls = row["tool_timings"]
+
+    def total(key):
+        values = [request.get(key) for request in requests]
+        if values and None not in values:
+            return sum(values)
+
+    generation = total("predicted_ms")
+    predicted = total("predicted_n")
+    drafts = [request for request in requests if request.get("draft_n") is not None
+              and request.get("draft_n_accepted") is not None]
+    return dict(requests=len(requests), tool_calls=len(calls),
+                tool_errors=sum(call["status"] != "returned" for call in calls),
+                tool_seconds=round(sum(call["seconds"] for call in calls), 4),
+                request_seconds=total("seconds"), prompt_ms=total("prompt_ms"),
+                generation_ms=generation, generated_tokens=predicted,
+                generation_tokens_per_second=round(1000*predicted/generation, 2)
+                    if generation and predicted is not None else None,
+                draft_requests=len(drafts),
+                drafts=sum(r["draft_n"] for r in drafts) if drafts else None,
+                accepted=sum(r["draft_n_accepted"] for r in drafts) if drafts else None)
+
+
 class RequestClock:
     def __init__(self, now=time.monotonic):
         self.now = now

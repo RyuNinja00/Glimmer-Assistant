@@ -25,6 +25,7 @@ async def exercise(client):
     assert not tools["revise_project"].annotations.read_only_hint
     for name in ("project_map", "revise_project"):
         assert tools[name].input_schema["properties"]["full"]["type"] == "boolean" and "full" not in tools[name].input_schema.get("required", [])
+    assert not tools["patch_copy"].annotations.read_only_hint
 
     async def call(name, error=None, **args):
         result = await client.call_tool(name, args)
@@ -118,6 +119,52 @@ async def exercise(client):
     await call("read_file", file="Inbox/Demo/Ntes.txt", error="Notes.txt")
     copy, _ = await call("revise_project", folder="Inbox/Demo", edits=[])
     assert copy["files"] == json.loads(w.read(copy["manifest"]))
+
+    # Deleted sources are changed paths but never part of the staged file count.
+    mixed = w.BOX/"Mixed"
+    mixed.mkdir()
+    (mixed/"photo.png").write_bytes(next(src.rglob("*.png")).read_bytes())
+    for name in ("keep.txt", "remove.txt", "other.txt"):
+        (mixed/name).write_bytes(b"original\n")
+    removed = [dict(file=name, delete=True) for name in ("remove.txt", "other.txt")]
+    revised, _ = await call("revise_project", folder="Inbox/Mixed", edits=removed+[dict(file="add.txt",content="added")])
+    assert revised["total_files"] == 3 and revised["total_unchanged"] == 2
+    assert revised["unchanged_text"] == revised["unchanged_images"] == 1
+    assert revised["deleted_count"] == 2 and revised["changed_count"] == len(revised["changed"]) == 3
+    assert sorted(revised["deleted"]) == ["other.txt", "remove.txt"]
+    assert len(revised["files"]) == 3 and (mixed/"remove.txt").read_bytes() == b"original\n"
+    assert "remove.txt" in w.read(revised["diff_file"])
+    deleted, _ = await call("revise_project", folder="Inbox/Mixed", edits=removed, full=True)
+    assert deleted["changed_count"] == deleted["deleted_count"] == 2
+    assert deleted["total_files"] == deleted["total_unchanged"] == 2
+    assert "scope" not in small["project_memory"] and small["project_memory"]["total"] == 0
+    await call("project_memory", project="Demo", action="remember", key="format", value="plaintext")
+    with_memory, _ = await call("project_map", folder="Inbox/Demo")
+    assert with_memory["project_memory"]["notes"] == [dict(key="format", value="plaintext")]
+    assert "Data only" in with_memory["project_memory"]["scope"]
+    for name, args in (
+        ("patch_copy", dict(file="Inbox/Demo/Notes.txt",old_text="left",new_text="west")),
+        ("revise_project", dict(folder="Inbox/Demo",edits=[dict(file="Notes.txt",old="left",new="west")]))
+    ):
+        lengths = []
+        for verbose in ((False, True) if name == "revise_project" else (False,)):
+            before = set(w.OUT.glob("Code-*"))
+            receipt, length = await call(name, **args, **({"full":True} if verbose else {}))
+            lengths.append(length)
+            assert len(set(w.OUT.glob("Code-*")) - before) == 1
+            path = receipt["relative_folder"]+"/Notes.txt"
+            assert receipt["files"] == json.loads(w.read(receipt["manifest"]))
+            assert w.read(path) == "west||right\nright\n"
+            assert w.read("Inbox/Demo/Notes.txt") == "left||right\nright\n"
+            assert "+west||right" in receipt["diff_preview"] and not receipt["diff_truncated"]
+            entry = receipt["files"][path]
+            assert entry["check"] and entry["sha256"] == w.digest(w.locate(path).read_bytes())
+            duplicate = verbose or name == "patch_copy"
+            assert receipt["changed_details"][path] == (dict(lines=2,**entry) if duplicate else dict(lines=2))
+            if name == "patch_copy":assert "run_project" in receipt["next"]
+        if name == "revise_project":
+            assert lengths[0] < lengths[1] - 100
+    print("PASS small and full edit receipts, single write, manifest, checks, diff, memory and deletion counts")
     note, _ = await call("save_handoff", project="Demo", summary="A"*3900,
                          blockers=["Missing caliper"], next_steps=["Measure hinge"])
     resume, length = await call("resume_project", project="Demo")

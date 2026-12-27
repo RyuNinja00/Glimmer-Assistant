@@ -20,7 +20,7 @@ KEEP_CALLS = 20000
 w = None
 _recent = deque(maxlen=60)
 _shown = {}
-_ready = set()
+_ready = {}
 ALIAS_TARGETS = {'calculate': {'expression'}, 'check_fit': {'part_mm', 'space_mm'},
                  'summarize_csv': {'file'}, 'read_file': {'file', 'files'}, 'project_map': {'folder'}}
 
@@ -63,15 +63,24 @@ def database():
         # Reuse the empty rollback journal across calls. Avoid a create/delete cycle for
         # every tool result without buffering calls or reducing SQLite's sync setting.
         db.execute('PRAGMA journal_mode=TRUNCATE')
-        if str(path) not in _ready or not path.stat().st_size:
-            db.executescript(SCHEMA)
-            # Additive migration. The older helper uses named columns and can still open this database.
-            for table in ('runs', 'repairs'):
-                if 'evidence' not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
-                    db.execute(f"ALTER TABLE {table} ADD COLUMN evidence TEXT DEFAULT '{{}}'")
-            if 'backups' not in {r[1] for r in db.execute('PRAGMA table_info(recipes)')}:
-                db.execute("ALTER TABLE recipes ADD COLUMN backups TEXT DEFAULT '[]'")
-            _ready.add(str(path))
+        # A restore can replace a nonempty database under a running helper.
+        # A path alone cannot establish that this schema was migrated.
+        info = path.stat()
+        identity = (info.st_dev, info.st_ino)
+        version = db.execute('PRAGMA schema_version').fetchone()[0]
+        if _ready.get(str(path)) != (identity, version) or not info.st_size:
+            # executescript commits any preceding transaction. Start inside
+            # the script so creation and additive migrations share one sync
+            # and roll back together. Publish readiness only after commit.
+            with db:
+                db.executescript('BEGIN IMMEDIATE;\n' + SCHEMA)
+                for table in ('runs', 'repairs'):
+                    if 'evidence' not in {r[1] for r in db.execute(f'PRAGMA table_info({table})')}:
+                        db.execute(f"ALTER TABLE {table} ADD COLUMN evidence TEXT DEFAULT '{{}}'")
+                if 'backups' not in {r[1] for r in db.execute('PRAGMA table_info(recipes)')}:
+                    db.execute("ALTER TABLE recipes ADD COLUMN backups TEXT DEFAULT '[]'")
+                version = db.execute('PRAGMA schema_version').fetchone()[0]
+            _ready[str(path)] = (identity, version)
         with db:
             yield db
     finally:
@@ -93,7 +102,7 @@ def safe(default=None):
                     try:
                         path = location()
                         path.replace(path.with_name(f'damaged-{int(time.time())}.sqlite3'))
-                        _ready.discard(str(path))
+                        _ready.pop(str(path), None)
                     except OSError:
                         pass
                 return default() if callable(default) else default
@@ -575,7 +584,7 @@ def forget(item):
             _shown.clear()
             for suffix in ('', '-journal', '-wal', '-shm'):
                 Path(str(location())+suffix).unlink(missing_ok=True)
-            _ready.discard(str(location()))
+            _ready.pop(str(location()), None)
             return 1
         kind, _, number = item.partition(':')
         table = {'fix': 'fixes', 'repair': 'repairs', 'recipe': 'recipes', 'alias': 'aliases'}[kind]

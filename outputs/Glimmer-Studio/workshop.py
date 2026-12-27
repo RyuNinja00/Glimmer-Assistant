@@ -346,9 +346,9 @@ def read_file(file:str="",first_line:int=1,contains:str="",first_column:int=1,en
             results.append(entry)
         payload=dict(batch=True,count=len(results),files=results)
         if unread:payload['unread_files']=unread
-        return js(payload)
+        return compact(payload)
     target,fl,el=_parse_read_spec(file,first_line,end_line)
-    return js(_slice_body(target,_load_readable(target),fl,contains,first_column,el,context_lines))
+    return compact(_slice_body(target,_load_readable(target),fl,contains,first_column,el,context_lines))
 
 @tool()
 def summarize_csv(file:str,where:str='',value:str='',group_by:str='')->str:
@@ -873,7 +873,18 @@ def patch_copy(file:str,old_text:str,new_text:str,project:str='',start_line:int=
     if len(home)>2:
         # A lone file cannot be tested against the project it belongs to.
         out['next']=f'This copy holds only {name}. To test the change inside the project, use run_project on {"/".join(home[:2])} with the same change in edits.'
-    return js(out)
+    return compact(out)
+
+def small_receipt(raw):
+    """Keep one copy of each hash and check in the inline manifest."""
+    result=json.loads(raw)
+    for path,detail in result['changed_details'].items():
+        entry=result['files'][path]
+        for key in ('check','sha256'):
+            if detail[key]==entry[key]:
+                del detail[key]
+    return compact(result)
+
 def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,origin=None,notes=()):
     assets=assets or {}
     check(0<len(files)<=MAX_TEXT_FILES and sum(len(x) for x in files.values())<=MAX_TEXT_CHARS,f'Need 1-{MAX_TEXT_FILES} files within {MAX_TEXT_CHARS:,} characters')
@@ -896,8 +907,9 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
             p=tmp/path
             p.parent.mkdir(parents=True,exist_ok=True)
             with p.open('xb') as f:f.write(content.encode())
-            check(p.read_bytes()==content.encode(),'Read back failed')
-            entry=dict(check=report,sha256=digest(p.read_bytes()))
+            saved=p.read_bytes()
+            check(saved==content.encode(),'Read back failed')
+            entry=dict(check=report,sha256=digest(saved))
             result[rel(folder/path)]=entry
             if originals.get(path.as_posix())!=content:
                 changed_details[rel(folder/path)]=dict(lines=len(content.splitlines()),**entry)
@@ -913,7 +925,8 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
             with p.open('xb') as f:f.write(raw)
             check(p.read_bytes()==raw,'Asset verification failed')
             result[rel(folder/name)]=dict(check='Asset copied byte for byte',sha256=digest(raw))
-        removed=[name for name in originals if name not in {p.as_posix() for p in parsed}]
+        staged_names={p.as_posix() for p in parsed}
+        removed=[name for name in originals if name not in staged_names]
         for name in removed:
             diff.extend(line if line.endswith('\n') else line+'\n\\ No newline at end of file\n' for line in
                         difflib.unified_diff(originals[name].splitlines(True),[],fromfile='old/'+name,tofile='/dev/null'))
@@ -936,16 +949,16 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
     payload=dict(project=project_name,folder=str(folder),relative_folder=rel(folder),
                  file_count=len(parsed),image_count=len(assets),omitted_count=len(omitted),
                  unchanged_count=len(parsed)-len(changed_details),
-                 changed_count=len(changed_details),manifest=rel(folder/'verification.json'),
+                 changed_count=len(changed_details)+len(removed),manifest=rel(folder/'verification.json'),
                  diff_file=rel(folder/'changes.diff'),warnings=[preview(v,195) for v in warnings],
                  diff_preview=excerpt,diff_truncated=len(excerpt)<len(shown),
                  changed_details=details,details_truncated=len(details)<len(changed_details),
                  files=result)
-    if removed:payload['deleted']=removed[:20]
+    if removed:payload.update(deleted=removed[:20],deleted_count=len(removed))
     if notes:payload['edit_notes']=list(notes)[:12]
     advice=suggested_checks({p.as_posix():c for p,(c,_) in parsed.items()},project_name)
     if advice:payload['suggested_checks']=advice
-    payload.update(tasks.follow(project_name,f'Staged {rel(folder)} with {len(changed_details)} changed files',staged_folder=rel(folder)))
+    payload.update(tasks.follow(project_name,f"Staged {rel(folder)} with {payload['changed_count']} changed files",staged_folder=rel(folder)))
     return js(payload)
 
 def suggested_checks(files,project=''):
@@ -1160,6 +1173,10 @@ def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool
     if full and cursor:raise Feedback('Use cursor or full, not both.')
     data=map_data(folder,query,any_of)
     if full:return js(data)
+    memory_info=data.get('project_memory')
+    if (memory_info and memory_info.get('total')==0 and not memory_info.get('recheck')
+            and not memory_info.get('last_cad') and not memory_info.get('error')):
+        memory_info.pop('scope',None)
     rows=data.pop('files')
     images=data.pop('images')
     if len(compact(data))>9500:
@@ -1210,7 +1227,7 @@ def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
     # images are copied verbatim, so include them in the project totals.
     totals={}
     if assets:
-        totals=dict(total_files=len(manifest),total_unchanged=len(manifest)-len(changed),
+        totals=dict(total_files=len(manifest),total_unchanged=r['unchanged_count']+len(assets),
                     unchanged_text=r['unchanged_count'],unchanged_images=len(assets))
     r={'changed':changed,**totals,**r,'omitted':skipped[:12],'files':manifest}
     return js(r)
@@ -1255,7 +1272,8 @@ def edited(folder,files,assets,edits):
 def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=False)->str:
     """Stage a NEW Results copy with local images. Read targets first. edits: {file,old,new} with relative path and exact unique text (optional start_line, end_line), {file,content} to create or rewrite, {file,delete:true}, or [] to copy. Test it with run_project. full=true adds hashes."""
     raw=revise_project(folder,edits,project)
-    if full or len(raw)<=6000:return raw
+    if full:return raw
+    if len(raw)<=6000:return small_receipt(raw)
     result=json.loads(raw)
     # Never stage a second copy just to recover the hashes. The saved manifest
     # and diff belong to the exact copy named by this receipt.

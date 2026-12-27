@@ -2,6 +2,14 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 small edits and restored learning · December 27, 2026
+
+The owner requested further performance and reliability work after the [pilot](RC5-PILOT.md). A fresh learning database previously synchronized each table change independently. A failed migration could leave partial tables, and a replaced file at the same path could miss later migrations. Setup now makes one transaction with the existing sync setting and checks file identity and schema version before trusting an earlier migration. Existing rows and the older schema's named columns are preserved.
+
+A project with images and deletions could report too few unchanged files. The revision now counts deletions once and computes staged totals from the files actually kept. Default small revision replies report each check and digest once in the inline manifest. See [output compatibility](PROJECT-CONTEXT.md) for `full=true`. Maps omit the explanatory scope only when there is no saved information to interpret. Reads and single-file patches use compact JSON. The tool catalog, instructions, permission defaults, content access and model configuration are unchanged.
+
+The Windows checks cover migration interruption and retry, legacy row preservation, restoration during a running session, exact staged files, deletion totals, memory, full and short replies. The live driver adds an optional `delete_counts` case and separates model generation, prompt processing, draft counters and tool execution. To revert, use the prior [pilot source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/41ad89d75c59b75596a0c7adbf0a86cbbb4a3f60) and the matching [source backup](SETUP.md#update-a-source-installation). Keep the current learning data and projects.
+
 ## RC5 Windows pilot · December 27, 2026
 
 The [pilot report](RC5-PILOT.md) records the owner-authorized source update and backup checks, signed graphical upgrade and restore, real discovery on an isolated backend, desktop approval and 44 live API tasks. RC5 got the staged counts right twice where 1.6.3 missed the images. Short tasks showed mixed timings. All 31 Windows suites passed. The signed test build remains local. The report changes no runtime behavior or permissions.
