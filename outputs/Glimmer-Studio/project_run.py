@@ -21,6 +21,11 @@ MAX_COPY_FILES = 6000
 MAX_COPY_BYTES = 400_000_000
 MAX_LOG = 20_000_000
 SHOWN = 7000
+# Only used to suggest a previously observed standalone suite. Never execute
+# text from a log, replay a setup step, or change what run_project accepts.
+SUITE_CHECKS = ('python -m unittest', 'python -m unittest -v', 'python -m pytest',
+                'python -m pytest -q', 'pytest', 'pytest -q', 'npm test',
+                'node --test', 'cargo test', 'go test ./...')
 KEEP_ENV = {'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'PROGRAMDATA', 'PROGRAMFILES',
             'PROGRAMFILES(X86)', 'PROGRAMW6432', 'COMMONPROGRAMFILES', 'NUMBER_OF_PROCESSORS', 'OS',
             'PROCESSOR_ARCHITECTURE', 'LANG', 'LC_ALL', 'TZ', 'JAVA_HOME', 'GOROOT', 'DOTNET_ROOT',
@@ -588,7 +593,7 @@ def register(w):
                 (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
                 (tmp/'run.json').write_text(w.js(dict(
                     project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
-                    tests=tests, replay=replay, outcome=outcome,
+                    tests=tests, replay=replay, outcome=outcome, used_stdin=bool(input_text),
                     **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
                     manifest_sha256=manifest_sha,
                     commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
@@ -606,6 +611,10 @@ def register(w):
             result['next'] = 'No active tests ran in the last step. Check discovery and skips. Retry on this same folder.'
         if folder.startswith('Results/'):
             result['matches_manifest'] = bool(manifest_sha)
+            if outcome == 'not_started' and manifest_sha:
+                history = run_history(w, project, folder, manifest_sha)
+                if history.get('last_run', {}).get('log') == result['log'] and 'retry_check' in history:
+                    result.update(retry_check=history['retry_check'], next=history['verification_next'])
             if not passed:
                 result.setdefault('next', 'Keep this folder for diagnosis. Retry commands on it without repeating staged edits.')
             elif not manifest_sha:
@@ -632,7 +641,11 @@ def register(w):
             result.update(not_saved=unsaved[:8], not_saved_count=len(unsaved))
         if tally['skipped']:
             result['left_out_of_run'] = sorted(set(tally['skipped']))[:8]
-        result.update(w.tasks.follow(project, f"{rows[-1]['command']} on {folder}: {outcome.replace('_', ' ')}"))
+        result.update(w.tasks.follow(project, f"{rows[-1]['command']} on {folder}: {outcome.replace('_', ' ')}",
+                                     tested_folder=folder if manifest_sha else ''))
+        if passed and result.get('newer_stage'):
+            result['next'] = ('This result applies only to the older folder tested here. Check newer_stage before '
+                              'delivery. Test the copy you intend to return and name that exact folder.')
         return w.js(result)
     return run_project
 
@@ -658,6 +671,27 @@ def verified_manifest(w, root, record):
         w.check(name.startswith(prefix) and w.digest(w.locate(name, w.TEXT | w.ASSETS).read_bytes()) == info['sha256'],
                 'Changed file')
     return manifest
+
+
+def _standalone_suite(data):
+    """A successful first suite, alone or followed by a command that never ran."""
+    if data.get('used_stdin') is not False:
+        return None
+    rows, plan, tests = data.get('commands'), data.get('replay'), data.get('tests')
+    if not all(isinstance(x, list) and x for x in (rows, plan, tests)):
+        return None
+    if len(plan) != len(rows) or len(tests) != 1 or plan[0] not in SUITE_CHECKS:
+        return None
+    if data.get('outcome') == 'not_started':
+        if len(rows) != 2 or not isinstance(rows[1], dict) or rows[1].get('stopped') != 'could not start':
+            return None
+    elif data.get('outcome') != 'tests_passed' or data.get('passed') is not True or len(rows) != 1:
+        return None
+    first, test = rows[0], tests[0]
+    if (isinstance(first, dict) and first.get('command') == plan[0] and first.get('exit_code') == 0
+            and not first.get('stopped') and isinstance(test, dict) and test.get('step') == 1
+            and type(test.get('passed')) is int and test['passed'] > 0 and test.get('failed') == 0):
+        return plan[0]
 
 
 def run_history(w, project, folder, manifest_sha):
@@ -686,7 +720,7 @@ def run_history(w, project, folder, manifest_sha):
                 if recent:
                     best = (data['created_ns'], result)
                 if recent_test:
-                    tested = (data['created_ns'], result)
+                    tested = (data['created_ns'], result, _standalone_suite(data))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
     history = {}
@@ -694,6 +728,14 @@ def run_history(w, project, folder, manifest_sha):
         history['last_run'] = best[1]
         if tested and tested[0] != best[0]:
             history['last_test_run'] = tested[1]
+        if (manifest_sha and tested and tested[2] and not best[1]['passed']
+                and best[1].get('outcome') == 'not_started' and best[1]['commands']
+                and best[1]['commands'][-1] != tested[2]):
+            history['retry_check'] = dict(folder=folder, commands=[tested[2]])
+            history['verification_next'] = (
+                'The suite passed but the last command never started. Verification is incomplete. '
+                'Run run_project with retry_check alone on this folder without repeating edits. '
+                'Report the extra check separately if it remains untested.')
     return history
 
 

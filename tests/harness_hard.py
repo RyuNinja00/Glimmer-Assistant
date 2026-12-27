@@ -681,7 +681,7 @@ def compare(a, b):
             print(f"  {case}: {sum(x)}/{len(x)} -> {sum(y)}/{len(y)}")
 
 
-async def live(args, cases):
+async def live(args, cases, prepare=None):
     import local_studio as local
     import requests
     profile = local.status()
@@ -701,6 +701,10 @@ async def live(args, cases):
             with space() as env:
                 TASKS[case].setup(env)
                 messages = [dict(role="system", content=prompt), dict(role="user", content=TASKS[case].prompt)]
+                # A controlled replay can start immediately after an observed tool
+                # failure. Preserve setup calls for grading, time only recovery.
+                dispatch = await prepare(case, env, client, messages) if prepare else client.call_tool
+                before = len(env.calls)
                 start, stop, tokens = time.monotonic(), "turn limit", 0
                 for _ in range(args.turns):
                     body = dict(model=profile["active_model"], tools=tools, messages=messages, temperature=args.temperature,
@@ -753,16 +757,17 @@ async def live(args, cases):
                             arguments = json.loads(item["function"]["arguments"])
                             if not isinstance(arguments, dict):
                                 raise ValueError("Expected an object")
-                            result = await client.call_tool(name, arguments)
+                            result = await dispatch(name, arguments)
                             text, error = result.content[0].text, result.is_error
                         except (ValueError, TypeError) as exc:
                             text, error = f"Invalid call: {exc}", True
                         env.calls.append((name, error))
                         messages.append(dict(role="tool", tool_call_id=item["id"], content=text[:16000]))
                 passed, why = (False, stop) if stop.startswith("HTTP") else verdict(case, env)
+                measured = env.calls[before:]
                 row = dict(case=case, attempt=attempt, passed=passed, why=why, stop=stop, seconds=round(time.monotonic()-start, 1),
-                           calls=len(env.calls), errors=sum(e for _, e in env.calls), peak_prompt=tokens,
-                           tools=[n for n, _ in env.calls], effort=args.effort, temperature=args.temperature)
+                           calls=len(measured), errors=sum(e for _, e in measured), peak_prompt=tokens,
+                           tools=[n for n, _ in measured], effort=args.effort, temperature=args.temperature)
                 rows.append(row)
                 print("PASS" if passed else "FAIL", case, f"{row['seconds']} s", why, flush=True)
                 if args.out:
@@ -777,6 +782,7 @@ async def live(args, cases):
             summarize(part, f"Round {number+1}")
             print(f"  tool errors per task {sum(r['errors'] for r in part)/max(1, len(part)):.2f}")
     print("Weakest:", ", ".join(f"{c} {sum(v)}/{len(v)}" for c, v in sorted(by_case.items(), key=lambda x: sum(x[1])/len(x[1])) if not all(v)) or "none")
+    return rows
 
 
 if __name__ == "__main__":

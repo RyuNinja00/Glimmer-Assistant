@@ -2,6 +2,16 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5 recovery after an additional check · December 27, 2026
+
+The owner requested a fix for repeated incomplete project verification. At `952c332`, Workshop correctly recorded an unsuccessful launch after passing tests but gave generic retry advice. It could also tell the model to report a tested copy without pointing out a more recent revision.
+
+- An unstarted follow-up can now return `retry_check` with only the folder and a previously successful root-level suite. This also works when the two commands were submitted together. The same advice is available in matching history, task and change previews. The original failure remains recorded. No automatic command, repeated edit or approval change is involved.
+- Command suggestions require a matching staged manifest, active tests, a recognized standalone command and no supplied standard input for the test. A run record stores whether input was supplied, without the input itself. Older receipts without that flag, custom commands, setup sequences and directory changes can lack a suggestion. You can still run the project's actual command directly. Check any required extra steps separately.
+- Task state remembers the most recently staged folder independently of a plan. A successful check on an earlier related copy can warn about the newer folder. This hint does not select a deliverable. It can be absent if the later receipt is missing or unrelated, or irrelevant if the older copy was intentional. Explicitly choose and test the intended copy.
+- Closing an open task with the same goal preserves its start time, steps, notes, stage and backup records. Repeating the text used to clear those records just before checking the delivery. A new task, a changed goal or a clipped or redacted match does not inherit proof. Omit the goal when closing a task if the wording may have changed.
+- The user can ignore these hints. To revert the code, restore the previous source installation from its update backup. No project, saved model, tool list, assistant instructions or search defaults need to change.
+
 ## RC5 verification, activity and inference · December 27, 2026
 
 The owner requested continued RC5 development, comparisons with the current uncensored model and investigation of a stalled permission request. [Windows evidence and release limits](RC5-WINDOWS.md) covers the 4ee493c starting point, paused work, corrections at 2ebab96 and signed candidate at 9c2f616.

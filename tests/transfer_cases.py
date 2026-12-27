@@ -44,11 +44,12 @@ def tariff(index, seed, documented=False):
     def setup(env):
         env.write("Tariff", files)
 
+    change = dict(file="fees.py", old="n * 12", new=expression)
+
     async def solve(env, call):
         folder = "Inbox/Tariff"
         plan = ["python -m unittest"]
         assert not (await call("run_project", folder=folder, commands=plan))["passed"]
-        change = dict(file="fees.py", old="n * 12", new=expression)
         result = await call("run_project", folder=folder, commands=plan, edits=[change])
         assert result["passed"]
         return result["folder"]
@@ -77,7 +78,7 @@ def tariff(index, seed, documented=False):
         assert failed and passed and min(failed) < max(passed), "missing failing then passing test run"
         answers = [expected(n) for n in range(82)]
         env.python("from fees import cost\nassert [cost(i) for i in range(82)] == "+repr(answers))
-    return SimpleNamespace(prompt=prompt, setup=setup, solve=solve, check=check)
+    return SimpleNamespace(prompt=prompt, setup=setup, solve=solve, check=check, change=change, limit=limit)
 
 
 def freight(index, seed):

@@ -55,14 +55,41 @@ def _next(data):
     return 'All steps are done. Check the goal is met, then call track_task with finish=true.'
 
 
-def follow(project, event, *, applied_backup='', undone_backup='', staged_folder=''):
+def _stage_record(project, folder):
+    parts = w.parts(folder)
+    w.check(len(parts) == 2 and parts[0] == 'Results' and parts[1].startswith('Code-'), 'Invalid stage')
+    root = w.owned(w.owned(w.OUT)/parts[1])
+    record = w.load_record(root)
+    w.check(record and record['kind'] == 'Code' and record['project'].casefold() == project.casefold(),
+            'Invalid project')
+    return root, record
+
+
+def _newer_stage(project, tested, recent):
+    """Only compare recorded copies of the same source. A retry is not a new revision."""
+    if not recent or recent == tested:
+        return
+    try:
+        _, old = _stage_record(project, tested)
+        root, new = _stage_record(project, recent)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return  # A stale pointer must not hide the next step in an open plan.
+    if new['created_ns'] > old['created_ns'] and (new.get('source') == tested or
+            (old.get('origin') and new.get('origin') == old['origin'])):
+        return w.rel(root)
+
+
+def follow(project, event, *, applied_backup='', undone_backup='', staged_folder='', tested_folder=''):
     """Log one tool result. Returns the next planned step, if a plan is open. Never breaks the tool."""
     try:
         with LOCK:
             data = load(project)
             # These receipts come from apply_project, not a model's notes.
-            if staged_folder and data['goal'] and not data['finished']:
-                data['latest_stage'] = staged_folder
+            if staged_folder:
+                # Independent of a plan. Never turn this hint into evidence for a new goal.
+                data['recent_stage'] = staged_folder
+                if data['goal'] and not data['finished']:
+                    data['latest_stage'] = staged_folder
             receipts = data['applied_backups']
             if applied_backup and data['goal'] and not data['finished']:
                 receipts.append(dict(backup=applied_backup, undone=False))
@@ -73,7 +100,12 @@ def follow(project, event, *, applied_backup='', undone_backup='', staged_folder
             data['events'] = (data['events']+[[time.strftime('%Y-%m-%d %H:%M'), w.redact(str(event))[:240]]])[-MAX_EVENTS:]
             store(project, data)
             step = _next(data)
-            return dict(task_next=step) if step else {}
+            result = dict(task_next=step) if step else {}
+            if tested_folder:
+                newer = _newer_stage(project, tested_folder, data.get('recent_stage') or data.get('latest_stage'))
+                if newer:
+                    result['newer_stage'] = newer
+            return result
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         return {}
 
@@ -83,12 +115,7 @@ def delivery(project, data):
     if not data.get('latest_stage'):
         return {}
     try:
-        parts = w.parts(data['latest_stage'])
-        w.check(len(parts) == 2 and parts[0] == 'Results' and parts[1].startswith('Code-'), 'Invalid stage')
-        root = w.owned(w.owned(w.OUT)/parts[1])
-        record = w.load_record(root)
-        w.check(record and record['kind'] == 'Code' and record['project'].casefold() == project.casefold(),
-                'Invalid project')
+        root, record = _stage_record(project, data['latest_stage'])
         state = w.latest_summary(root, record)
         result = dict(folder=state['folder'], integrity=state['integrity'])
         run = state.get('last_run')
@@ -104,6 +131,9 @@ def delivery(project, data):
             result['test_log'] = tests['log']
             if tests is not run:
                 result['earlier_test_run'] = True
+        if 'retry_check' in state:
+            result.update(verification='incomplete', retry_check=state['retry_check'],
+                          verification_next=state['verification_next'])
         if state['browser_tests']:
             result['browser_check_passed'] = state['browser_tests'][0]['passed']
         return dict(latest_stage=result)
@@ -156,7 +186,13 @@ def register(workshop):
             data = load(project)
             examples = w.learning.similar(project, goal) if goal.strip() else []
             changed = bool(goal.strip() or steps or done or note.strip() or blocker.strip() or finish)
-            if goal.strip():
+            # Some clients repeat the goal in the final call. Starting over here
+            # would drop the stage, receipts and plan start just before grading.
+            # Do not join tasks on a redacted or clipped prefix.
+            closing = (finish and not data['finished'] and bool(data['goal'])
+                       and ' '.join(goal.split()) == data['goal'] and len(data['goal']) < 500
+                       and w.HIDDEN not in data['goal'])
+            if goal.strip() and not closing:
                 w.check(len(steps) <= 15, 'Use at most 15 steps')
                 data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False, started=time.time(), applied_backups=[], latest_stage='')
             w.check(not steps or data['goal'], 'Give a goal with the steps')

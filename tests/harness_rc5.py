@@ -131,7 +131,10 @@ class Repeat(Workspace):
         self.ok("track_task", project="Orders", goal="Fix rates", steps=["Test"])
         good = self.teach()
         bad = self.run_check(good["folder"], edits=[dict(file="rates.py", old="> 5", new=">= 5")])
-        self.assertTrue(self.run_check(good["folder"])["passed"])
+        old = self.run_check(good["folder"])
+        self.assertTrue(old["passed"])
+        self.assertEqual(old["newer_stage"], bad["folder"])
+        self.assertIn("older folder", old["next"])
         out = self.ok("track_task", project="Orders", done=[1], note="All tests passed", finish=True)
         self.assertEqual(out["latest_stage"]["folder"], bad["folder"])
         self.assertFalse(out["latest_stage"]["test_run_passed"])
@@ -144,6 +147,49 @@ class Repeat(Workspace):
         out = self.ok("track_task", project="Orders", finish=True)
         self.assertTrue(out["latest_stage"]["test_run_passed"])
         self.assertEqual(out["latest_stage"]["folder"], good["folder"])
+
+    def test_older_result_advice_without_a_plan_and_stale_or_unrelated_links(self):
+        first = self.teach()["folder"]
+        self.assertNotIn("newer_stage", self.run_check(first))
+        second = self.run_check(first, edits=[dict(file="rates.py", old="> 5", new=">= 6")])["folder"]
+        self.assertEqual(self.run_check(first)["newer_stage"], second)
+        self.assertNotIn("newer_stage", self.run_check(second))
+        self.assertEqual(self.ok("resume_project", project="Orders")["latest"]["folder"], second)
+        self.ok("track_task", project="Orders", goal="Another task")
+        self.assertNotIn("latest_stage", self.ok("track_task", project="Orders", finish=True))
+        self.project("Another", {"rates.py": CODE, "test_rates.py": TEST})
+        unrelated = self.ok("revise_project", project="Orders", folder="Inbox/Another", edits=FIX)
+        self.assertNotIn("newer_stage", self.run_check(first))
+        (w.OUT.parent/unrelated["relative_folder"]/w.TRACK).unlink()
+        self.ok("track_task", project="Orders", goal="Read results", steps=["Review tests"])
+        checked = self.run_check(first)
+        self.assertNotIn("newer_stage", checked)
+        self.assertIn("Review tests", checked["task_next"])
+
+    def test_repeated_goal_at_close_keeps_the_active_plan_and_proof_only(self):
+        goal = "Check rates"
+        self.ok("track_task", project="Orders", goal=goal, steps=["Check"], note="First note")
+        start = w.tasks.load("Orders")["started"]
+        good = self.teach()
+        out = self.ok("track_task", project="Orders", goal="Check  rates", done=[1], finish=True)
+        self.assertEqual(out["latest_stage"]["folder"], good["folder"])
+        self.assertTrue(out["latest_stage"]["test_run_passed"])
+        self.assertEqual(w.tasks.load("Orders")["started"], start)
+        self.assertIn("First note", out["notes"])
+        with learning.database() as db:
+            self.assertEqual(db.execute("SELECT verified FROM recipes WHERE project='orders'").fetchone(), (1,))
+        # Starting the same task again is a new plan. Never inherit a previous stage.
+        self.ok("track_task", project="Orders", goal=goal)
+        self.assertNotIn("latest_stage", self.ok("track_task", project="Orders", goal=goal, finish=True))
+        self.ok("track_task", project="Orders", goal=goal)
+        stage = self.run_check(edits=FIX)["folder"]
+        with patch.object(w.project_run, "resolve", side_effect=ValueError("Missing check")):
+            self.run_check(stage, commands=["python -V"])
+        last = self.ok("track_task", project="Orders", goal=goal, finish=True)["latest_stage"]
+        self.assertFalse(last["last_command_passed"])
+        self.assertEqual(last["retry_check"]["folder"], stage)
+        with learning.database() as db:
+            self.assertEqual(db.execute("SELECT verified FROM recipes WHERE project='orders'").fetchone(), (0,))
 
     def test_retry_setup_failure_keeps_exact_stage(self):
         with patch.object(w.project_run, "assemble", side_effect=OSError("Copy interrupted")):
@@ -163,6 +209,7 @@ class Repeat(Workspace):
         self.assertEqual(stopped["outcome"], "not_started")
         self.assertEqual(activity.snapshot()["last"]["status"], "not_started")
         self.assertFalse(stopped["passed"])
+        self.assertNotIn("retry_check", stopped)
         self.assertIn("without repeating edits", stopped["next"])
         stage = stopped["folder"]
         self.assertTrue(stopped["matches_manifest"])
@@ -194,13 +241,17 @@ class Repeat(Workspace):
             self.assertFalse(mixed["passed"])
             self.assertEqual(mixed["outcome"], "not_started")
             self.assertIn("last command", mixed["next"])
+            self.assertEqual(mixed["retry_check"], {"folder": stage, "commands": CMD})
             self.assertFalse(self.run_check(stage, commands=["unavailable-check"])["passed"])
         latest = self.ok("resume_project", project="Orders")["latest"]
         self.assertEqual(latest["folder"], stage)
         self.assertFalse(w.project_run.passing_tests(latest))
-        recovered = self.run_check(stage)
+        self.assertEqual(latest["retry_check"], mixed["retry_check"])
+        self.assertEqual(self.ok("apply_project", folder=stage)["retry_check"], mixed["retry_check"])
+        recovered = self.ok("run_project", **latest["retry_check"])
         self.assertEqual(recovered["outcome"], "tests_passed")
         self.assertTrue(recovered["matches_manifest"])
+        self.assertNotIn("retry_check", self.ok("resume_project", project="Orders")["latest"])
         self.assertTrue(w.project_run.passing_tests(self.ok("resume_project", project="Orders")["latest"]))
         self.assertEqual(len(list(w.OUT.glob("Code-*"))), 1)
         self.assertEqual((self.src/"rates.py").read_text(), CODE)
@@ -223,10 +274,36 @@ class Repeat(Workspace):
         self.assertFalse(receipt["last_command_passed"])
         self.assertTrue(receipt["earlier_test_run"] and receipt["test_run_passed"])
         self.assertEqual(receipt["test_log"], good["log"])
+        self.assertEqual(receipt["verification"], "incomplete")
+        self.assertEqual(receipt["retry_check"], {"folder": stage, "commands": CMD})
+        self.assertEqual(failed["retry_check"], receipt["retry_check"])
         with learning.database() as db:
             self.assertEqual(db.execute("SELECT verified,plan FROM recipes WHERE project='orders'").fetchone(), (0, "[]"))
         self.assertTrue(self.run_check(stage)["passed"])
         self.assertEqual((self.src/"rates.py").read_text(), CODE)
+
+    def test_recheck_requires_the_same_recorded_copy_and_an_independent_test(self):
+        def unavailable(folder):
+            with patch.object(w.project_run, "resolve", side_effect=ValueError("Unavailable")):
+                return self.run_check(folder, commands=["python --version"])
+        passed = self.teach()
+        folder = passed["folder"]
+        with patch.object(w.project_run, "resolve", side_effect=ValueError("Runner unavailable")):
+            self.assertNotIn("retry_check", self.run_check(folder))
+        self.assertIn("retry_check", unavailable(folder))
+        other = self.ok("revise_project", folder=folder, edits=[dict(file="rates.py", old="> 5", new=">= 5")])
+        self.assertNotIn("retry_check", unavailable(other["relative_folder"]))
+        self.assertEqual(self.run_check(other["relative_folder"])["outcome"], "tests_failed")
+        self.assertNotIn("retry_check", unavailable(other["relative_folder"]))
+        for extra in (dict(input_text="private input"), dict(commands=["cd ."]+CMD),
+                      dict(commands=["python --version"]+CMD), dict(commands=CMD+["python --version"])):
+            self.assertTrue(self.run_check(folder, **extra)["passed"])
+            self.assertNotIn("retry_check", unavailable(folder))
+        self.assertTrue(self.run_check(folder)["passed"])
+        self.assertIn("retry_check", unavailable(folder))
+        (w.OUT.parent/folder/"extra.py").write_text("# changed after verification")
+        self.assertNotIn("retry_check", unavailable(folder))
+        self.assertNotIn("retry_check", self.ok("resume_project", project="Orders")["latest"])
 
     def test_documented_check_is_a_fixed_suggestion_only(self):
         doc = self.src/"CURRENT.md"

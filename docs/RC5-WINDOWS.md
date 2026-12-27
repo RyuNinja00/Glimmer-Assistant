@@ -1,5 +1,7 @@
 # RC5 Windows measurements · December 27, 2026
 
+This report covers the signed 9c2f616 build and the benchmark follow-up through 952c332. For subsequent changes to the application, see the [development handoff](../HANDOFF.md).
+
 **Keep the current automatic speculation, medium reasoning preference, project retrieval, and 49,152-token profile.** Two later trials recovered both previous failures on changing project requirements. One also exposed another missed verification. It also found a real cost to running a draft model on this 12 GB PC. The optional speed test now records the reported drafter and skips an unconfirmed DFlash result. RC5 does not download a drafter, enable a persistent conversation cache or change the assistant card.
 
 ## What the project trial measures

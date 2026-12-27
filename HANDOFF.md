@@ -2,6 +2,10 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## Project verification recovery · December 27
+
+The source now includes application changes after the local signed build. Use the [recovery replay](docs/RC5.md#reproduce-an-unavailable-verification-step) as well as the original transfer trials. Keep the actual delivered folder, test evidence, last command and any unperformed extra check distinct. A closed task alone cannot prove verification. Keep approvals and all original command capabilities in place. The [capability record](docs/CAPABILITIES.md) describes the recovery fields and rollback.
+
 ## RC5 Windows follow-up · December 27
 
 Use [the Windows report](docs/RC5-WINDOWS.md) for the current branch, release checks, failures and next tests. The local signed candidate was built from `9c2f616`. Follow-up test driver and documentation changes have their own source manifest. Preserve the signed artifact separately. Public stable remains 1.6.3.

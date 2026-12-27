@@ -19,6 +19,10 @@ Only calls that reach the helper appear here. When it is idle, Unsloth Studio ma
 
 Ask Glimmer to run the project's documented test command on the copy it delivers. A command that could not start, a run with no active tests, and a failing test now give separate outcomes. If the command could not start, retry on the same staged folder. Repeating the edit may create an unnecessary second copy.
 
+If a suite passed and a separate check could not start, Workshop can offer the previously observed suite and folder as `retry_check`. Review the proposed command as usual. A successful retry verifies that suite only. Ask which additional checks are still outstanding. A common test command can execute project code, even when its name looks familiar.
+
+If you test an earlier copy after another revision, look for `newer_stage`. You can still use the older copy. Confirm the intended folder and test it before handing it over. A passing result belongs to the exact folder and recorded files it checked.
+
 When a project plan finishes, the receipt identifies the last staged copy and distinguishes earlier test evidence from a more recent command. A successful version query does not prove that the project works. If a change needs permission, check the current chat in Unsloth Studio. Withholding permission leaves the action pending until the client resolves it.
 
 The optional speed test records the drafter that Unsloth Studio reports. It skips an unconfirmed DFlash trial when choosing a profile. This build installs no draft model and leaves your reasoning preference unchanged.
@@ -79,9 +83,17 @@ For the [Windows comparison](RC5-WINDOWS.md), a variant of the transfer trial pu
 
 For a build comparison, run the same driver and options once per checkout and supply the two corresponding reports. For audited RC4, prepare a separate disposable test tree with the same RC5 copies of `tests/paired_hard.py`, `tests/harness_hard.py`, `tests/live_metrics.py`, `tests/transfer_cases.py` and `tests/learning_trial.py`. Use `--measure` on the RC4 scripted learning trial to record its results. The comparison requires matching cases, grader, driver, shipped prompt, selected model fields, settings, order and complete pairs. It cannot verify an installed model's weights or hardware identity. Keep those fixed yourself.
 
+## Reproduce an unavailable verification step
+
+The [recovery replay](../tests/verification_recovery.py) prepares a small synthetic change and records real MCP results up to a deliberately unavailable additional check. One case runs both commands together. The other makes a second call after the suite passes. The original changing-rule grader checks the project, including a hidden boundary. Recovery also requires an explicit folder in the answer, exactly one stage and a clean final suite.
+
+From the same developer setup, use `& $py -I -B tests/verification_recovery.py --self-test` for the scripted checks. To test the loaded Unsloth Studio model, replace `--self-test` with `--live`. Add `--tree` and a trusted export path to compare earlier code with the same driver. The export contains executable Python. The replay uses a fixed test project and command. It allows only a few read and calculation tools for this experiment. Those controls do not change the installed assistant.
+
+Use `--reverse` to switch case order, `--rounds 2` to repeat in both orders or `--seed 821` to vary the synthetic price boundary. The seed controls the fixture only. Timing covers recovery after the failed launch. A pass measures test and delivery evidence. Check the answer separately for accurate disclosure of any work left undone.
+
 ## Limits and recovery
 
 - A changed document can invalidate an otherwise useful suggestion. Excluded files, images, external dependencies and new instructions in chat are outside the text fingerprint. Counts and runner summaries can be imitated or omitted. Read the log and rerun the actual tests before applying changes.
 - The database can contain local code excerpts, commands, failure messages and lessons. Credential recognition is best effort. Avoid secrets in inputs and logs. **outputs/Glimmer-Studio/Learning.cmd** shows recent examples and separates failed project runs from failed tool calls. Type an entry ID to delete it, `off` to pause or `forget all` to clear learned history. A separate task or project-memory record can still exist.
 - The first use adds compatible SQLite columns and a table. To preserve the exact prior history, copy **outputs/Glimmer-Studio/Learning** with the helper stopped before trial use. To roll back source files, run `& '.\Update Glimmer.cmd' --restore` from the new download. Restore the saved learning folder separately if needed. Follow the [setup guide](SETUP.md#update-a-source-installation) for favorite instructions.
-- Live performance on the owner's model, a first installation on a clean PC, signing and long-term learning remain unverified. See [the handoff](../HANDOFF.md) for the Windows jobs and comparison details.
+- See the [Windows measurements](RC5-WINDOWS.md) for earlier live tests and the local signed build. This development source includes subsequent changes. A first installation on a clean PC and long-term learning still need validation. See [the handoff](../HANDOFF.md) for the comparison details.
