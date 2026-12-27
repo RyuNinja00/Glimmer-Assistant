@@ -4,6 +4,8 @@ Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older han
 
 ## RC5 installer with automatic Qwen setup · December 27
 
+Use [the signed build report](docs/RC5-INSTALLER.md) to identify the `f791d57` ZIP, reproduce the checks and see what still needs a clean PC. The report commit changes documentation and the manifest only. The executable contains the earlier manifest from the linked build commit. The public 1.6.3 installer has not changed.
+
 The Windows test app now offers Qwen on the first screen and during a supported signed 1.6.3 upgrade. Keep [setup and retry instructions](docs/VISION.md#set-up-qwen-on-windows) with the app. The latest source installer and interactive updater offer the same download. The desktop default is checked for setup and upgrade, unchecked on ordinary starts. The source prompt needs a Yes. The running assistant, main model profiles, saved instructions and tool approvals are unchanged.
 
 The installer baseline is `5e78a09`. Keep the previous test packages and the public 1.6.3 release. RC5 builds share the same Windows version, so verify the executable hash and use the matching download for rollback. Earlier signed RC5 editions cannot be upgraded in place by the 1.6.3 file switch. Repeat the [installed connector checks](docs/VISION.md#verify-worker-shutdown-in-unsloth-studio) on clean Windows systems and on the 16 GB profile before stable promotion.

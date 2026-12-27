@@ -4,6 +4,8 @@ Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools
 
 ## RC5 installer downloads Qwen · December 27, 2026
 
+The [signed Windows build report](RC5-INSTALLER.md) identifies the exact executable, checksums, download measurements, real image tests, upgrade trials and remaining validation.
+
 The owner requested automatic vision setup for friends. Previously each user had to obtain two files and place them in the discovery folder. The new Windows launcher preselects a 1.93 GB download for initial setup and the supported upgrade. Clearing the box skips it. A normal start does not initiate the transfer unless the user selects the setup option. Interactive source setup and update ask first. Dependency-only tests, file-only updates and restoration skip the download.
 
 `work/qwen_setup.py` uses a fixed Qwen revision and the existing public Hugging Face download transport. The pair is checked against [published sizes and hashes](../evidence/qwen-vision.json). Neither weight is embedded in the executable. The installer keeps alternative vision configurations and never overwrites existing model files. A conflicting file can prevent automatic setup even if it works with a different model. See [retry and removal](VISION.md#if-vision-setup-pauses). The optional step follows successful chat setup or the signed file switch, so a download failure leaves the base installation usable.

@@ -4,7 +4,7 @@ This is a preliminary Windows **source** build on [codex/rc5-validation](https:/
 
 For image reading, leave **Include on-demand Qwen vision** selected in the new RC5 Windows test installer or accept the offer in source setup. Glimmer downloads, verifies and configures [Qwen3-VL-2B](VISION.md#set-up-qwen-on-windows) for the existing `inspect_image` tool. The [installed Windows results](VISION.md#installed-windows-results) cover cold startup, text recognition, cached answers and automatic shutdown.
 
-The [installed desktop comparison](RC5-DESKTOP.md) covers the earlier upgrade, six paired workflows and recovery checks before the vision unload fix.
+See the [signed installer checks and SHA-256 values](RC5-INSTALLER.md) for the automatic Qwen build. The [installed desktop comparison](RC5-DESKTOP.md) covers the earlier upgrade, six paired workflows and recovery checks before the vision unload fix.
 
 The [small-task follow-up](RC5-SMALL-TASKS.md) covers the latest signed test build, first-use performance, edit fixes and measurements. The [previous Windows pilot](RC5-PILOT.md) covers desktop approval, rollback and comparisons with 1.6.3. The [earlier deployment](RC5-DEPLOYMENT.md) used a different installer with the same version number. RC5 remains a source trial for public testers.
 
