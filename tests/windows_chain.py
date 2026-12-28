@@ -156,7 +156,12 @@ def exercise(stable, public, package):
         baseline = inventory(root)
         first.switch(root, public, False)
         pilot = inventory(root)
+        setting = "outputs/Glimmer-Studio/Vision settings.json"
+        assert json.loads((root/setting).read_bytes())["startup_timeout_seconds"] == 45
+        assert json.loads((package/setting).read_bytes())["startup_timeout_seconds"] == 120
         update.switch(root, package, False)
+        assert update.current(root/setting) == pilot[setting]
+        print("PASS existing 45-second setting preserved separately from the new 120-second default", flush=True)
         assert update.current(root/first.BACKUP) == pilot[first.BACKUP]
         update.switch(root, package, True)
         assert inventory(root) == pilot

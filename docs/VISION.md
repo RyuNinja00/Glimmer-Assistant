@@ -12,9 +12,19 @@ Setup downloads the model and its matching image projector from Qwen on Hugging 
 
 ## If the first image takes too long
 
-**Configured** means Glimmer found the files. The first request starts Qwen on the CPU. Wait for the tool to finish before sending the same request again. If it reports a timeout, close other memory-intensive apps, check the status of **inspect_image** and try one small image again. If the worker stopped after the error, the next request starts it again. Keep the chat model and verified Qwen files in place.
+**Configured** means Glimmer found the files. New RC5.2 source installations allow up to two minutes for startup. The public RC5 app allows 45 seconds by default. Updates keep your saved settings. The first request starts Qwen on the CPU. Wait for the tool to finish before sending the same request again. If it reports a timeout, close other memory-intensive apps, check the status of **inspect_image** and try one small image again. If the worker stopped after the error, the next request starts it again. Keep the chat model and verified Qwen files in place.
 
 If the error repeats, record which model you selected and the exact error without sharing private paths or images. You can continue with text tasks. See [the Windows trials](RC5-VALIDATION.md) for what has been verified.
+
+### Repeated startup timeouts after an upgrade to RC5.2
+
+Upgrades preserve the previous **Vision settings.json**. If you have never customized vision and still hit a 45-second startup timeout, you can use the RC5.2 defaults without editing a file.
+
+1. Finish any image tasks. In the installed app, click **Open my files**. Copy **Vision settings.json** to a private backup folder outside Glimmer.
+2. Open the [RC5.2 settings file on GitHub](https://github.com/RyuNinja00/Glimmer-Assistant/blob/a297d187182cea0fb7cc6312bd542a8ca78145f2/outputs/Glimmer-Studio/Vision%20settings.json) and choose **Download raw file**. Check that the downloaded filename is **Vision settings.json**. Copy it into the folder from step 1, replacing the original after backing it up.
+3. Ask Glimmer to unload the image worker and try your image again. To undo the change, copy your backup back and unload the worker.
+
+**If you customized vision**, keep your file. Replacing it would reset your custom settings. For an advanced repair, back up that file and change only `startup_timeout_seconds` to `120`. The per-image request limit is independent. A startup timeout alone does not require downloading either model again.
 
 ## If vision setup pauses
 

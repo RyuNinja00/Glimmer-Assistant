@@ -13,6 +13,20 @@ RC5.2 uses file version 2.0.0.7. A new configuration allows up to 120 seconds fo
 - When a write fails, project and updater recovery check for intervening edits before replacing files. They recover independent files where possible. A failed project apply no longer hides the previous successful undo record. A conflict still requires reviewing the affected file and the backup. Avoid editing the same files in two apps during an update.
 - The 27 tools, chat instructions, model profiles, tool permissions and search defaults carry over from public RC5. Glimmer requests SafeSearch off by default for its own searches. A provider or a separate Unsloth Studio tool may behave differently.
 
+## Identify RC5.2
+
+The local Windows x64 package was built from [a297d18](https://github.com/RyuNinja00/Glimmer-Assistant/tree/a297d187182cea0fb7cc6312bd542a8ca78145f2). Compare a received copy against the hash of the matching file. The executable and the ZIP are different files. No new public download was created for this test.
+
+| Item | Value |
+| --- | --- |
+| Product and file version | `2.0.0-rc.5.2` and `2.0.0.7` |
+| Signed Glimmer.exe SHA-256 | `a910f4f07529d37816df9acd4fa44e1efc626f3995f842bd84588c7bdc68c61b` |
+| Glimmer-Workshop-2.0.0-rc.5.2-a297d18-Windows-x64.zip SHA-256 | `0b9713dfe3bfb1f60af5fe4c96262e088a9cda77bfbbce3bfa9059758a5ba71d` |
+| Embedded SHA256SUMS SHA-256 | `bd622ce70e0fa644e9a8f5de08d1262fccc26ff654378d5b654a03ddec231fe2` |
+| Certificate thumbprint | `EAD9677C90E5EE0445A2F4686F8E7BB748720F82` |
+
+Both the standalone file and the ZIP copy passed the signed image digest, signature and DigiCert timestamp checks. Windows reported **UnknownError** because the self-signed certificate has an untrusted root. No root certificate was installed. Keep Windows protections on. Do not proceed if unsure of the sender or file identity. Later changes to the test driver or this report change the source manifest. For this build, verify against the exact commit above.
+
 ## Identify the earlier RC5.1 build
 
 The following hashes belong to the superseded [RC5.1 build](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc866f1a924e2f58a84d30426f0b6b5547bdb130). It is retained for comparison. Use public RC5 or original 1.6.3 as the starting point for any Windows upgrade.
@@ -33,6 +47,35 @@ The original public app has different [hashes](RC5-INSTALLER.md#identify-the-bui
 3. Once the update verifies, use the installed shortcut and choose **Start Glimmer**. Check the model, settings and your project. In Unsloth Studio choose **More → Assistants → Glimmer Workshop → Start new chat** and try the [sample](SETUP.md#3-try-it-once).
 4. To undo this update, finish work and restart Windows. Wait for Unsloth Studio to be ready and reopen the same RC5.2 download. Choose **Restore previous**. Keep **Backup-before-2.0.0-rc.5.2.zip** in the installation folder. If registration could not be checked, use **Refresh tools** in the download. Expect 27 tools for public RC5 or 21 for 1.6.3.
 5. For two upgrades, go back one version at a time. After restoring public RC5, use its original download and **Backup-1.6.3.zip** to [return to 1.6.3](SETUP.md#restoring-the-signed-test-app) if desired. A fresh installation has no earlier version to restore. Project files, settings and model downloads stay on disk.
+
+## RC5.2 checks
+
+| Check | Result |
+| --- | --- |
+| Repository and package | All 379 entries matched between the GitHub archive, clean build export and both signed extractions. Checked tracked paths, manifest, merge markers, Python and JavaScript, workflows, PowerShell, JSON and documentation links. Selected error checks passed. Broader lint review still reports style and maintenance issues in older scripts, including wildcard imports and unused variables. |
+| Windows suites | All 33 passed without a reported skip. See [the results and timings](../evidence/rc52-validation.json). Real Chromium, CAD, setup and registration checks used temporary folders. The smoke launcher installed dependencies and checked the forms. A separate disposable Unsloth Studio profile discovered the 27 tools twice and was removed. All three MCP inventories passed including recovery after failed reads. |
+| Signed upgrades | All three busy-port guards left the test installation unchanged. Both published starters upgraded and rolled back on temporary copies. Repeated update, corrupt backup, interruption, concurrent edit and failed final replacement checks passed. Two successive updates rolled back through public RC5 to the exact 1.6.3 files. The 45-second vision setting survived even though the new default is 120. |
+| Source updater | Three exported source versions updated and restored byte-for-byte. All retained the synthetic private files. Deliberate post-update edits stopped restoration until resolved. The personal installation remained unchanged and passed its health check. |
+| CPU vision | Verified the downloaded Qwen pair. Positive and negative color checks, OCR and cache reuse passed. The worker stopped after an injected readiness failure. On the next two real cold starts the model loaded in 2.86 and 2.69 seconds. Inference took 3.34 and 2.91 seconds. Verified both exits. |
+| [Clean RC5.2 first run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202758350) | **Passed.** A fresh Windows runner built the pinned source. Full Unsloth Studio setup, IQ3_XXS on CPU at 49,152 context, optional Qwen downloads, shortcut, one favorite, one connector, 27 tools, 5.2 mm lid and two cold image checks all passed. Worker loads took 57.46 and 53.45 seconds, both longer than the old 45-second deadline. Inference took 9.41 and 9.44 seconds. Both process exits were confirmed. The driver opened Start new chat and read back the sample without sending it. |
+| [Registered graphical update and rollback](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202662700) | **The overall job failed because the public app failed vision checks before the upgrade.** The two initial RC5 starts timed out at 45.52 and 46.32 seconds. A separate diagnostic run succeeded. The driver continued and both graphical switches **passed**, including restart, original executable identity on restore, saved registration, a custom search setting, a project and model file size and timestamps. CAD, cold Qwen inference and confirmed worker exit passed after the update and again after restoration. The assistant opened and the copied question was verified. |
+
+The two hosted tests used an unsigned build of the exact candidate source. The starting public app was the signed release. Download trust, a restart of Windows and a human-sent chat on that new installation remain separate checks. On the upgrade runner, available memory rose from about 2.2 GiB before the first timeout to about 9.7 GiB after the switch. The subsequent fast starts do not prove that the preserved 45-second setting will suffice under memory pressure. See [first-image recovery](VISION.md#if-the-first-image-takes-too-long).
+
+## RC5.2 live comparison
+
+The signed ZIP extraction ran the same ten tasks in each mode on the same RTX 4070 Ti settings described below. All 20 passed. They preserved originals and returned verified staged copies where requested. The two expected tool errors in each set were the typo and an ambiguous patch. Both recovered.
+
+| Mode | RC5.2 total | Public RC5 total | RC5.2 calls / turns | Prompt / completion / reasoning tokens | Tool response characters |
+| --- | --- | --- | --- | --- | --- |
+| Streaming | 251.03 s | 250.20 s and 256.71 s | 23 / 32 | 228,925 / 4,257 / 1,277 | 30,704 |
+| Non-streaming | 259.14 s | 268.16 s | 24 / 33 | 236,877 / 4,413 / 1,396 | 31,565 |
+
+No prompt cache hits were reported in these seeded trials. RC5.2 was within the observed streaming range. The non-streaming run used two fewer calls, with one project map after deletion in place of three file listings. Use these numbers for comparison only. A small sequence of runs cannot establish a general speed improvement.
+
+## Release decision
+
+Keep this as a candidate. The clean IQ3_XXS install passed and rollback worked on a registered test installation. Before stable release, test the exact signed archive from a consumer Windows download, trust prompts, reboot, disconnected reopening and a real first conversation on a separate account. Repeat clean setup on a desktop RTX 5070 Ti with IQ4_XS. Validate cold vision on upgraded machines that keep the old setting. Keep the current public stable and preview downloads available for rollback.
 
 ## Windows checks through RC5.1
 

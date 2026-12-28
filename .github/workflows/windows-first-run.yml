@@ -92,7 +92,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: app-source
-          ref: ${{ github.sha }}
+          ref: a297d187182cea0fb7cc6312bd542a8ca78145f2
           persist-credentials: false
       - name: Check GitHub download and missing prerequisite
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py initial'

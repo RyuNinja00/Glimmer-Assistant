@@ -4,6 +4,8 @@ Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools
 
 ## RC5.2 release candidate · December 27, 2026
 
+[Final candidate checks](RC5-VALIDATION.md#rc52-checks) cover the exact signed source. The clean Windows setup passed, including cold Qwen loads of 57.46 and 53.45 seconds. The registered update and restore passed. The upgrade job still failed two earlier public RC5 vision checks. A saved 45-second limit can remain in place on upgrade. [Recovery instructions](VISION.md#repeated-startup-timeouts-after-an-upgrade-to-rc52) distinguish untouched and custom settings. No model, content or tool-permission change.
+
 A public RC5 cold start hit the 45-second deadline on a clean Windows runner. The retry loaded in 37.6 seconds. Fresh RC5.2 configurations give the local vision process up to 120 seconds to become ready. The worker returns as soon as it is ready. A genuinely stalled worker may take longer to report failure. Saved values take priority, including a 45-second setting on upgrade. The per-image request timeout remains 60 seconds. For a custom installation, back up Vision settings.json and set startup_timeout_seconds to 45 to restore that older limit. No change to content handling. Windows upgrade and error confirmations have visible titles. The RC5.2 launcher uses a separate version and backup from RC5.1.
 
 ## RC5.1 release candidate · December 27, 2026
