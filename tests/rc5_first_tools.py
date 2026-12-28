@@ -1,0 +1,71 @@
+"""Acceptance checks for an isolated public first-run installation only."""
+import json
+import os
+from pathlib import Path
+import sys
+import hashlib
+
+if not __debug__ or os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+    raise SystemExit("This test runs only on a disposable hosted Windows runner.")
+
+base = Path(os.environ["LOCALAPPDATA"])/"GlimmerWorkshop"
+sys.path.insert(0, str(base/"work"))
+import studio_admin as admin
+import health
+from PIL import Image, ImageDraw
+import requests
+
+assert admin.bridge.probe()
+health.check()
+card = admin.active()
+cfg = card["assistant"]
+model = admin.profile()
+assert model.get("active_model")
+print("Loaded context",model.get("context_length"))
+sid = admin.read(admin.T/"server.json")["id"]
+assert cfg["mcpServers"] == [sid] and card["favorite"]
+assert len([s for s in admin.get(admin.MCP) if s["display_name"]==admin.NAME]) == 1
+assert len([c for c in admin.get(admin.CHAR)["characters"] if c["name"]==admin.NAME]) == 1
+def inspect():
+    print("PASS one connector, one favorite, 27 named tools")
+    with requests.Session() as session:
+        assert admin.bridge.URL=="http://127.0.0.1:18871"
+        session.trust_env=False
+        session.headers.update({**admin.bridge.headers(),
+                                "Accept":"application/json, text/event-stream"})
+        r=session.post(admin.bridge.URL+"/mcp",timeout=150,allow_redirects=False,
+                       json={"jsonrpc":"2.0","id":1,"method":"tools/call",
+                             "params":{"name":"inspect_cad","arguments":{"file":"tray_lid"}}})
+        r.raise_for_status()
+        out=r.json()["result"]
+        assert not out.get("isError")
+        measured=json.loads(out["content"][0]["text"])
+        assert measured["file"]=="tray_lid" and abs(measured["measurements"]["extents"][2]-5.2)<0.001
+        print("PASS direct MCP inspection, tray lid Z = 5.2 mm")
+
+        def tool(**args):
+            r = session.post(admin.bridge.URL+"/mcp", timeout=180, allow_redirects=False,
+                             json={"jsonrpc":"2.0","id":2,"method":"tools/call",
+                                   "params":{"name":"inspect_image","arguments":args}})
+            r.raise_for_status()
+            result = r.json()["result"]
+            assert not result.get("isError")
+            return json.loads(result["content"][0]["text"])
+        for name, rec in json.loads((base/"evidence/qwen-vision.json").read_bytes())["files"].items():
+            with (base/"Models/Vision"/name).open("rb") as src:
+                assert hashlib.file_digest(src,"sha256").hexdigest()==rec["sha256"]
+        state=tool(action="status")
+        assert state["configured"] and state["device"]=="cpu" and not state["process_id"]
+        image=Image.new("RGB",(440,280),"white")
+        ImageDraw.Draw(image).rectangle((50,20,360,200),fill="red")
+        inbox=base/"outputs/Glimmer-Studio/Inbox"
+        inbox.mkdir(exist_ok=True)
+        image.save(inbox/"FirstRun.png")
+        try:
+            result=tool(file="Inbox/FirstRun.png",mode="verify",question="Is the rectangle red?")
+            assert result["visually_verified"] and result["verdict"]=="match" and result["cold_start"]
+        finally:
+            assert tool(action="unload")["exit_confirmed"]
+        print("PASS Qwen hashes, cold CPU inference and worker shutdown")
+
+inspect()

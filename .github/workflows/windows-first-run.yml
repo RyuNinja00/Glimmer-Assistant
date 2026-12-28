@@ -1,10 +1,22 @@
 name: Windows first run (manual)
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Windows package to test
+        default: public-rc5
+        options: [public-rc5, source, stable]
+      profile:
+        type: choice
+        description: RC5 machine profile (stable still runs both)
+        default: chat
+        options: [chat, full]
 permissions:
   contents: read
 jobs:
   fresh:
+    if: inputs.target == 'stable'
     runs-on: windows-2025
     timeout-minutes: 35
     strategy:
@@ -54,3 +66,50 @@ jobs:
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/first_chat.py --catalog-only'
       - name: Dismiss the welcome dialog and find Glimmer in Unsloth Studio
         run: '& "$env:TEST_PYTHON" -u tests/first_screen.py'
+  rc5:
+    if: inputs.target != 'stable'
+    runs-on: windows-2025
+    timeout-minutes: 50
+    env:
+      TARGET: ${{ inputs.target }}
+      QUANT: ${{ inputs.profile == 'chat' && 'new-pc' || 'IQ3_XXS' }}
+      SETUP: ${{ inputs.profile }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Use a test interpreter separate from the app's Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install test driver
+        run: |
+          python -m pip install --quiet pywinauto==0.6.9
+          $driver = python -c "import sys; print(sys.executable)"
+          "TEST_PYTHON=$driver" >> $env:GITHUB_ENV
+      - name: Check GitHub download and missing prerequisite
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py initial'
+        timeout-minutes: 5
+      - name: Install official Unsloth Studio
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py prerequisite'
+      - name: Choose install mode and click Get Started
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py studio'
+      - name: Wait for Unsloth Studio chat
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py ready'
+      - name: Exercise released app on CPU
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py install'
+      - name: Diagnose incomplete installation
+        if: failure()
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py diagnostics'
+      - name: Check desktop shortcut
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py again'
+      - name: Verify the 27 tools, measure the lid and cold-start Qwen
+        run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/rc5_first_tools.py'
+      - uses: actions/checkout@v4
+        with:
+          path: ui-driver
+          ref: 90084a3d62a72c645920dde460b77f5c549c219e
+          sparse-checkout: tests
+          persist-credentials: false
+      - name: Find the favorite and paste the sample in Unsloth Studio
+        run: '& "$env:TEST_PYTHON" -u ui-driver/tests/first_screen.py'

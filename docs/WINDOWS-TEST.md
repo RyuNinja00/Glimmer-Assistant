@@ -6,6 +6,10 @@
 
 ## Candidate testing
 
+The [manual Windows workflow](../.github/workflows/windows-first-run.yml) now has three targets. Use **public-rc5** for the exact published installer, **source** for a new unsigned build of the selected ref, or **stable** for the two original 1.6.3 jobs. RC5 runs one selected profile on a disposable Windows Server 2025 host. **chat** checks installation of missing prerequisites and chooses IQ4_XS. **full** chooses IQ3_XXS. Both check the Qwen default and download, shortcut restart, 27 registered tools, tray measurement and real CPU image verification. A shortcut restart does not reboot Windows. The desktop check finds the favorite and tries pasting the sample without sending it. Keep physical GPU testing and user-facing desktop permissions separate.
+
+The dated results below only apply to the releases named there.
+
 See the [2.0.0-rc.1 checks](HARNESS-V2.md). These are separate from the hosted 1.6.3 runs. The manual workflow still targets the stable release.
 
 ## Current download
