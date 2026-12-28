@@ -59,6 +59,14 @@ def repair(arguments, properties):
             data = dict(inner)
     changed = int(data.keys() != arguments.keys())
     changed += _rename(data, NAMES, properties)
+    if data.get('kind') == 'plate' and 'parameters' in properties and isinstance(data.get('parameters'), dict):
+        plate = dict(data['parameters'])
+        aliases = {'height': ('thickness',), 'radius': ('corner_radius',)}
+        changed += _rename(plate, aliases, aliases)
+        if 'hole_transform' in data and 'hole_transform' not in plate:
+            plate['hole_transform'] = data.pop('hole_transform')
+            changed += 1
+        data['parameters'] = plate
     for name, value in list(data.items()):
         spec = properties.get(name)
         if spec is None:

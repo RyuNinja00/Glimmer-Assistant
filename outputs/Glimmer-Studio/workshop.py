@@ -5,6 +5,7 @@ from contextvars import ContextVar
 import ast, csv, difflib, functools, hashlib, io, json, math, operator, os, re, secrets
 import inspect, shutil, subprocess, sys, time
 import workshop_activity
+import cad_math
 from pathlib import Path
 from typing import Any, Literal
 from mcp.server.mcpserver import MCPServer
@@ -33,6 +34,15 @@ class WorkshopServer(MCPServer):
             count+=1
         token=REPAIRED.set(count)
         try:
+            # MCP can silently drop extras. Never report a fit or manufacture
+            # a part with an ignored rotation, correction or tolerance.
+            if name in ('build_cad','check_fit','inspect_cad') and isinstance(arguments,dict) and arguments.keys()-properties.keys():
+                hint={'build_cad':'Put dimensions and any plate hole_transform inside parameters, once.',
+                      'check_fit':'Use yaw_deg and per-axis tolerance or drift arrays.',
+                      'inspect_cad':'For rotation or tolerances pass measured dimensions to check_fit.'}[name]
+                message=f'Unexpected argument for {name}. {hint} Accepted fields: '+', '.join(properties)
+                learning.failed(name,arguments,message)
+                raise Feedback(message)
             result=await super().call_tool(name,arguments,context)
             if alias:learning.alias_result(name,alias,True)
             return result
@@ -390,7 +400,7 @@ def summarize_csv(file:str,where:str='',value:str='',group_by:str='')->str:
     return js({'rows':n,**answer,'columns':result})
 @tool()
 def calculate(expression:str)->str:
-    """Numeric engineering math. Whole numbers stay exact. Use + - * / // % **, pi, e, sqrt, trig in radians (sin, atan2, degrees...), hypot, log, log10, exp, round, floor, ceil, min, max, factorial, gcd, comb. No units or code."""
+    """Math, flat numeric lists or XY/XYZ rows, e.g. (2+3,-4), [[1,2],[3,4]]. Exact integers, **, pi, e, sqrt, sin, cos, tan (radians), degrees, atan2, hypot, log, exp, round, floor, ceil, min, max, factorial, gcd, comb. No units or code."""
     check(expression.strip(),'Give an expression such as (12.5+3)*2')
     check(len(expression)<=2000,f'Expression has {len(expression)} characters and the limit is 2000. Split it into parts and add the results. For numbers in a CSV use summarize_csv with where and value')
     whole=lambda *v:all(type(x) is int for x in v)
@@ -427,11 +437,38 @@ def calculate(expression:str)->str:
             elif len(args)==2 and fn in f2:v=f2[fn](args[0],args[1])
             elif len(args)>=2 and fn in ('min','max') and len(args)<=12:v=(min if fn=='min' else max)(args)
             else:raise ValueError(f'Unknown function or argument count for {fn}. Available: {known}')
+        elif isinstance(x,(ast.Tuple,ast.List)):
+            raise ValueError('Use coordinates as the result, with arithmetic inside each component')
         else:raise ValueError('Only numeric math accepted')
         check(type(v) is int and abs(v).bit_length()<=4096 or type(v) is float and math.isfinite(v),'Not a finite real number')
         return v
+    def result_of(tree):
+        # Containers are output shapes only. Operators and calls still see
+        # scalar values, so list repetition and concatenation cannot execute.
+        seq=(ast.Tuple,ast.List)
+        if not isinstance(tree,seq):return ev(tree)
+        if isinstance(tree,ast.Tuple):
+            # A number such as 1,234 must not silently become two coordinates.
+            text=ast.get_source_segment(expression.strip(),tree)
+            check(text and text.startswith('(') and text.endswith(')'),
+                  'Enclose coordinates in (x,y) or [x,y]. Omit thousands separators in numbers')
+        # Preserve grouping, including batches of hole rows. Validate shapes
+        # and the whole result size before computing any of the components.
+        def shape(node,depth=0):
+            if not isinstance(node,seq):return ()
+            check(depth<6 and node.elts,'Use nonempty numeric arrays up to six levels deep')
+            first=shape(node.elts[0],depth+1)
+            check(all(shape(v,depth+1)==first for v in node.elts[1:]),
+                  'Use numeric rows of equal shape. Keep scalars and rows separate')
+            return (len(node.elts),)+first
+        dims=shape(tree)
+        check(2<=math.prod(dims)<=300 and math.prod(dims[:-1])<=100,
+              'Use 2 to 300 numbers in total and at most 100 rows')
+        def array(node):
+            return [array(v) for v in node.elts] if isinstance(node,seq) else ev(node)
+        return array(tree)
     try:
-        result=ev(ast.parse(expression.strip(),mode='eval').body)
+        result=result_of(ast.parse(expression.strip(),mode='eval').body)
     except ZeroDivisionError as exc:
         raise Feedback('Division by zero') from exc
     except (RecursionError,MemoryError) as exc:
@@ -440,13 +477,12 @@ def calculate(expression:str)->str:
         raise Feedback('Invalid or out-of-range calculation. Write plain math such as (12.5+3)*2') from exc
     return js(dict(expression=expression,result=result))
 @tool()
-def check_fit(part_mm:list[float],space_mm:list[float],clearance_per_side_mm:float=0)->str:
-    """Compare aligned XYZ bounding boxes with a gap on both sides of EACH axis. No rotations. Reports available margins after the requested clearance."""
-    a,b,g=part_mm,space_mm,clearance_per_side_mm
-    check(len(a)==len(b)==3 and all(0<v<=1e7 for v in a+b) and 0<=g<=1e6,'Need positive XYZ dimensions and nonnegative gap')
-    spare=[round(y-x-2*g,8) for x,y in zip(a,b)]
-    return js(dict(remaining_xyz_mm=spare,fits=min(spare)>=0,per_side_available_mm=[round((y-x)/2,8) for x,y in zip(a,b)],
-                   limiting_axes=[axis for axis,x in zip('XYZ',spare) if x==min(spare)],minimum_space_mm=[round(x+2*g,8) for x in a],scope='Aligned bounding boxes only'))
+def check_fit(part_mm:list[float],space_mm:list[float],clearance_per_side_mm:float=0,
+              yaw_deg:float=0,part_tolerance_mm:list[float]|None=None,
+              space_tolerance_mm:list[float]|None=None,center_drift_mm:list[float]|None=None)->str:
+    """Rectangular XY/XYZ fit over +/-yaw_deg about Z. Per-axis +/- tolerances and drift. Worst spans, signed margins, yaw limits and pocket increases."""
+    return js(cad_math.fit(part_mm,space_mm,clearance_per_side_mm,yaw_deg,
+                           part_tolerance_mm,space_tolerance_mm,center_drift_mm))
 
 def cad(mode,source,dest=None):
     exe=dep('Glimmer-Lab/cad.py')
@@ -532,7 +568,7 @@ def _cad_vision(png,meta,question,detail,request_generation=None):
 
 @tool()
 def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0,vision_question:str='',vision_detail:str='')->str:
-    """Measure XYZ extents (including height) and volume in mm of STL or STEP in Inbox/Results or a sample: bracket, plate, tray_body, tray_lid (DryBox lid plus saved comparison), tray_assembly. Optional fit via space_mm XYZ and clearance_per_side_mm. vision_question inspects a 4-view STL preview (vision_detail fast/balanced/high)."""
+    """Measure STL/STEP XYZ (height), volume in mm. Inbox/Results or bracket, plate, tray_body, tray_lid (DryBox comparison), tray_assembly. Aligned fit via space_mm. vision_question checks 4 STL views (vision_detail fast/balanced/high)."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     vision_generation=vision_worker.request_generation() if vision_question else None
     samples={'bracket':'Bracket/part.stl','plate':'Plate/plate.stl','tray_body':'DryBox-Tray/body.stl','tray_lid':'DryBox-Tray/lid.stl','tray_assembly':'DryBox-Tray/assembled.step'}
@@ -567,22 +603,36 @@ def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:fl
     return js(result)
 @tool()
 def tray_report()->str:
-    """Saved DryBox assembly dimensions, design settings, clearance per side, vents and overlap. For individual part measurements use inspect_cad."""
+    """DryBox design, assembly dimensions, clearances, vents and overlap. Measure parts with inspect_cad."""
     d=json.loads(dep('DryBox-Tray/checks.json').read_bytes())
     return js(dict(source='DryBox-Tray/checks.json',assembled=d['assembled'],parameters=d['parameters'],units=d['units']))
 @tool(write=True)
 def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str='',preview:bool=False,vision_question:str='',vision_detail:str='')->str:
-    """Generate new STEP and STL in Results. Units mm. Plate requires width, depth, height (thickness), radius, holes as lists [centerX,centerY,diameter] relative to center. Tray uses DryBox defaults with optional width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops, ordered lists [add or cut, box or cylX/Y/Z, centerX,centerY,centerZ,sizeX,sizeY,sizeZ] using diameter,length,0 for cylinders. Each operation must leave one solid. preview=true saves 4-view PNGs; vision_question inspects them locally."""
+    """STEP/STL in Results, mm. Plate needs width,depth,height,radius,holes [[x,y,diameter],...] from center. Optional parameters.hole_transform applies flip_x/flip_y (bool), rotate_deg CCW or cos_sin=[c,s], translate_mm=[x,y], inverse process_matrix=[[a,b],[c,d]] (CAD to finished), diameter_add_mm. Tray uses DryBox defaults or width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops [[add or cut,box or cylX/Y/Z,centerX,centerY,centerZ,sizeX,sizeY,sizeZ],...] (cyl sizes diameter,length,0). Keep one solid. preview=true saves 4-view PNGs, vision_question checks them."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     vision_generation=vision_worker.request_generation() if vision_question else None
     check(len(js(parameters))<11000,'Too many parameters')
     if kind=='tray':
         parameters={**json.loads(dep('DryBox-Tray/checks.json').read_bytes())['parameters'],**parameters}
+    original=None
+    if kind=='plate' and 'hole_transform' in parameters:
+        original=parameters
+        parameters=dict(original)
+        transform=parameters.pop('hole_transform')
+        parameters['holes']=cad_math.transform_holes(parameters.get('holes'),transform)
     if kind=='plate':
-        check(set(parameters)=={'width','depth','height','radius','holes'},'Plate needs width depth height radius holes')
+        required={'width','depth','height','radius','holes'}
+        missing=required-parameters.keys()
+        extra=parameters.keys()-required
+        if missing or extra:
+            message='Plate needs width depth height radius holes.'
+            if missing:message+=' Missing '+', '.join(sorted(missing))+'.'
+            if extra:message+=' Remove extra fields. Put only drilling corrections in parameters.hole_transform.'
+            raise Feedback(message)
     want_preview=bool(preview or vision_question)
     prewarmed=vision_worker.prewarm_async(request_generation=vision_generation) if vision_question else False
     with pending('CAD') as (tmp,out):
+        if original is not None:(tmp/'source-spec.json').write_text(js(original),encoding='utf8')
         src=tmp/'spec.json';src.write_text(js(parameters),encoding='utf8')
         data=cad(kind,src,tmp/'parts')
         for name,sha in data['sha256'].items():

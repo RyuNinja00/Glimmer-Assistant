@@ -2,6 +2,30 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## CAD fixes on main after RC5.2 · December 27
+
+The owner requested a fix for rejected XY pairs and other issues from the CAD comparison. The [capability record](docs/CAPABILITIES.md#cad-corrections-after-rc52--december-27-2026) covers arrays, rectangular sweeps, compensated plates and argument handling. Stock CAD instructions and tool descriptions changed. The personal installation and signed RC5.2 download were left alone. Use the [source update and rollback procedure](docs/SETUP.md#update-a-source-installation) for a source installation. Copying only workshop.py would omit the new cad_math.py dependency.
+
+**Why earlier tests missed it.** The calculator handled scalars. The math tests checked individual answers and the CAD tests could build a valid part from supplied dimensions. Neither required the model to pass a set of calculated centers to the plate builder. The harder trials exposed six rejected XY calls. Additional attempts exposed a flat batch of eight numbers and a nested group of four drilling triples. The regression suite now checks these shapes over MCP, numerical failures, conflicting fields, recovery and actual exported geometry. A calculator can evaluate the wrong sign exactly. The drilling checks therefore also measure the intended centers and diameters independently.
+
+**Evidence.** Replaying those eight expressions against the signed source (`a297d18`) and three successive implementations gave 0/8, 6/8, 7/8 and 8/8 correct. A disposable full source upgrade reproduced 8/8. Restore reproduced the old 0/8 behavior and file hashes. Synthetic settings, Inbox and Results survived.
+
+**Targeted IQ3_XXS comparison.** Same four prompts, scoring, 49,152 context, medium reasoning, 3,072 generated tokens total per task and 27 advertised tools. These were isolated Unsloth Studio API sessions using real Workshop handlers. The baseline is the earlier RC5.2 comparison. Each row shows the first attempt on the final code. Scores use submitted numbers or exported solids. A missing answer or pair of files earns zero.
+
+| Task | Score out of 100, RC5.2 → patched | Calls | Generated tokens | Seconds | Tool errors |
+| --- | --- | --- | --- | --- | --- |
+| Rotated fit A | 0 → 100 | 9 → 1 | 3,072 → 1,316 | 79.35 → 32.44 | 0 → 0 |
+| Rotated fit B | 100 → 100 | 6 → 1 | 3,014 → 1,107 | 75.55 → 30.65 | 0 → 0 |
+| Drilling A | 100 → 100 | 9 → 6 | 2,074 → 2,982 | 54.50 → 80.85 | 0 → 1 |
+| Drilling B | 0 → 100 | 12 → 2 | 3,072 → 2,544 | 77.14 → 76.03 | 4 → 0 |
+| Total | 200/400 → 400/400 | 36 → 10 | 11,232 → 7,949 | 286.54 → 219.97 | 4 → 1 |
+
+Drilling A took longer. The model sent `inverse_process_matrix` with the forward matrix, received a correction and retried with `process_matrix`. Keep the distinction explicit. Silently treating one as the other could invert an already inverted correction. Both final jigs passed independent STEP and STL checks and both answers named the right files. These four unseeded trials had different cache histories and changing GPU load. They cannot establish a general speed or success rate. Further reliability testing should use fresh geometries and repeated trials. Keep incomplete tool calls out of the CAD backend.
+
+**Intermediate failures.** An early drilling B attempt built a valid part after two malformed requests. The private runner failed while recording its hash. Independent geometric grading gave 100. After fixing the runner and shortening the descriptions, both difficult cases scored 100 on an intermediate build. Separate probes exposed silently ignored transform fields. On three subsequent drilling B trials the model ran out of tokens before delivering files, including two trials with previously unsupported batch formats. All three count as failures. The final calculator preserves grouping and order. The plate tool can apply the transform in one call.
+
+**Verification.** Earlier versions exceeded the catalog estimate and instruction length budgets. Both original limits remain. The final instructions use 9,986 characters. Glimmer measured 3,571 tool tokens, below the listing threshold at 49,152 context. All 34 Windows suites passed across two isolated exports of the same source. All 27 handlers ran over MCP in the full, short and revised catalogs with offline network fixtures. Independent numerical checks covered 1,000 randomized rectangular sweeps and 1,000 inverse transforms. This source patch did not include physical fabrication, testing on other GPUs, desktop deployment or a new Windows installer.
+
 ## RC5.2 publication · December 27
 
 **Current source for the signed candidate is [a297d18](https://github.com/RyuNinja00/Glimmer-Assistant/tree/a297d187182cea0fb7cc6312bd542a8ca78145f2).** See the [build hashes and release decision](docs/RC5-VALIDATION.md) and [record of 33 suites and 20 live tasks](evidence/rc52-validation.json). The [fresh Windows run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202758350) passed both cold vision tests with startup times above 45 seconds. The [upgrade job](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202662700) remained red because public RC5 failed both initial cold starts. The registered upgrade and restore, subsequent CAD, vision and shortcut checks, and first-question readback all passed. Keep both results visible. An older 45-second limit can survive an upgrade. Use the [vision recovery steps](docs/VISION.md#repeated-startup-timeouts-after-an-upgrade-to-rc52) if needed.

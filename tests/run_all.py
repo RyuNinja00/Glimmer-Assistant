@@ -10,7 +10,7 @@ SUITES = ["tests/verify_release.py", "tests/harness_rc3.py", "tests/harness_rc4.
           "tests/verification_recovery.py --self-test --missing-tool --reverse --seed 107",
           "tests/harness_proof.py", "tests/harness_hard.py --self-test", "tests/source_update.py",
           "tests/harness_v2.py", "tests/harness_context.py", "tests/harness_rag.py", "tests/harness_vision.py",
-          "tests/harness_visual_checks.py", "tests/harness_turn_savings.py", "tests/harness_browser_stack.py",
+          "tests/harness_visual_checks.py", "tests/harness_cad_math.py", "tests/harness_turn_savings.py", "tests/harness_browser_stack.py",
           "tests/harness_windows_audit.py", "tests/harness_regression.py --browser", "tests/windows_setup.py",
           "tests/installer_vision.py", "tests/recovery_conflicts.py",
           "tests/registration.py", "tests/windows_restore.py", "tests/check.py --browser", "tests/browser_images.py", "tests/harness_windows_visual.py",
