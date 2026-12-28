@@ -100,6 +100,8 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glim
 
 ## Install RC5 from source
 
+The source ZIP tracks development and now includes RC5.1 changes. For the published RC5 app, use the download at the top of this guide. Keep these installations separate.
+
 **Advanced alternative for a PC without Glimmer.** Most people should use [Glimmer.exe](#2-run-the-installer). A full first installation from source still needs a clean PC test.
 
 1. Set up Unsloth Studio as in [section 1](#1-open-unsloth-studio).
@@ -111,6 +113,8 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glim
 After each Windows restart, double-click **Start Glimmer.cmd** in that folder. To retry Qwen later, rerun **Install Glimmer.cmd** in the same folder.
 
 ## Update a source installation
+
+Finish any open Workshop tasks first. Leave Unsloth Studio open. The new updater keeps a disabled connector disabled. If you change the favorite during an update, it keeps your changes and saves the proposed instructions separately.
 
 **For Start Glimmer.cmd users only.** The source updater cannot update an app installation.
 

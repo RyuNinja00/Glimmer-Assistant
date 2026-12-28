@@ -6,10 +6,12 @@ Projects, results, memory, tasks, settings, existing models and credentials are 
 Interactive updates can offer to add the optional Qwen pair after the file update.
 """
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -34,9 +36,23 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def file_names(names):
+    seen = set()
+    for name in names:
+        require(isinstance(name, str) and name and name.casefold() not in seen
+                and not any(c in name for c in ":\\\0")
+                and all(part and part not in (".", "..") and part == part.rstrip(" .") for part in name.split("/")),
+                "Invalid or repeated path in the release list or backup")
+        seen.add(name.casefold())
+
+
 def manifest(folder):
-    rows = (line.split("  ", 1) for line in (folder/"SHA256SUMS").read_text("utf8").splitlines())
-    return {name: sha for sha, name in rows}
+    raw = plain(folder, "SHA256SUMS")
+    require(raw, "Missing or empty source manifest")
+    rows = [line.partition("  ") for line in raw.decode("utf8").splitlines()]
+    file_names(["SHA256SUMS"]+[n for _, _, n in rows])
+    require(all(re.fullmatch("[0-9a-f]{64}", sha) for sha, _, _ in rows), "Invalid source manifest")
+    return {name: sha for sha, _, name in rows}
 
 
 def is_release(data, sha):
@@ -48,10 +64,11 @@ def is_release(data, sha):
 def plain(root, name):
     """Bytes of an ordinary file inside root, or None when absent."""
     path = root/name
-    require(path.resolve().is_relative_to(root) and not path.is_symlink(), f"{name} is linked elsewhere. Update it by hand")
+    require(path.resolve() == path and path.is_relative_to(root) and not path.is_symlink()
+            and not path.is_junction(), f"{name} is linked elsewhere. Update it by hand")
     if not path.exists():
         return None
-    require(path.is_file(), f"{name} is a folder")
+    require(path.is_file() and path.stat().st_nlink == 1, f"{name} is a folder or linked file")
     return path.read_bytes()
 
 
@@ -89,9 +106,22 @@ def write_all(root, wanted, before):
             done.append(name)
             put(root, name, data)
             require(plain(root, name) == data, f"{name} did not verify")
-    except Exception:
+    except Exception as exc:
+        conflicts = 0
         for name in reversed(done):
-            put(root, name, before[name])
+            try:
+                now = plain(root, name)
+                if now == before[name]:
+                    continue
+                if now != wanted[name]:
+                    conflicts += 1
+                    continue
+                put(root, name, before[name])
+                conflicts += plain(root, name) != before[name]
+            except (OSError, ValueError):
+                conflicts += 1
+        if conflicts:
+            raise ValueError(f"Update stopped. Check {conflicts} changed or unavailable files against the source backup") from exc
         raise
 
 
@@ -103,14 +133,13 @@ def update(root, package=PACKAGE, keep_mine=lambda name: False):
     root = root.resolve()
     check_folder(root)
     new = manifest(package)
-    files = {name: (package/name).read_bytes() for name in new}
-    bad = [name for name, data in files.items() if digest(data) != new[name]]
+    files = {name: plain(package, name) for name in new}
+    bad = [name for name, data in files.items() if data is None or digest(data) != new[name]]
     require(not bad, "This download is incomplete or changed: "+", ".join(bad[:4]))
     files["SHA256SUMS"] = (package/"SHA256SUMS").read_bytes()
-    try:
-        released = manifest(root)
-    except (OSError, ValueError):
-        released = {}
+    # Only a genuinely absent file is a pre-manifest installation. Corruption
+    # must never turn off the check for owner edits.
+    released = {} if plain(root, "SHA256SUMS") is None else manifest(root)
     before = {name: plain(root, name) for name in files}
     wanted = {name: data for name, data in files.items()
               if before[name] != data and not (name in KEEP and before[name] is not None)}
@@ -123,7 +152,13 @@ def update(root, package=PACKAGE, keep_mine=lambda name: False):
     edited = [n for n in edited if n not in kept]
     if not wanted:
         return None, [], [], kept
-    backup = root/(PREFIX+time.strftime("%Y%m%d-%H%M%S")+".zip")
+    stem = PREFIX+time.strftime("%Y%m%d-%H%M%S")
+    backup = root/(stem+".zip")
+    # '_' sorts after '.' so a later archive sorts after the legacy name.
+    suffix = 0
+    while backup.exists() or backup.with_suffix(".restored.zip").exists():
+        suffix += 1
+        backup = root/(stem+f"_{suffix:06d}.zip")
     record = dict(before={n: digest(before[n]) if before[n] is not None else None for n in wanted},
                   after={n: digest(d) for n, d in wanted.items()})
     with zipfile.ZipFile(backup, "x", zipfile.ZIP_DEFLATED) as z:
@@ -144,9 +179,22 @@ def restore(root, backup=None):
     choices = sorted(p for p in root.glob(PREFIX+"*.zip") if not p.name.endswith(".restored.zip"))
     backup = backup or (choices[-1] if choices else None)
     require(backup, "No source update backup in that folder")
-    with zipfile.ZipFile(backup) as z:
-        record = json.loads(z.read("record.json"))
-        old = {n: z.read("files/"+n) if sha else None for n, sha in record["before"].items()}
+    require(backup.parent == root and backup.resolve() == backup and backup.is_file()
+            and backup.stat().st_nlink == 1 and not backup.with_suffix(".restored.zip").exists(),
+            "Check the source backup location and restore history")
+    try:
+        with zipfile.ZipFile(backup) as z:
+            record = json.loads(z.read("record.json"))
+            before, after = record["before"], record["after"]
+            require(isinstance(before, dict) and before and isinstance(after, dict) and before.keys() == after.keys()
+                    and len(set(z.namelist())) == len(z.namelist()), "Invalid source backup record")
+            file_names(before)
+            require(all(re.fullmatch("[0-9a-f]{64}", after[n]) and
+                        (sha is None or re.fullmatch("[0-9a-f]{64}", sha)) for n, sha in before.items()),
+                    "Invalid source backup hashes")
+            old = {n: z.read("files/"+n) if sha else None for n, sha in before.items()}
+    except (KeyError, TypeError, ValueError, zipfile.BadZipFile, RuntimeError) as exc:
+        raise ValueError("The source backup is damaged. No files were restored") from exc
     require(all(sha is None or digest(old[n]) == sha for n, sha in record["before"].items()), "The backup is damaged")
     now = {n: plain(root, n) for n in old}
     changed = [n for n in old if (digest(now[n]) if now[n] is not None else None) not in (record["after"][n], record["before"][n])]
@@ -170,6 +218,52 @@ def helper(root, action):
             + (done.stderr.strip().splitlines() or [""])[-1][:200])
 
 
+def connection_enabled(root):
+    """Capture the original enable switch before asking the old helper to stop."""
+    sys.path.insert(0, str(root/DESK))
+    import controls
+    import requests
+    from unsloth_cli.commands import start as studio
+    url = "http://127.0.0.1:8888"
+    require(controls.base == url and studio.verify_studio_identity(url),
+            "Open Unsloth Studio and wait for local chat before updating")
+    saved = controls.read("server.json")
+    bridge = controls.bridge
+    require(bridge.WORK.resolve() == root/"work/studio-install", "Check the original Workshop folder")
+    if hasattr(bridge, "activity") and bridge.probe():
+        require(not bridge.activity()["active"], "Finish the active Workshop task before updating")
+    try:
+        with requests.Session() as session:
+            session.trust_env = False
+            session.headers["Authorization"] = "Bearer "+studio._agent_api_key(url, None)
+            response = session.get(url+"/api/mcp/servers/", timeout=15, allow_redirects=False)
+            require(response.status_code == 200, "Could not check Workshop status")
+            matches = [s for s in response.json() if s["id"] == saved["id"] or s["url"] == bridge.URL+"/mcp"]
+            require(len(matches) == 1 and matches[0]["id"] == saved["id"]
+                    and matches[0]["display_name"] == saved["display_name"] == "Glimmer Workshop"
+                    and matches[0]["url"] == bridge.URL+"/mcp" and isinstance(matches[0]["is_enabled"], bool),
+                    "Check your saved Workshop connector before updating")
+            return matches[0]["is_enabled"]
+    except (requests.RequestException, KeyError, TypeError) as exc:
+        raise ValueError("Could not check the saved Workshop connector. Open Unsloth Studio and retry") from exc
+
+
+@contextmanager
+def pause_connector(root, files_only):
+    if files_only:
+        yield
+        return
+    enabled = connection_enabled(root)
+    helper(root, "disable")
+    try:
+        yield
+    finally:
+        if enabled:
+            helper(root, "enable")
+        else:
+            print("Kept the Workshop connector disabled.")
+
+
 def sync_prompt(root, old, ask):
     """Offer the new instructions to the saved favorite. The previous text is kept in a private file."""
     sys.path.insert(0, str(root/DESK))
@@ -191,13 +285,18 @@ def sync_prompt(root, old, ask):
     if before["description"].strip() == target.strip():
         print("The saved favorite already has these instructions.")
         return
-    copy = root/"work/studio-install"/("prompt-"+time.strftime("%Y%m%d-%H%M%S")+".txt")
-    copy.write_text(before["description"], encoding="utf8")
+    copy = root/"work/studio-install"/("prompt-"+time.strftime("%Y%m%d-%H%M%S")+f"-{time.time_ns()}.txt")
+    with copy.open("x", encoding="utf8") as stream:
+        stream.write(before["description"])
     proposal = copy.with_name(copy.stem+"-new.txt")
-    proposal.write_text(target, encoding="utf8")
+    with proposal.open("x", encoding="utf8") as stream:
+        stream.write(target)
     if not ask("Update the saved favorite's instructions so it knows the new tools? Your own added lines are kept at the end"):
         print("Left the favorite as it was. The proposed text is in", proposal)
         return
+    current = card()
+    require(current.get("name") == before["name"] and current.get("description") == before["description"],
+            "The favorite changed during the update. Kept your newer instructions and saved the proposal")
     session.patch(url, json={"description": target}, timeout=15, allow_redirects=False).raise_for_status()
     after = card()
     require(after["description"].strip() == target.strip() and after["assistant"] == before["assistant"],
@@ -229,10 +328,8 @@ def main():
     if not ask(f"{'Restore the previous files in' if args.restore else 'Update'} {root}?"):
         print("Nothing changed.")
         return
-    if not args.files_only:
-        helper(root, "disable")
     old = (plain(root, DESK+"Instructions.txt") or b"").decode("utf8", "replace")
-    try:
+    with pause_connector(root, args.files_only):
         if args.restore:
             print("Restored", len(restore(root)), "files.")
         else:
@@ -250,9 +347,6 @@ def main():
                           "Any you changed are in the backup. The next update will recognize them.")
             for name in kept:
                 print("  Kept your edited", name)
-    finally:
-        if not args.files_only:
-            helper(root, "enable")
     if args.files_only:
         return
     if args.restore:

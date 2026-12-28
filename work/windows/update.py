@@ -175,11 +175,23 @@ def switch(root, package, restore):
             touched.append(name)
             replace(path, source.get(name))
             require(current(path) == target.get(name), "Update verification failed.")
-    except Exception:
+    except Exception as exc:
+        conflicts = 0
         for name in reversed(touched):
             path = root/name
-            if current(path) == target.get(name):
+            try:
+                value = current(path)
+                if value == before[name]:
+                    continue
+                if value != target.get(name):
+                    conflicts += 1
+                    continue
                 replace(path, previous.get(name) if before[name] == old.get(name) else candidate[name])
+                conflicts += current(path) != before[name]
+            except (ValueError, OSError):
+                conflicts += 1
+        if conflicts:
+            raise ValueError(f"Switch paused. {conflicts} files could not be put back. Keep the backup and retry from the same download after closing other apps.") from exc
         raise
 
 

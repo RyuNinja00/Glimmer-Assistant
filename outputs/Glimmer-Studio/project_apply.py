@@ -160,19 +160,29 @@ def commit(changes):
                 write_atomic(item['path'], item['after'])
             if current(item['path']) != item['after']:
                 raise ValueError(f"{item['name']} did not verify after writing")
-    except Exception:
+    except Exception as exc:
+        conflicts = 0
         for item in reversed(done):
             try:
+                now = current(item['path'])
+                if now == item['before']:
+                    continue
+                if now != item['after']:
+                    conflicts += 1
+                    continue
                 if item['before'] is None:
                     item['path'].unlink(missing_ok=True)
                 else:
                     write_atomic(item['path'], item['before'])
-            except OSError:
-                pass
+                conflicts += current(item['path']) != item['before']
+            except (OSError, ValueError):
+                conflicts += 1
+        if conflicts:
+            raise ValueError(f"Operation stopped. Check {conflicts} changed or unavailable files against the Results backup before retrying") from exc
         raise
 
 
-def backup(w, project, source, changes, kind):
+def backup(w, project, source, changes, kind, *, pending=False):
     """Saved before any change. Undo reads only this record."""
     with w.pending('Backup') as (tmp, final):
         rows = []
@@ -185,9 +195,20 @@ def backup(w, project, source, changes, kind):
                 (tmp/'files').mkdir(exist_ok=True)
                 (tmp/row['before']).write_bytes(item['before'])
             rows.append(row)
-        (tmp/'backup.json').write_text(json.dumps(dict(project=project, source=source, kind=kind, undone=False,
+        (tmp/'backup.json').write_text(json.dumps(dict(project=project, source=source, kind=kind, undone=False, applied=not pending,
                                                        created_ns=time.time_ns(), files=rows)), encoding='utf8')
     return final
+
+
+def commit_with_backup(w, project, source, changes, kind):
+    saved = backup(w, project, source, changes, kind, pending=True)
+    record = saved/'backup.json'
+    raw = record.read_bytes()
+    data = json.loads(raw)
+    data['applied'] = True
+    # A failed apply must not hide the previous successful undo point.
+    commit(changes + [dict(name="backup.json", path=record, before=raw, after=json.dumps(data).encode())])
+    return saved
 
 
 def listing(changes):
@@ -199,33 +220,54 @@ def undo(w, folder, project):
     found = []
     for p in w.owned(w.OUT).glob('Backup-*/backup.json'):
         try:
-            data = json.loads(p.read_bytes())
+            if p.resolve() != p or not p.is_file() or p.stat().st_nlink != 1:
+                continue
+            raw = p.read_bytes()
+            data = json.loads(raw)
+            if not (isinstance(data, dict) and isinstance(data.get("created_ns"), int)
+                    and isinstance(data.get("files"), list) and isinstance(data.get("project"), str)):
+                continue
             if folder and w.rel(p.parent) != folder.replace('\\', '/').rstrip('/'):
                 continue
             if project and data['project'].casefold() != project.casefold():
                 continue
-            if not data['undone']:
-                found.append((data['created_ns'], p, data))
+            if data.get('applied', True) and not data['undone']:
+                found.append((data['created_ns'], p, data, raw))
         except (OSError, ValueError, KeyError, AttributeError):
             continue
     w.check(folder or project, 'Give the project name or the Results/Backup-... folder to undo')
     w.check(found, 'Nothing left to undo for that project')
-    _, record, data = max(found, key=lambda x: x[0])
+    _, record, data, original_record = max(found, key=lambda x: x[0])
     allowed = [w.BOX.resolve()]
     allowed += [Path(v).resolve() for v in links().values() if Path(v).is_dir()]
     changes = []
-    for row in data['files']:
+    seen = set()
+    for number, row in enumerate(data['files']):
+        w.check(isinstance(row, dict) and isinstance(row.get("path"), str) and
+                isinstance(row.get("name"), str) and "before" in row and "before_sha256" in row
+                and "after_sha256" in row and "place" in row, "The backup record is damaged")
         path = Path(row['path'])
+        w.check(path.is_absolute() and path.resolve() == path and path not in seen,
+                "A backup destination is linked, repeated or invalid. Check the project folder")
+        seen.add(path)
         w.check(any(path.parent.resolve().is_relative_to(a) for a in allowed), 'The backup points outside Inbox and the linked folders')
         now = current(path)
         w.check((w.digest(now) if now is not None else None) == row['after_sha256'],
                 f"{row['name']} was edited after it was applied. Undo it by hand using {w.rel(record.parent)}")
-        old = (record.parent/row['before']).read_bytes() if row['before'] else None
-        w.check(old is None or w.digest(old) == row['before_sha256'], 'The backup file is damaged')
+        old = None
+        if row['before'] is not None:
+            w.check(row['before'] == f'files/{number}.bin', 'The backup file list is damaged')
+            saved = record.parent/row['before']
+            w.check(saved.resolve() == saved and saved.is_file() and saved.stat().st_nlink == 1,
+                    'The backup file is missing or linked')
+            old = saved.read_bytes()
+        w.check((w.digest(old) if old is not None else None) == row['before_sha256'], 'The backup file is damaged')
         changes.append(dict(place=row['place'], path=path, name=row['name'], before=now, after=old))
-    commit(changes)
     data['undone'] = True
-    write_atomic(record, json.dumps(data).encode())
+    # Treat the undo marker as the last write. A disk failure here must not
+    # leave restored project files paired with an active undo record.
+    commit(changes + [dict(name="backup.json", path=record, before=original_record,
+                           after=json.dumps(data).encode())])
     w.learning.undone(data['project'], data.get('source'), w.rel(record.parent))
     return data['project'], w.rel(record.parent), changes
 
@@ -361,8 +403,7 @@ def register(w):
                 changes = refresh(w, name)
                 saved = None
                 if changes:
-                    saved = backup(w, name, 'linked folder', changes, 'refresh')
-                    commit(changes)
+                    saved = commit_with_backup(w, name, 'linked folder', changes, 'refresh')
                 return w.js(dict(project=name, action='refreshed', changed=len(changes), files=listing(changes)[:40],
                                  backup=w.rel(saved) if saved else None))
             w.check(folder, 'Give the staged Results/Code-... folder')
@@ -381,8 +422,7 @@ def register(w):
                 return w.js(dict(result, action='nothing to apply'))
             if action == 'preview':
                 return w.js(dict(result, action='preview', note='Nothing written yet. Use action apply once the user has asked for it.'))
-            saved = backup(w, record['project'], folder, changes, 'apply')
-            commit(changes)
+            saved = commit_with_backup(w, record['project'], folder, changes, 'apply')
             return w.js(dict(result, action='applied', backup=w.rel(saved),
                              **w.tasks.follow(record['project'], f'Applied {len(changes)} changes from {folder}', applied_backup=w.rel(saved))))
 
