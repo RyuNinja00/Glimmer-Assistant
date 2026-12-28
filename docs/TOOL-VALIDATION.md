@@ -1,6 +1,6 @@
 # Tool loading in Unsloth Studio
 
-> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+> Historical results for the build described below. See [Windows setup](SETUP.md) for downloads, [RC5](RC5.md) for the current preview and the [handoff](../HANDOFF.md) for development status.
 
 **Keep the current 21 tools and the built-in 10% search threshold.** Shorter descriptions improved one four-turn workflow by 2.69 seconds on this PC. The [later workflow checks](TOOL-WORKFLOWS.md) found failures on measurements, edits and CAD generation with shortened wording. Those findings supersede the candidate ranking below.
 

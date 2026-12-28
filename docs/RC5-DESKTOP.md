@@ -1,5 +1,7 @@
 # RC5 on the installed Windows desktop · December 27, 2026
 
+> Earlier RC5 measurements. For the current Windows download, use [Windows setup](SETUP.md). Check the [signed build and hashes](RC5-INSTALLER.md) before comparing packages.
+
 The owner requested a backed-up upgrade from [41ad89d](https://github.com/RyuNinja00/Glimmer-Assistant/tree/41ad89d75c59b75596a0c7adbf0a86cbbb4a3f60) to [fc0b300](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc0b300f418854c36e05d5efbcba41c91d377264) and a comparison in the real Glimmer Workshop favorite. Both builds completed all six paired tasks. Keep RC5 in a limited pilot. This run adds desktop evidence to the [small-task investigation](RC5-SMALL-TASKS.md), which covers the separate signed package, automated checks and repeated API trials.
 
 ## Paired results

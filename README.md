@@ -1,62 +1,53 @@
 # Glimmer Workshop for Windows
 
-A local assistant for **Unsloth Studio**. Ask it to review a project, make a copy with changes, check a part’s dimensions, summarize a document or pick up a project from your last chat.
-
-**[Try RC5](docs/RC5.md)** on this branch. Glimmer can recall a tested project fix, recognize repeated argument corrections and compare fresh and retained learning on the same hard tasks. A separate challenge changes the rules between rounds.
-
-**[On-demand Qwen vision](docs/VISION.md#set-up-qwen-on-windows)** lets RC5 read screenshots and inspect images on your CPU while Muse-Glimmer handles chat. The RC5 test installer preselects the optional 1.93 GB download. Source setup offers it too. Glimmer verifies both files and uses them automatically. The worker exits after five idle minutes by default.
-
-See [the installed vision results](docs/VISION.md#installed-windows-results), [small-task and Windows installer checks](docs/RC5-SMALL-TASKS.md) and [how the earlier RC5 pilot compared with 1.6.3](docs/RC5-PILOT.md).
-
-## Two versions
-
-| | 1.6.3, stable | 2.0.0-rc.5, preliminary |
-| --- | --- | --- |
-| **Get it** | [Signed Windows app](#start-here) | [Install from source](docs/SETUP.md#install-rc5-from-source) or [update a source installation](docs/SETUP.md#update-a-source-installation) |
-| **Tools** | 21 | 27 |
-| **Adds** | | [Run a project's tests and fix what fails, apply a change to your real folder with undo, keep a plan across chats, work on public GitHub projects](docs/RC3.md). [Learning from use, exact CSV totals and a speed test](docs/RC4.md) |
-
-Both run locally with the same uncensored models. The signed RC5 test build is local only. Keep the stable app if you installed from Glimmer.exe. See the [desktop upgrade and signed installer results](docs/RC5-DEPLOYMENT.md), [project verification tests](docs/RC5-VERIFICATION.md) and [earlier Windows and model comparisons](docs/RC5-WINDOWS.md).
-
-Earlier records: [RC1 and RC2](docs/HARNESS-V2.md) · [owner goals and history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
+Glimmer Workshop adds a local assistant to **Unsloth Studio**. Ask it to check a part’s dimensions, read a screenshot, compare prices or make and test a copy of your project.
 
 ## Start here
 
-These steps install the stable 1.6.3 app.
+**[Download RC5 for Windows x64 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe)**
 
-**[Download Glimmer for Windows](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe)** · [Release notes and checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) · [Help](docs/SETUP.md#if-setup-stops)
+[Installation guide](docs/SETUP.md) · [Release notes and checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) · [Already using Glimmer?](docs/SETUP.md#already-using-glimmer)
 
-For Windows x64. You’ll need internet for setup. Aim for 30 GB of free space on the Windows drive for Glimmer, Unsloth Studio and one model. The download is **self-signed**. Windows may still show an unknown publisher. You only need the executable. Leave the certificate file uninstalled. If Windows warns you or you’re unsure about the file, stop and review the [source](work/windows) or ask the person who shared it. Leave security protections enabled.
+**RC5 is a preview** with 27 tools and optional Qwen image reading. Prefer the stable version? [Download 1.6.3 instead](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). It has 21 tools and skips Qwen. Choose one version per Windows account.
 
-1. **[Install Unsloth Studio](https://unsloth.ai/download/windows)**. Click **Download for Windows**, open the installer and launch the app. Choose **Chat only** for a smaller install, keep the default folder and click **Get Started**. If **Welcome to Unsloth** appears, click **Skip setup**. Leave Unsloth Studio open. Glimmer can download the model for you.
-2. **Open Glimmer.exe** and select **IQ3_XXS** for a first try. Desktop RTX 5070 Ti users can also try **IQ4_XS**. Click **Set up Glimmer** and review the prompts. No terminal, ZIP extraction or manual GPU settings are required.
-3. When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop → Start new chat**. Paste the question and send it. Look for the measurement tool and **5.2 mm**.
+### First installation
 
-**Next time** use the Glimmer Workshop desktop shortcut and click **Start Glimmer**.
+1. **[Install Unsloth Studio](https://unsloth.ai/download/windows)** in its default folder. Open it, choose **Chat only** for a smaller install and click **Get Started** if prompted. Leave it open at the chat screen.
+2. **Open Glimmer.exe**. For a first try choose **IQ3_XXS**. Leave **Include on-demand Qwen vision** checked in RC5 if you want image reading. Click **Set up Glimmer** and follow the prompts.
+3. **Try the included sample.** When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop**, start a new chat, paste and send. Look for the **inspect_cad** tool and a result of **5.2 mm**.
+
+Next time, open the **Glimmer Workshop** desktop shortcut and choose **Start Glimmer**. [Try an image](docs/VISION.md#try-it) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Setup help](docs/SETUP.md#if-setup-stops)
+
+You only need **Glimmer.exe**. Setup needs internet access. Allow about 30 GB of free space for Unsloth Studio, Glimmer and one chat model, plus 2.2 GB for Qwen. Both Windows apps are **self-signed**. If Windows warns you and you’re unsure, stop and [check the download](docs/SETUP.md#check-the-download). Keep Windows protections enabled.
 
 ## Which model?
 
-| Your setup | Choose | Download |
+| Your PC | Chat model | Download |
 | --- | --- | ---: |
-| Desktop RTX 5070 Ti, 16 GB | IQ4_XS, four-bit trial profile | 15.2 GB |
-| First try or a 12 GB card | IQ3_XXS, lighter option | 11.1 GB |
-| Already have a working local model with tool support | Use my loaded model | None |
+| First try or a 12 GB card such as the RTX 4070 Ti | IQ3_XXS | 11.1 GB |
+| Desktop RTX 5070 Ti, 16 GB | IQ4_XS, higher quality option awaiting a test on that card | 15.2 GB |
+| A compatible local model is already running in Unsloth Studio | Use my loaded model | None |
 
-An already loaded model takes priority. Unload it first if you want Glimmer to load a different one. The 5070 Ti option is new and still needs testing on that card. [Model details and test status](docs/NVIDIA.md)
+An already loaded model takes priority. Unload it in Unsloth Studio first if you want to switch. [NVIDIA profiles and test results](docs/NVIDIA.md)
+
+**Qwen is separate.** RC5 can download and verify Qwen3-VL-2B and its image projector (1.93 GB). It uses your CPU when an image needs it and exits after five idle minutes by default. You can [skip it now and add it later](docs/VISION.md#if-vision-setup-pauses).
 
 ## What gets installed
 
-- **On your PC** — a local helper, browser and CAD tools, and one favorite with 21 tools (27 in RC5). Glimmer asks before downloading a model or installing missing Node.js or Python. The desktop shortcut is optional.
-- **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before using them. Keep the installation folder private.
-- **Optional, source build** — Reddit app access starts off. Only people with approved app credentials need [Reddit settings](docs/HARNESS-V2.md#optional-reddit-access).
-- **Network access** — web searches, shopping, GitHub and browser tools can send requests outside your PC. Review tool requests before approving them. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
+- **On your PC** — a local helper, browser and CAD tools, and a Glimmer Workshop favorite in Unsloth Studio. Setup asks before installing missing Node.js or Python. The desktop shortcut is optional.
+- **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before applying them. Keep your installation folder private.
+- **Network access** — web, shopping, GitHub and browser tools can contact external sites. RC5 requests SafeSearch off for Workshop searches by default. [Reddit sign-in](docs/HARNESS-V2.md#optional-reddit-access) is optional. Review tool requests in chat. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
 
-[First-time help](docs/SETUP.md) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [How to stop or remove it](docs/SETUP.md#stop-or-remove-glimmer)
+[What changed in RC5](docs/RC5.md) · [Installer validation](docs/RC5-INSTALLER.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [Stop or remove Glimmer](docs/SETUP.md#stop-or-remove-glimmer)
 
 <details>
 <summary>Research, source, tests and developer documentation</summary>
 
 ## Project reference
+
+[Source setup](docs/SETUP.md#install-rc5-from-source) · [Source updates](docs/SETUP.md#update-a-source-installation) · [Earlier V2 releases](docs/HARNESS-V2.md) · [Owner goals and development history](docs/HARNESS-DEVELOPMENT.md) · [Windows audit](docs/WINDOWS-AUDIT.md) · [Search defaults](docs/CAPABILITIES.md#search-defaults-in-rc2)
+
+[Installed vision results](docs/VISION.md#installed-windows-results) · [Small-task checks](docs/RC5-SMALL-TASKS.md) · [Earlier pilot against 1.6.3](docs/RC5-PILOT.md) · [Upgrade and restore](docs/RC5-DEPLOYMENT.md) · [Project verification](docs/RC5-VERIFICATION.md) · [Model comparisons](docs/RC5-WINDOWS.md)
 
 | Goal | Starting point |
 | --- | --- |

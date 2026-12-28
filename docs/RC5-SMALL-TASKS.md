@@ -1,5 +1,7 @@
 # RC5 small-task investigation · December 27, 2026
 
+> Earlier RC5 measurements. For the current Windows download, use [Windows setup](SETUP.md). Check the [signed build and hashes](RC5-INSTALLER.md) before comparing packages.
+
 **Keep RC5 in a limited Windows pilot.** The new build fixes learning database recovery and incorrect deletion counts. It cuts first-use work and reduces tool output. Model generation dominated overall time. Neither the short workload nor the broader trial established a consistent end-to-end speedup. Medium remains the general reasoning preference.
 
 The seven comparisons below contain **104 live API task attempts** across stable, the earlier pilot, an intermediate experiment and the selected build. They produced 64 verified single-copy edits, 28 intentional tool errors followed by successful recovery, and no unplanned tool errors. All attempts finished with the expected outcomes on these fixtures. These repeated examples are a regression check. They do not measure the success rate on unseen assignments.

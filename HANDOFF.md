@@ -2,6 +2,14 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## Public RC5 Windows preview · December 27
+
+The owner requested publication of the tested [RC5 app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5). The release tag points to `f791d57` on the history of `main`, the exact source embedded in the signed app. The release offers **Glimmer.exe** and the same app in a ZIP with the guide. Match both hashes against the [build report](docs/RC5-INSTALLER.md). The later report and guide edits on `main` update Markdown and the source manifest only. A rebuild from those files will differ.
+
+Keep [setup](docs/SETUP.md) and the README in sync on `main` and `codex/rc5-validation`. The signed 1.6.3 app opens help on the former and RC5 on the latter. Keep [1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) as the stable release. Use the [signed upgrade](docs/SETUP.md#upgrade-the-163-app) only for original 1.6.3 app installations. [Source updates](docs/SETUP.md#update-a-source-installation) have their own backup. Earlier RC executables share version numbers and cannot be upgraded by this signed switch.
+
+Before stable promotion, finish a clean Windows first run including trust prompts, check the shortcut after reboot and try the sample tool and image reading in a new chat. Repeat on a desktop RTX 5070 Ti. The reports below describe specific earlier snapshots and decisions.
+
 ## RC5 installer with automatic Qwen setup · December 27
 
 Use [the signed build report](docs/RC5-INSTALLER.md) to identify the `f791d57` ZIP, reproduce the checks and see what still needs a clean PC. The report commit changes documentation and the manifest only. The executable contains the earlier manifest from the linked build commit. The public 1.6.3 installer has not changed.
@@ -28,7 +36,7 @@ The [Windows desktop comparison](docs/RC5-DESKTOP.md) upgraded the source instal
 
 ## Small-task follow-up · December 27
 
-The latest signed test package uses [fc0b300](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc0b300f418854c36e05d5efbcba41c91d377264). See the [paired results, test coverage and release limits](docs/RC5-SMALL-TASKS.md). At the time of those trials the installed source was still on the preceding pilot. Its customizations survived a separate update and rollback rehearsal.
+The signed test package for that round used [fc0b300](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc0b300f418854c36e05d5efbcba41c91d377264). See the [paired results, test coverage and release limits](docs/RC5-SMALL-TASKS.md). At the time of those trials the installed source was still on the preceding pilot. Its customizations survived a separate update and rollback rehearsal.
 
 The first learning call on a fresh database became faster. Repeat reads were effectively unchanged. Previously an interrupted migration could leave partial tables, and restoring an older file under a running helper could skip migration. Both failure paths are covered. The other corrections cover duplicate receipt data and deletion counts. Consumers of the duplicate check and hash in small project replies should read the inline manifest or use `full=true` on the original request.
 

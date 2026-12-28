@@ -1,6 +1,6 @@
 # Prompt reuse, tool turns and image checks on Windows
 
-> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+> Historical results for the build described below. See [Windows setup](SETUP.md) for downloads, [RC5](RC5.md) for the current preview and the [handoff](../HANDOFF.md) for development status.
 
 December 22, 2026 · [Measurements](../evidence/windows-prompt-reuse.json) · [Earlier Windows checks](WINDOWS-VISUAL-VALIDATION.md)
 

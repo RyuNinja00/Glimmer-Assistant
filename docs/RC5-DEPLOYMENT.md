@@ -1,6 +1,6 @@
 # RC5 deployment and signed Windows tests · December 27, 2026
 
-**Keep 1.6.3 as the public installer.** The [RC5 source](RC5.md) has been used on an existing Windows installation. This round also exercised a local signed launcher and real updater processes on disposable installations. A clean Windows profile still needs a complete first run through the graphical installer.
+**Earlier deployment trial.** This report predates the [public RC5 installer](RC5-INSTALLER.md). For current instructions see [Windows setup](SETUP.md). The [RC5 source](RC5.md) has been used on an existing Windows installation. This round also exercised a local signed launcher and real updater processes on disposable installations. A clean Windows profile still needs a complete first run through the graphical installer.
 
 The owner authorized a backup, an upgrade preserving customizations, repeated desktop checks, self-signing and publication of the development source. The installer, protected backups, settings, credentials and raw conversations stay local. No change to content defaults, model weights, approval settings or signing trust was needed.
 
@@ -71,7 +71,7 @@ An earlier private validation script shadowed a Python standard library module. 
 
 The local **2.0.0-rc.5** executable has Windows file version **2.0.0.5** and SHA-256 `6362ab93accb86cfc0f385e3bf285f053d0df1b78d4e3d67df1afac2728b563c`. Match this hash and the [runtime source](https://github.com/RyuNinja00/Glimmer-Assistant/commit/d78d7a690a553b66e7e4d9649dcdb6220e44cf28) when identifying this test. Earlier local RC5 executables share a version number. The expected self-signed identity, embedded signature, executable digest and one timestamp countersignature verified. Windows Authenticode reported `UnknownError` because the chain ends in an untrusted root. No certificate was installed and no private key exported. SmartScreen behavior on another machine remains untested.
 
-GitHub's source archive for this runtime matched all 363 expected files, including the manifest. The subsequent report commit changes documentation and its checksums only. The signed executable is local. The [public stable installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) remains separate.
+GitHub's source archive for this runtime matched all 363 expected files, including the manifest. The subsequent report commit changes documentation and its checksums only. The executable tested in this round stayed local. The [public stable installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) remains separate.
 
 <details>
 <summary>All 30 suites passed in each round. Expand for elapsed seconds by suite.</summary>

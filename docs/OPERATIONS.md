@@ -11,7 +11,7 @@ $workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
 
 **Windows app** — use your Glimmer Workshop shortcut or open `Glimmer.exe` in `%LOCALAPPDATA%\GlimmerWorkshop`. Click **Start Glimmer**. You can use **Add files** and **View results** after the check. The app preserves a loaded model. If none is loaded it can load the selected download. [First-run help](SETUP.md)
 
-**Earlier and source installations** — Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd** after each Windows sign-in, because the helper does not start by itself. Select the existing favorite and the local model in Unsloth Studio. Start a fresh conversation after a prompt, model or assistant setting changes.
+**Source installations** — Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd** after each Windows sign-in, because the helper does not start by itself. Select the existing favorite and the local model in Unsloth Studio. Start a fresh conversation after a prompt, model or assistant setting changes.
 
 | File | What it does |
 | --- | --- |
@@ -26,7 +26,7 @@ $workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
 | Run settings.json | Since RC3. Turns `run_project` on or off and sets its longest allowed run. |
 | Learning.cmd | Since RC4. Shows what Glimmer learned from tool results and the failure rate by week. Delete entries or switch learning off here. |
 | Speed test.cmd | Since RC4. Measures load settings on your graphics card and asks before keeping a faster one. See [how to use it](RC4.md#use-it). |
-| Vision settings.cmd | Optional. Sets up a local model that checks [pictures](VISION.md). |
+| Vision settings.cmd | Advanced [vision settings](VISION.md#existing-configurations). For automatic setup use the Qwen checkbox in the RC5 app. |
 | RAG settings.cmd | Optional. Sets up better [project search](RAG.md) by meaning. |
 
 The [source verification update](EDIT-CHECKS.md) adds editing guidance to `project_map` in `workshop.py`. It takes effect when the helper starts with that version. An existing favorite needs no prompt update. This change does not restart a running helper. Keep a backup of the previous helper source and any local changes before deployment. To undo this specific update, restore the prior `workshop.py` and restart the helper when idle. Leave the registration and projects intact.
@@ -56,7 +56,11 @@ These commands display status on a registered instance. To change settings use t
 
 ## Safe upgrades and rollback
 
-**Source installation:** follow [the update steps](SETUP.md#update-a-source-installation). The updater makes its own backup and can undo itself. **Windows app:** 1.6.3 reopens the same build. A newer signed app is needed to update it, and none has been released. If you see an existing installation warning, open your original launcher. Preserve your entire installed folder and Unsloth Studio records before a change. For removal see [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer).
+**Windows app.** Use the [signed 1.6.3 upgrade](SETUP.md#upgrade-the-163-app) to move to RC5. Keep the RC5 download for [rollback](SETUP.md#restoring-the-signed-test-app). Earlier test builds and modified program files are unsupported. If you see an existing installation warning, keep that folder and use its original launcher.
+
+**Source installation.** Follow the [source update steps](SETUP.md#update-a-source-installation). The updater creates a backup and can undo its own changes.
+
+Keep a private backup of your installed folder and Unsloth Studio records before making changes. See [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer) for removal.
 
 The steps below are for maintainers and for changes made without the updater.
 

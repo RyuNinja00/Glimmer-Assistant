@@ -1,16 +1,20 @@
 # RC5 Windows installer with Qwen vision
 
-December 27, 2026 · Windows x64 · Small-group test
+December 27, 2026 · Windows x64 · Public prerelease
 
-## If you received the test ZIP
+## Get the installer
 
-Extract the ZIP, open **START HERE.txt** and follow the steps there. Leave **Include on-demand Qwen vision** selected to add image reading. Setup downloads the two verified files from Qwen on Hugging Face. Allow **1.93 GB of data and 2.2 GB of extra free space**. No account or manual configuration is needed. Qwen loads on the CPU when an image needs it. The chat model stays in place.
+**[Download Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe)** and follow the [Windows setup guide](SETUP.md). If you already use Glimmer, [check your update path](SETUP.md#already-using-glimmer) first.
+
+The [release page](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) also offers a **Windows-x64.zip** bundle for sharing. It contains the same app, **START HERE.txt** and a checksum. If you choose it, use **Extract All** first. You only need one download.
+
+Leave **Include on-demand Qwen vision** selected to add image reading. Setup downloads the two verified files from Qwen on Hugging Face. Allow **1.93 GB of data and 2.2 GB of extra free space**. No account or manual configuration is needed. Qwen loads on the CPU when an image needs it. The chat model stays in place.
 
 Clear the box to skip the download. If it stops, chat remains available. Open the installed shortcut, select **Set up or check Qwen vision** and choose **Start Glimmer**. [Vision setup, verification and removal](VISION.md) also covers existing settings. The signed upgrade supports the original 1.6.3 app only. Keep source installations and earlier RC5 packages separate.
 
 ## Identify the build
 
-The [installer source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/f791d57bd07177416b33461c601e7e44b88b6ab5) has Windows file version `2.0.0.5`. Several RC5 builds have this number. Use the SHA-256 values below to identify the tested files. The ZIP contains only the executable, its checksum and the guide. The signed preview is distributed separately. The [public stable installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) is still 1.6.3 and lacks automatic Qwen setup.
+The [installer source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/f791d57bd07177416b33461c601e7e44b88b6ab5) has Windows file version `2.0.0.5`. Several RC5 builds have this number. Use the SHA-256 values below to identify the tested files. The release tag points to the exact build source. The [current guide](https://github.com/RyuNinja00/Glimmer-Assistant/blob/main/docs/SETUP.md) includes later publication and upgrade instructions. The [public stable installer](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) is still 1.6.3 and lacks automatic Qwen setup.
 
 | File | SHA-256 |
 | --- | --- |
@@ -21,7 +25,7 @@ The [installer source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/f791
 
 ## What was tested
 
-The baseline was [5e78a09](https://github.com/RyuNinja00/Glimmer-Assistant/tree/5e78a09def2ae0798cd999a70a46a110859fe73d). It could already use this model with manual placement. This update adds automatic acquisition and verification. The Workshop runtime, assistant instructions, permissions and hardware profiles under `outputs` are unchanged. The follow-up report and its links change documentation and the source manifest only.
+The baseline was [5e78a09](https://github.com/RyuNinja00/Glimmer-Assistant/tree/5e78a09def2ae0798cd999a70a46a110859fe73d). It could already use this model with manual placement. This update adds automatic acquisition and verification. The Workshop runtime, assistant instructions, permissions and hardware profiles under `outputs` are unchanged. The later report and publication updates change documentation and the source manifest only.
 
 | Windows check | Result |
 | --- | --- |
@@ -39,6 +43,6 @@ The baseline was [5e78a09](https://github.com/RyuNinja00/Glimmer-Assistant/tree/
 
 ## Recovery and remaining checks
 
-Keep the exact RC5 download and the original signed installer. Close active work before switching. Use **Restore 1.6.3** from the matching download to recover the backed-up release. Use **Refresh 21 tools** if discovery needs a retry. Rollback leaves downloaded models on disk. [Source rollback](SETUP.md#update-a-source-installation) uses its own backup.
+Keep the exact RC5 download and the original signed installer. Close active work before switching. After an upgrade, use [Restore 1.6.3](SETUP.md#restoring-the-signed-test-app) from the matching download to recover the backed-up release. Use **Refresh 21 tools** if discovery needs a retry. Rollback leaves downloaded models on disk. [Source rollback](SETUP.md#update-a-source-installation) uses its own backup.
 
 These tests used an existing Windows development PC and disposable installations. The signed form, installer dependencies, registration, file switch and real connector were tested in separate steps. A person still needs to try the complete first-run sequence on a clean Windows account, including any trust prompts, shortcut launch after reboot and image reading from a new Unsloth Studio chat. Repeat on the 16 GB RTX 5070 Ti profile before stable promotion.

@@ -1,6 +1,6 @@
 # Choosing tool descriptions for Glimmer Workshop
 
-> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+> Historical results for the build described below. See [Windows setup](SETUP.md) for downloads, [RC5](RC5.md) for the current preview and the [handoff](../HANDOFF.md) for development status.
 
 **Keep the full tool descriptions and Unsloth Studio's automatic 10% threshold.** The first short set saved 790 tokens in the [earlier comparison](TOOL-VALIDATION.md), but the model sometimes skipped a measurement and could not reliably construct complex arguments. A faster answer that skips verification is a failure.
 

@@ -1,6 +1,6 @@
 # Source checks before project edits
 
-> Dated record. It describes the version named here, not the current one. See the [handoff](../HANDOFF.md) for the present state and [RC4](RC4.md) for the current version.
+> Historical results for the build described below. See [Windows setup](SETUP.md) for downloads, [RC5](RC5.md) for the current preview and the [handoff](../HANDOFF.md) for development status.
 
 **Glimmer Workshop now returns editing guidance with the [project map](../outputs/Glimmer-Studio/workshop.py).** The new `before_edit` field explains that the map contains previews, shows the order of operations for a two-file edit, and tells the assistant to continue through long files as needed. An unchanged copy can still be staged directly. The [subsequent scale tests](LARGE-PROJECTS.md) also led to counts and earlier summaries for project maps and revisions. The 21 tools, saved instructions, model profile and approval controls are unchanged.
 

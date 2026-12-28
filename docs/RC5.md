@@ -1,19 +1,22 @@
-# Glimmer Workshop RC5 trial
+# Glimmer Workshop RC5
 
-This is a preliminary Windows **source** build on [codex/rc5-validation](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). It builds on the [audited RC4 source](https://github.com/RyuNinja00/Glimmer-Assistant/tree/d21fd59). The signed 1.6.3 app has a different installer.
+**[Download the Windows app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe)** · [Setup and upgrade guide](SETUP.md) · [Build checksums and tests](RC5-INSTALLER.md)
 
-For image reading, leave **Include on-demand Qwen vision** selected in the new RC5 Windows test installer or accept the offer in source setup. Glimmer downloads, verifies and configures [Qwen3-VL-2B](VISION.md#set-up-qwen-on-windows) for the existing `inspect_image` tool. The [installed Windows results](VISION.md#installed-windows-results) cover cold startup, text recognition, cached answers and automatic shutdown.
-
-See the [signed installer checks and SHA-256 values](RC5-INSTALLER.md) for the automatic Qwen build. The [installed desktop comparison](RC5-DESKTOP.md) covers the earlier upgrade, six paired workflows and recovery checks before the vision unload fix.
-
-The [small-task follow-up](RC5-SMALL-TASKS.md) covers the latest signed test build, first-use performance, edit fixes and measurements. The [previous Windows pilot](RC5-PILOT.md) covers desktop approval, rollback and comparisons with 1.6.3. The [earlier deployment](RC5-DEPLOYMENT.md) used a different installer with the same version number. RC5 remains a source trial for public testers.
+RC5 is a preview. Compared with [stable 1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3), it adds six tools, brings the total to 27 and offers [Qwen image reading](VISION.md) on the CPU. You can run a project’s tests, ask Glimmer to revise a copy, keep a task plan between chats and review changes before applying them to a linked folder. [Project tools](RC3.md) and [learning controls](RC4.md) describe how these features work.
 
 ## What to try first
 
-1. [Download RC5](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract it into a **new** folder. If you already start Glimmer with **Start Glimmer.cmd**, use **Update Glimmer.cmd** from the new folder and select your current source installation. [Setup and recovery](SETUP.md#update-a-source-installation) cover customizations and the backup. Keep the new folder for rollback.
-2. Start Glimmer in your usual folder and check for 27 tools with **outputs/Glimmer-Studio/Check Workshop.cmd**. Start a new chat. The tool list, instructions, model and sampling defaults are unchanged from audited RC4. Earlier builds can have different instructions.
-3. Open **Try RC5.cmd** in the updated folder. The scripted check uses temporary projects, Python and Node. It needs the Unsloth Studio Python environment and project execution enabled. It does not require a loaded model. Expect two recovered fixes, zero stale suggestions, three correct calls with new values and one matched procedure.
-4. Press **N** to finish. To compare live performance, load your usual local model in Unsloth Studio first and choose **T** for the shorter changing-rule trial or **F** for the original hard benchmark.
+1. [Install the app](SETUP.md) or [upgrade your existing installation](SETUP.md#already-using-glimmer). Start a new chat and check the [included tray lid](SETUP.md#3-try-it-once).
+2. For image reading, leave **Include on-demand Qwen vision** checked at setup. Use **Add files** and [try a screenshot](VISION.md#try-it).
+3. Give Glimmer a trusted project copy. Ask it to find the relevant files, explain a change and test the result. [Check which copy was tested](#checking-an-edit).
+
+## Optional developer trials
+
+For a scripted comparison, use a prepared [source installation](SETUP.md#install-rc5-from-source). If you already use **Start Glimmer.cmd**, [update your existing folder](SETUP.md#update-a-source-installation). Keep the app and source installation methods separate.
+
+1. Start Glimmer in your usual folder and check for 27 tools with **outputs/Glimmer-Studio/Check Workshop.cmd**. Start a new chat. The tool list, instructions, model and sampling defaults are unchanged from audited RC4. Earlier builds can have different instructions.
+2. Open **Try RC5.cmd** in the updated folder. The scripted check uses temporary projects, Python and Node. It needs the Unsloth Studio Python environment and project execution enabled. It does not require a loaded model. Expect two recovered fixes, zero stale suggestions, three correct calls with new values and one matched procedure.
+3. Press **N** to finish. To compare live performance, load your usual local model in Unsloth Studio first and choose **T** for the shorter changing-rule trial or **F** for the original hard benchmark.
 
 **Live runs execute model-written programs as your Windows account.** The benchmark blocks the named online tools and uses disposable projects. A process launched by a tool can still read other files or reach the internet. Use an isolated test account or disposable machine. The trials do not need your real Inbox or learning history. Close unrelated chats before timing.
 
@@ -110,4 +113,4 @@ Use `--reverse` to switch case order, `--rounds 2` to repeat in both orders or `
 - A changed document can invalidate an otherwise useful suggestion. Excluded files, images, external dependencies and new instructions in chat are outside the text fingerprint. Counts and runner summaries can be imitated or omitted. Read the log and rerun the actual tests before applying changes.
 - The database can contain local code excerpts, commands, failure messages and lessons. Credential recognition is best effort. Avoid secrets in inputs and logs. **outputs/Glimmer-Studio/Learning.cmd** shows recent examples and separates failed project runs from failed tool calls. Type an entry ID to delete it, `off` to pause or `forget all` to clear learned history. A separate task or project-memory record can still exist.
 - The first use adds compatible SQLite columns and a table. To preserve the exact prior history, copy **outputs/Glimmer-Studio/Learning** with the helper stopped before trial use. To roll back source files, run `& '.\Update Glimmer.cmd' --restore` from the new download. Restore the saved learning folder separately if needed. Follow the [setup guide](SETUP.md#update-a-source-installation) for favorite instructions.
-- See the [Windows measurements](RC5-WINDOWS.md) for earlier live tests and the local signed build. This development source includes subsequent changes. A first installation on a clean PC and long-term learning still need validation. See [the handoff](../HANDOFF.md) for the comparison details.
+- See the [current installer report](RC5-INSTALLER.md) for this release. The [desktop comparison](RC5-DESKTOP.md), [small-task study](RC5-SMALL-TASKS.md), [pilot](RC5-PILOT.md), [deployment](RC5-DEPLOYMENT.md) and [earlier measurements](RC5-WINDOWS.md) cover previous builds. A first installation on a clean PC and long-term learning still need validation. See the [handoff](../HANDOFF.md).

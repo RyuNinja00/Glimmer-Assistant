@@ -1,6 +1,6 @@
 # Recommended Glimmer Workshop setup
 
-**Installing on another PC?** Start with [Windows setup](SETUP.md) and [the NVIDIA options](NVIDIA.md). The profile below is the original tuned workstation configuration.
+**Installing on another PC?** Start with [Windows setup](SETUP.md) and [the NVIDIA options](NVIDIA.md). The values below describe the original tuned workstation. For a new PC, let the Windows app choose GPU placement. The vision setting in this table belongs to the chat model. [On-demand Qwen](VISION.md) can still read images on the CPU.
 
 **Use the existing Glimmer Workshop favorite in Unsloth Studio.** On the reference 12 GB RTX 4070 Ti, load `Muse-Glimmer-1.5-30B-Uncensored-IQ3_XXS` with the settings below. [New installation](SETUP.md) · [Model controls](MANUAL.md#2-configure-the-model-in-unsloth-studio) · [Measured environment](../evidence/workshop-environment.json)
 

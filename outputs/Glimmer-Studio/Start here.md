@@ -1,8 +1,8 @@
 # Glimmer Workshop
 
-On a new PC, follow [Windows setup](../../docs/SETUP.md). To update, see [the update steps](../../docs/SETUP.md#update-a-source-installation). For settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
+On a new PC, follow [Windows setup](../../docs/SETUP.md). To update, see [the steps for your installation](../../docs/SETUP.md#already-using-glimmer). For settings and recovery use [operations](../../docs/OPERATIONS.md). The [development handoff](../../HANDOFF.md) identifies the current build and limitations.
 
-Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. The same favorite has 27 tools and eight conversation starters. No version selection or JSON import is needed.
+Open the saved assistant or choose **More → Assistants → Glimmer Workshop** in Unsloth Studio. Start a new chat after an update. RC5 registers 27 tools. Stable 1.6.3 has 21. Your saved conversation starters can differ after an upgrade. No version selection or JSON import is needed.
 
 ## Daily use
 
@@ -13,7 +13,7 @@ Open the saved assistant or choose **More → Assistants → Glimmer Workshop** 
 
 ## Read a screenshot with Qwen
 
-With [optional CPU vision](../../docs/VISION.md#set-up-qwen-on-windows) configured, use **Add files.cmd** to put a screenshot in the Workshop Inbox. Ask “Use inspect_image to read the labels in Inbox/panel.png and flag anything unclear.” Substitute the filename you received. Qwen loads on demand and exits after five idle minutes by default. Your main chat model stays selected.
+With [optional CPU vision](../../docs/VISION.md#set-up-qwen-on-windows) configured, click **Add files** in the RC5 app (or **Add files.cmd** in a source installation) to put a screenshot in the Workshop Inbox. Ask “Use inspect_image to read the labels in Inbox/panel.png and flag anything unclear.” Substitute the filename you received. Qwen loads on demand and exits after five idle minutes by default. Your main chat model stays selected.
 
 ## New in RC3
 

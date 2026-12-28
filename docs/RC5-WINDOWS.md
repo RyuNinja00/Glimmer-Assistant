@@ -159,6 +159,6 @@ With this registered helper, the CSV tool produced the independently calculated 
 
 ## Release recommendation
 
-Keep RC5 available for testing on the [development branch](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). Keep 1.6.3 as the public installer. Use the matching updater and its existing backup for [rollback](SETUP.md). Leave trust settings unchanged.
+Keep RC5 available for testing on the [development branch](https://github.com/RyuNinja00/Glimmer-Assistant/tree/codex/rc5-validation). The 1.6.3 app remains stable. The [public RC5 preview](RC5-INSTALLER.md) uses a later build. Use the matching updater and its existing backup for [rollback](SETUP.md). Leave trust settings unchanged.
 
 Before promoting RC5, run the full installer on a clean Windows user profile, test a real app-to-app update and recovery, repeat the changing-rule challenge on new projects and test the 16 GB hardware profile. Live desktop approval of a write, cancellation during a running write, full offline first launch, authenticated Reddit and an alternative engine remain unverified in this round. The local build and test runners require different checks. Confirm the exact payload of any future release against its own source manifest before publishing it.

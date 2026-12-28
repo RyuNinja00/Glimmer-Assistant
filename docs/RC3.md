@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.3
 
-December 22, 2026 · Included in [RC4](RC4.md), which is on `main`. RC3 alone is commit `6e32fa9`. This page is the RC3 record. Figures that changed later say so. Stable signed download: 1.6.3.
+December 22, 2026 · Included in [RC4](RC4.md) and [RC5](RC5.md). RC3 alone is commit `6e32fa9`. This page is the RC3 record. Figures that changed later say so. Stable signed download: 1.6.3.
 
 RC2 could read, edit and package a project. It could not run the project's code, could not tell the model why a tool failed, and left every change in a separate folder. RC3 closes those gaps.
 
@@ -77,7 +77,7 @@ Tests that expected the old behavior were changed, not removed. Credential tests
 
 - Muse-Glimmer had not used RC3 when this was written. It has since passed [88 of 96 hard benchmark runs](RC4.md#rc4-against-rc3--december-23-2026).
 - The Unsloth Studio desktop window. The tests used its real server and chat API, not the visible app. The live chat used a small 4B stand-in model. In the last run it corrected the sample bug, though it ran out of time before proving it with a test. That says little about Muse-Glimmer.
-- A signed installer.
+- A signed RC3 installer. For the later RC5 installer, see [Windows setup](SETUP.md).
 
 ## Measure the model
 

@@ -4,7 +4,7 @@
 
 ## Set up Qwen on Windows
 
-**New RC5 test installer.** Leave **Include on-demand Qwen vision** checked. Choose **Set up Glimmer** for a fresh installation or **Update Glimmer** for the supported signed 1.6.3 upgrade. Clear the box if you prefer to skip vision. A chat model that is already loaded still takes priority.
+**[RC5 Windows app](SETUP.md).** Leave **Include on-demand Qwen vision** checked. Choose **Set up Glimmer** for a fresh installation or **Update Glimmer** for the supported signed 1.6.3 upgrade. Clear the box if you prefer to skip vision. A chat model that is already loaded still takes priority.
 
 **RC5 source.** Accept the Qwen offer in **Install Glimmer.cmd** or **Update Glimmer.cmd**. Starting your usual Workshop does not initiate a download.
 
@@ -15,6 +15,22 @@ Setup downloads the model and its matching image projector from Qwen on Hugging 
 You can keep using chat. In the installed RC5 app, select **Set up or check Qwen vision** and click **Start Glimmer**. Source users can rerun **Install Glimmer.cmd** from the same folder. Setup resumes interrupted transfers when the server supports it and reuses verified files. A failed download check leaves the unverified file out of the vision folder.
 
 If an existing file fails verification, move that file somewhere safe before retrying. If you use custom paths, another model, a local endpoint, GPU mode or disabled vision, setup keeps your choice. See [existing configurations](#existing-configurations). Restoring 1.6.3 keeps downloaded models and projects.
+
+## Try it
+
+Click **Add files** in the Windows app to copy a screenshot into the Workshop Inbox. For a source installation, use **Add files.cmd** in **outputs → Glimmer-Studio**. Use the filename it gives you. For example, ask **“Use inspect_image to read the text in Inbox/panel.png. Tell me which words are unclear.”** A chat attachment and a Workshop Inbox file are separate. A displayed image alone does not mean Qwen analyzed it.
+
+The first request loads Qwen. Follow-up requests reuse the worker. A repeated question about the same image can reuse a cached answer. After five minutes of inactivity the default CPU worker exits. To stop it sooner, ask **“Unload the local vision worker and confirm it stopped.”** This cancels unfinished managed vision work. The next new image can load it again.
+
+If status says `configured: false`, check that you put both completed files in the active installation, alongside each other in **Models → Vision**. Check that Unsloth Studio is installed. If the tool reports only pixel statistics, it has not read the image with Qwen. A fully transparent image can be identified without starting Qwen.
+
+## Existing configurations
+
+For the Windows app, the installation folder is `%LOCALAPPDATA%\GlimmerWorkshop`. Paste that path into File Explorer’s address bar. For a source installation, open the folder containing **Start Glimmer.cmd**.
+
+The default `auto` setting discovers one local model and a matching projector. Explicit file paths, a separate endpoint or a disabled worker take precedence. **Vision settings.cmd** in **outputs → Glimmer-Studio** can point to an existing pair. Keep your current paths for rollback. To choose another pair, select both matching files together. Avoid mixing pairs in the discovery folder.
+
+Source updates preserve the model folder and existing vision settings. To undo the automatic setup, unload the worker and move the two files you added out of **Models → Vision**. Check status again. Moving the files back restores automatic discovery. No change to your main model is needed.
 
 ## Manual setup for earlier RC5 source builds
 
@@ -29,20 +45,6 @@ If an existing file fails verification, move that file somewhere safe before ret
 | [mmproj-Qwen3VL-2B-Instruct-F16.gguf](https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct-GGUF/resolve/52d6c8ffea26cc873ac5ad116f8631268d7eb503/mmproj-Qwen3VL-2B-Instruct-F16.gguf?download=true) | 819 MB |
 
 The links download the exact revision tested on Windows. [File sizes and SHA-256 checksums](../evidence/qwen-vision.json) are available for verification. GitHub ships the worker and instructions. The model files stay on your PC.
-
-## Try it
-
-Use **Add files.cmd** in **outputs → Glimmer-Studio** to copy a screenshot into the Workshop Inbox. Use the filename it gives you. For example, ask **“Use inspect_image to read the text in Inbox/panel.png. Tell me which words are unclear.”** A chat attachment and a Workshop Inbox file are separate. A displayed image alone does not mean Qwen analyzed it.
-
-The first request loads Qwen. Follow-up requests reuse the worker. A repeated question about the same image can reuse a cached answer. After five minutes of inactivity the default CPU worker exits. To stop it sooner, ask **“Unload the local vision worker and confirm it stopped.”** This cancels unfinished managed vision work. The next new image can load it again.
-
-If status says `configured: false`, check that you put both completed files in the active installation, alongside each other in **Models → Vision**. Check that Unsloth Studio is installed. If the tool reports only pixel statistics, it has not read the image with Qwen. A fully transparent image can be identified without starting Qwen.
-
-## Existing configurations
-
-The default `auto` setting discovers one local model and a matching projector. Explicit file paths, a separate endpoint or a disabled worker take precedence. **Vision settings.cmd** in **outputs → Glimmer-Studio** can point to an existing pair. Keep your current paths for rollback. To choose another pair, select both matching files together. Avoid mixing pairs in the discovery folder.
-
-Source updates preserve the model folder and existing vision settings. To undo the automatic setup, unload the worker and move the two files you added out of **Models → Vision**. Check status again. Moving the files back restores automatic discovery. No change to your main model is needed.
 
 ## Installed Windows results
 

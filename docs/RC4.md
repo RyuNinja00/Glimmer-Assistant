@@ -1,6 +1,6 @@
 # Glimmer Workshop 2.0.0-rc.4 · preliminary
 
-December 23, 2026, updated December 25 · Source release on `main`, built on [RC3](RC3.md). Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
+December 23, 2026, updated December 25 · Historical source release built on [RC3](RC3.md). See [RC5](RC5.md) for the current preview and [Windows setup](SETUP.md) for installation. Preliminary: measured with Muse-Glimmer on one RTX 4070 Ti, see [the speed test](#speed-test-on-the-4070-ti--december-23-2026) and [the weakest tasks](#weakest-tasks--december-24-2026). Stable signed download: 1.6.3.
 
 **Goal.** Glimmer should get better the more it is used, choose and call tools well, and run as fast as an RTX 4070 Ti (12 GB), 32 GB RAM and an NVMe drive allow. It stays local, uncensored and under the owner's control.
 
@@ -92,7 +92,7 @@ These deeper checks ran on December 23 and were not repeated for the later chang
 
 - Whether learning helps over weeks of real work. The [benchmark below](#rc4-against-rc3--december-23-2026) showed no clear gain.
 - A full chat in the visible Unsloth Studio window.
-- A signed installer, a first source installation on a clean PC, and other graphics cards.
+- A signed RC4 installer, a first source installation on a clean PC, and other graphics cards.
 
 An existing source installation older than RC3 was updated on the owner's PC. All 27 tools connected and a test call worked. The updater of that day replaced five files the owner had edited, which is [now fixed](CAPABILITIES.md#updater-keeps-edited-files--december-24-2026).
 

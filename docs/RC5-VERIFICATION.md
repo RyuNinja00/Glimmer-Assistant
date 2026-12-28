@@ -1,5 +1,7 @@
 # RC5 project verification on Windows · December 27, 2026
 
+> Earlier RC5 measurements. For the current Windows download, use [Windows setup](SETUP.md). Check the [signed build and hashes](RC5-INSTALLER.md) before comparing packages.
+
 **The final runtime passed 12/12 project cases, up from 9/12 on the previous RC5.** It recovered all three previous misses without losing a pass. In six controlled replays, it retried on the same folder and told the user which extra check had not run. Keep the existing model and settings. A passing suite establishes what ran on that copy. It does not establish that a separate command ran, or that every answer describes the remaining work correctly.
 
 ## Why verification failed

@@ -2,6 +2,12 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## Public Windows installer · December 27, 2026
+
+The owner requested a straightforward public download for the RC5 preview. The [RC5 release](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) offers the self-signed app from `f791d57` and a guide ZIP containing the same binary. The [Windows guide](SETUP.md) distinguishes fresh setup, the original 1.6.3 app upgrade, restore and the independent source updater. The [build report](RC5-INSTALLER.md) lists the matching hashes, tests and remaining limits. Older RC5 app builds share a version label but have different hashes. The supported app upgrade checks exact release files and can decline a customized installation. Keep that installation and its backup.
+
+This publication changes distribution and instructions only. The runtime, model profiles, permission choices and search defaults remain those of the signed build. Version 1.6.3 remains stable. Restoring its files requires the matching RC5 download and the backup created by the upgrade.
+
 ## RC5 installer downloads Qwen · December 27, 2026
 
 The [signed Windows build report](RC5-INSTALLER.md) identifies the exact executable, checksums, download measurements, real image tests, upgrade trials and remaining validation.

@@ -1,5 +1,7 @@
 # Evidence map
 
+For the public Windows preview, see the [signed RC5 installer report](../docs/RC5-INSTALLER.md) and [release checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5). The [clean Windows results](../docs/WINDOWS-TEST.md) cover 1.6.3. A full RC5 installation on a clean Windows account remains unverified.
+
 [On-demand Qwen vision](qwen-vision.json) records the exact upstream model revision, two file digests, individual request timings and the observed process exit on the installed RC5 connector. See [setup and test conditions](../docs/VISION.md#installed-windows-results). The published evidence omits personal paths, machine identifiers and chat content.
 
 [Prompt reuse and turns](windows-prompt-reuse.json) records six eight-task Windows trials, two explicit instruction controls and two series of duplicate requests. The [protocol and limitations](../docs/WINDOWS-PROMPT-REUSE.md) explain the intermediate revisions and timing differences. A null seed denotes omission, a trailing ! denotes a failed tool call, and initial cached tokens are included in the overall cached count.

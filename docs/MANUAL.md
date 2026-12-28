@@ -1,17 +1,17 @@
 # Manual Windows setup and developer checks
 
-**Most users can follow [the guided installation](SETUP.md) and skip this page.** It covers `main`, currently 2.0.0-rc.4. Use these commands to inspect individual steps, reproduce tests or install manually. Pick one registration path. If you already completed setup with Glimmer.exe or Install Glimmer.cmd, skip section 4. For testing a separate copy, use sections 1 and 3 only. The [handoff](../HANDOFF.md) records the current release and remaining work.
+**Most users can follow [the guided installation](SETUP.md) and skip this page.** This page covers the RC5 source on `main`. Use these commands to inspect individual steps, reproduce tests or install manually. Pick one registration path. If you already completed setup with Glimmer.exe or Install Glimmer.cmd, skip section 4. For testing a separate copy, use sections 1 and 3 only. The [handoff](../HANDOFF.md) records the current release and remaining work.
 
 | Starting point | Action |
 | --- | --- |
 | Working Workshop on the original PC | Run **Start Glimmer.cmd** inside **outputs/Glimmer-Studio**, then **Check Workshop.cmd**. Open the existing favorite and start a fresh chat. Skip registration. |
 | Manual install on a new PC or disposable Unsloth Studio installation | Follow sections 1–5 in order. Registration writes to the local Unsloth Studio instance. |
-| An existing installation needs an update or recovery | Use the [update steps](SETUP.md#update-a-source-installation) or the [operations guide](OPERATIONS.md). The original PC has private rollback packs. A clone has public code and templates. |
+| An existing installation needs an update or recovery | Use the [update steps for your installation](SETUP.md#already-using-glimmer) or the [operations guide](OPERATIONS.md). The original PC has private rollback packs. A clone has public code and templates. |
 | Review without installing | Read [the architecture](BACKGROUND.md), [capability changes](CAPABILITIES.md) and [test evidence](../evidence/README.md). Run the offline checks on a compatible Windows host. |
 
 ## Windows app build
 
-For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The builder writes an unsigned executable under `work/launchcheck/build-2.0.0-rc.4`. See [candidate verification](HARNESS-V2.md#reproducing-the-checks) before signing. The [self-signed download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) uses Authenticode after compilation. The 1.6.3 tag contains the exact release source. Later guide and test record edits on main are separate. Do not assume separate builds have matching executable hashes. Compare the published release asset to its release checksum.
+For the graphical installer use a clean public checkout on Windows x64 with the .NET Framework 4.x C# compiler, Unsloth Studio Python and the prerequisites below. The [launcher](../work/windows/Glimmer.cs) embeds only files from the release checksum list plus the manifest. [Build code](../work/windows/build.py) checks the checkout first. The builder writes an unsigned executable under `work/launchcheck/build-2.0.0-rc.5`. See [candidate verification](HARNESS-V2.md#reproducing-the-checks) before signing. The [RC5 prerelease](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) was built from [f791d57](https://github.com/RyuNinja00/Glimmer-Assistant/tree/f791d57bd07177416b33461c601e7e44b88b6ab5) and signed after compilation. Later documentation on `main` changes the embedded manifest. Verify the published app against the [matching release hashes](RC5-INSTALLER.md#identify-the-build). A local rebuild can have a different hash.
 
 ~~~powershell
 $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
@@ -21,7 +21,7 @@ $studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scrip
 & $studioPython -I -B work/windows/build.py
 ~~~
 
-The smoke test compiles a separate harness, renders the window offscreen, checks hardware suggestions, exercises extraction and retry and runs dependency setup from the embedded copy. It downloads packages as needed and skips model loading and registration. The final command builds the launchable `Glimmer.exe` in that build folder from the same files. Publish only that app as the release asset. The [model downloader](../work/windows_model.py) pins the public revision, sizes and hashes.
+The smoke test compiles a separate harness, renders the window offscreen, checks hardware suggestions, exercises extraction and retry and runs dependency setup from the embedded copy. It downloads packages as needed and skips model loading and registration. The final command builds the launchable `Glimmer.exe` in that build folder from the same files. Sign and verify the launcher before publishing it. If you distribute a ZIP, include the same verified executable. The [chat downloader](../work/windows_model.py) and [Qwen setup](../work/qwen_setup.py) pin model revisions, sizes and hashes. The weights are separate downloads.
 
 For the guided source installation without these commands, see [Install RC5 from source](SETUP.md#install-rc5-from-source). Keep source and app installations separate.
 
