@@ -117,12 +117,13 @@ def initial():
         exe=fetch(repo+"/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe","Glimmer.exe",
                   "5ea58503057367ff2fa7b072d82c4a57f820dfdc974f7bf966f83b39b2a714e3")
     else:
-        assert os.environ["TARGET"] == "source"
-        subprocess.run([sys.executable,"-I","-B","work/windows/build.py"],check=True)
-        compiled, = Path("work/launchcheck").glob("build-*/Glimmer.exe")
+        assert os.environ["TARGET"] in ("source", "candidate")
+        source = Path("app-source") if os.environ["TARGET"] == "candidate" else Path(".")
+        subprocess.run([sys.executable,"-I","-B","work/windows/build.py"],cwd=source,check=True)
+        compiled, = (source/"work/launchcheck").glob("build-*/Glimmer.exe")
         exe=scratch/"Glimmer.exe"
         shutil.copyfile(compiled,exe)
-        print("Unsigned test build from workflow checkout",os.environ["GITHUB_SHA"])
+        print("Unsigned test build from",subprocess.check_output(["git","rev-parse","HEAD"],cwd=source,text=True).strip())
     proc=subprocess.Popen([exe])
     win=wait_window(proc)
     print("First window",captions(win))

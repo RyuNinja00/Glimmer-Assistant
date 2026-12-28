@@ -6,7 +6,7 @@ on:
         type: choice
         description: Windows package to test
         default: public-rc5
-        options: [public-rc5, source, upgrade, stable]
+        options: [public-rc5, source, candidate, upgrade, stable]
       profile:
         type: choice
         description: RC5 machine profile (stable still runs both)
@@ -87,6 +87,13 @@ jobs:
           python -m pip install --quiet pywinauto==0.6.9
           $driver = python -c "import sys; print(sys.executable)"
           "TEST_PYTHON=$driver" >> $env:GITHUB_ENV
+      - name: Check out the exact RC5.1 application source
+        if: inputs.target == 'upgrade' || inputs.target == 'candidate'
+        uses: actions/checkout@v4
+        with:
+          path: app-source
+          ref: fc866f1a924e2f58a84d30426f0b6b5547bdb130
+          persist-credentials: false
       - name: Check GitHub download and missing prerequisite
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py initial'
         timeout-minutes: 5
@@ -105,13 +112,6 @@ jobs:
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py again'
       - name: Verify the 27 tools, measure the lid and cold-start Qwen
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/rc5_first_tools.py'
-      - name: Check out the exact RC5.1 application source for the upgrade
-        if: inputs.target == 'upgrade'
-        uses: actions/checkout@v4
-        with:
-          path: app-source
-          ref: fc866f1a924e2f58a84d30426f0b6b5547bdb130
-          persist-credentials: false
       - name: Upgrade the public app, restart and restore the public app
         if: inputs.target == 'upgrade'
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py upgrade'

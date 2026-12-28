@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import sys
 import hashlib
+import time
+import psutil
 
 if not __debug__ or os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
     raise SystemExit("This test runs only on a disposable hosted Windows runner.")
@@ -70,12 +72,35 @@ def inspect():
         ImageDraw.Draw(image).rectangle((50,20,360,200),fill="red")
         inbox=base/"outputs/Glimmer-Studio/Inbox"
         inbox.mkdir(exist_ok=True)
-        image.save(inbox/"FirstRun.png")
-        try:
-            result=tool(file="Inbox/FirstRun.png",mode="verify",question="Is the rectangle red?")
-            assert result["visually_verified"] and result["verdict"]=="match" and result["cold_start"]
-        finally:
-            assert tool(action="unload")["exit_confirmed"]
+        def cold_probe(index):
+            # New content for each trial, even if the previous observation was cached.
+            trial = image.copy()
+            trial.putpixel((0, 0), (200 + index, 222, 222))
+            path = inbox/f"FirstRun{index}.png"
+            trial.save(path)
+            before = time.monotonic()
+            ram = psutil.virtual_memory()
+            print("CPU vision trial", index, "MiB available/total", ram.available//2**20, ram.total//2**20)
+            try:
+                result = tool(file="Inbox/"+path.name, mode="verify", question="Is the rectangle red?")
+                categories = ("timed out waiting for readiness", "exited during startup",
+                              "request timed out", "cancelled by unload", "did not return")
+                reason = result.get("reason", "")
+                category = next((c for c in categories if c in reason), "other" if reason else "none")
+                print("Vision", result.get("status"), result.get("verdict"), category,
+                      "cold", result.get("cold_start"), "load_ms", result.get("load_ms"),
+                      "inference_ms", result.get("inference_ms"), "wall", round(time.monotonic()-before, 2))
+            finally:
+                stopped = tool(action="unload")
+                print("After unload", stopped.get("worker_state"), "exit confirmed", stopped.get("exit_confirmed"))
+            return (result.get("visually_verified") is True and result.get("verdict") == "match"
+                    and result.get("cold_start") is True and stopped.get("exit_confirmed") is True
+                    and not tool(action="status")["process_id"])
+
+        trials = [cold_probe(0)]
+        if os.environ["TARGET"] == "candidate" or not trials[0]:
+            trials.append(cold_probe(1))
+        assert all(trials), f"Cold vision or worker shutdown failed: {trials}"
         print("PASS Qwen hashes, cold CPU inference and worker shutdown")
 
 inspect()

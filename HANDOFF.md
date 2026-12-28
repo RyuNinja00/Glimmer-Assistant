@@ -4,6 +4,8 @@ Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older han
 
 ## Public RC5 Windows preview · December 27
 
+The [first IQ4_XS trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52197204768) with the RC5.1 source verified initial setup, missing prerequisites, registration, restart and CAD. A cold vision assertion failed. The cleanup assertion also failed and no inference timing or failure category was recorded. The manual **candidate** target uses the pinned source and a revised measurement driver. Both cold starts must return the expected observation and confirm process exit. A successful retry cannot erase the first failure.
+
 The older hosted UI check proved the favorite was visible but did not require the sample to be pasted. Unsloth Studio showed **Start new chat**. The RC5 driver now recognizes that button and requires the copied question to appear in the editor. It does not send a message. The pinned stable job is unchanged.
 
 **Development after publication.** The next candidate is 2.0.0-rc.5.1. Its launcher recognizes the signed 1.6.3 and public RC5 executable and manifest pairs. Keep the new download and its own Backup-before-2.0.0-rc.5.1.zip for **Restore previous** and **Refresh tools**. An existing Backup-1.6.3.zip belongs to the original RC5 download. Roll back in reverse order. Previous pilot builds and source installations still use their matching recovery methods.
