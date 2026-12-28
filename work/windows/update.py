@@ -19,7 +19,7 @@ RC5_EXE = "5ea58503057367ff2fa7b072d82c4a57f820dfdc974f7bf966f83b39b2a714e3"
 RC5_SUM = "48858706f2e7f1d3873a1f0bf49af06d712d25d177d4bb941fc8bb56f366b81a"
 # One immutable predecessor list per build. Add a pair only after verifying
 # both files against a published signed payload. Never infer a version by name.
-BUILD = "2.0.0-rc.5.1"
+BUILD = "2.0.0-rc.5.2"
 BACKUP = "Backup-before-" + BUILD + ".zip"
 DESTINATION = "target.json"
 NEW_SETTINGS = {f"outputs/Glimmer-Studio/{feature} settings.json" for feature in ("Learning", "RAG", "Run", "Vision")}
@@ -191,7 +191,8 @@ def switch(root, package, restore):
             except (ValueError, OSError):
                 conflicts += 1
         if conflicts:
-            raise ValueError(f"Switch paused. {conflicts} files could not be put back. Keep the backup and retry from the same download after closing other apps.") from exc
+            noun = "file" if conflicts == 1 else "files"
+            raise ValueError(f"Switch paused. {conflicts} {noun} could not be put back. Keep the backup and retry from the same download after closing other apps.") from exc
         raise
 
 
@@ -277,7 +278,7 @@ def main(action, root):
             try:
                 guard.bind(("127.0.0.1", 18871))
             except OSError:
-                raise ValueError("Workshop is running or its port is busy. Restart Windows and reopen the download before starting Workshop.")
+                raise ValueError("Workshop is running or its port is busy. Restart Windows and reopen the download before starting Workshop.") from None
             switch(root, Path(__file__).resolve().parents[2], action != "update")
     # Release the port before starting the restored helper. A failed refresh
     # must never undo completed file recovery or claim that tools are ready.

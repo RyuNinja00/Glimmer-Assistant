@@ -207,6 +207,15 @@ class VisionWorkerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.vw.analyze_image_bytes(b"not an image")
 
+    def test_startup_budget_and_saved_override(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            config = Path(tmp)/"vision.json"
+            defaults = self.vw.load_settings(config)
+            self.assertEqual(defaults["startup_timeout_seconds"], 120)
+            self.assertEqual(defaults["request_timeout_seconds"], 60)
+            self.vw.save_settings(dict(defaults, startup_timeout_seconds=45), config)
+            self.assertEqual(self.vw.load_settings(config)["startup_timeout_seconds"], 45)
+
     def test_loopback_security_and_settings_validation(self):
         self.assertEqual(self.vw.parse_loopback_endpoint("http://127.0.0.1:18872/v1"), ("127.0.0.1", 18872, ""))
         self.assertEqual(self.vw.parse_loopback_endpoint("http://localhost:8090"), ("127.0.0.1", 8090, ""))

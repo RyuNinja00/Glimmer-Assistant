@@ -70,15 +70,33 @@ for step in range(9):
         else:
             raise AssertionError("Missing message input for the selected Workshop")
         editors[0].click_input()
-        app().type_keys("^v")
+        # Keep the insertion point in the editor, not the window chrome.
+        from pywinauto.keyboard import send_keys
+        import win32clipboard, win32con
+        send_keys("^v")
+        time.sleep(2)
+        # Chromium can expose the label without a UIA text value. Read the
+        # editor back independently. A stale input clipboard cannot pass.
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+        finally:
+            win32clipboard.CloseClipboard()
+        send_keys("^a^c")
+        time.sleep(1)
+        if win32clipboard.IsClipboardFormatAvailable(win32con.CF_UNICODETEXT):
+            copied = clipboard.GetData()
+            if " ".join(copied.split()) == " ".join(question.split()):
+                print("PASS verified first question by copying it back from the editor without sending")
+                raise SystemExit(0)
         for _ in range(6):
             controls = items()
             for c,typ,label in controls:
                 if typ != "Edit":
                     continue
                 values = [label]
-                for getter in (lambda: c.iface_value.CurrentValue,
-                               lambda: c.iface_text.DocumentRange.GetText(-1)):
+                for getter in (lambda control=c: control.iface_value.CurrentValue,
+                               lambda control=c: control.iface_text.DocumentRange.GetText(-1)):
                     try:
                         values.append(getter())
                     except Exception:
@@ -98,4 +116,4 @@ for step in range(9):
         continue
     if click("More",controls) or click("Open sidebar",controls) or click("Expand sidebar",controls):continue
     time.sleep(4)
-else: raise AssertionError("No Workshop entry visible")
+raise AssertionError("No Workshop entry visible")

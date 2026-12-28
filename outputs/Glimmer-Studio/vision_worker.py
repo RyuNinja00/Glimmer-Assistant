@@ -65,7 +65,7 @@ DEFAULT_SETTINGS = {
     'idle_ttl_seconds': 300,
     'default_detail': 'fast',
     'request_timeout_seconds': 60,
-    'startup_timeout_seconds': 45,
+    'startup_timeout_seconds': 120,
 }
 
 SYSTEM_PROMPTS = {

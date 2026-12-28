@@ -14,7 +14,7 @@ Glimmer Workshop adds a local assistant to **Unsloth Studio**. Ask it to check a
 
 1. **[Install Unsloth Studio](https://unsloth.ai/download/windows)** in its default folder. Open it, choose **Chat only** for a smaller install and click **Get Started** if prompted. Leave it open at the chat screen.
 2. **Open Glimmer.exe**. For a first try choose **IQ3_XXS**. Leave **Include on-demand Qwen vision** checked in RC5 if you want image reading. Click **Set up Glimmer** and follow the prompts.
-3. **Try the included sample.** When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop**, start a new chat, paste and send. Look for the **inspect_cad** tool and a result of **5.2 mm**.
+3. **Try the included sample.** When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop → Start new chat**. Paste the question and send it. Look for the **inspect_cad** tool and a result of **5.2 mm**.
 
 Next time, open the **Glimmer Workshop** desktop shortcut and choose **Start Glimmer**. [Try an image](docs/VISION.md#try-it) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Setup help](docs/SETUP.md#if-setup-stops)
 

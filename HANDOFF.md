@@ -2,6 +2,14 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
+## RC5.2 validation · December 27
+
+RC5.2 supersedes the local RC5.1 build. Windows file version 2.0.0.7 has its own Backup-before-2.0.0-rc.5.2.zip. The supported previous Windows apps remain original signed 1.6.3 and public RC5. Do not install the two test builds on top of one another. New vision configurations allow up to 120 seconds for local worker startup after the 45-second deadline expired on a clean hosted runner. Existing values and the 60-second request timeout are unchanged. The launcher labels switch dialogs, including errors. See the [current test record](docs/RC5-VALIDATION.md).
+
+## RC5.1 validation history · December 27
+
+Read the [validation report](docs/RC5-VALIDATION.md) for the current results, unresolved failures, checksums, upgrade paths and next decisions. Signed candidate source is [fc866f1](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc866f1a924e2f58a84d30426f0b6b5547bdb130). Later test and report commits have a different manifest. Keep the exact signed binary with its recovery archive. No additional stable release or public binary replacement was made. The owner's personal source installation remains on its existing build.
+
 ## Public RC5 Windows preview · December 27
 
 The [initial graphical upgrade trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52198207551) stopped at the same cold-start assertion on **public RC5** before updating. That job cannot establish a regression in the new installer. Collect pre-update, post-update and restored tool results separately, retain each failure and run the UI check independently after a successful shortcut launch. A diagnostic with a separate 120-second startup setting never substitutes for the normal checks. On Windows, run `tests/harness_workers_live.py --cold-recovery MODEL PROJECTOR` with the official Qwen files for the local timeout, cleanup and retry exercise. No installed settings change.
@@ -22,7 +30,7 @@ The owner requested publication of the tested [RC5 app](https://github.com/RyuNi
 
 Keep [setup](docs/SETUP.md) and the README in sync on `main` and `codex/rc5-validation`. The signed 1.6.3 app opens help on the former and RC5 on the latter. Keep [1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) as the stable release. Use the [signed upgrade](docs/SETUP.md#upgrade-the-163-app) only for original 1.6.3 app installations. [Source updates](docs/SETUP.md#update-a-source-installation) have their own backup. Earlier RC executables share version numbers and cannot be upgraded by this signed switch.
 
-Before stable promotion, finish a clean Windows first run including trust prompts, check the shortcut after reboot and try the sample tool and image reading in a new chat. Repeat on a desktop RTX 5070 Ti. The reports below describe specific earlier snapshots and decisions.
+Before stable promotion, test the signed package on an independent Windows PC including trust prompts, reboot, offline reopening, a new desktop chat and image reading. Repeat on a desktop RTX 5070 Ti. The reports below describe specific earlier snapshots and decisions.
 
 ## RC5 installer with automatic Qwen setup · December 27
 

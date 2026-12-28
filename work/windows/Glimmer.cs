@@ -14,15 +14,15 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("2.0.0.6")]
-[assembly: AssemblyFileVersion("2.0.0.6")]
-[assembly: AssemblyInformationalVersion("2.0.0-rc.5.1")]
+[assembly: AssemblyVersion("2.0.0.7")]
+[assembly: AssemblyFileVersion("2.0.0.7")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.5.2")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
     const string Guide = Github + "/blob/codex/rc5-validation/docs/SETUP.md";
     const string StableHash = "36FD152FC579B07FC7AD366C6C73DCE1C0B641A1E3BA934181B6F332D2025652";
-    internal const string Backup = "Backup-before-2.0.0-rc.5.1.zip";
+    internal const string Backup = "Backup-before-2.0.0-rc.5.2.zip";
     const string DesktopUrl = "https://unsloth.ai/download/windows";
     const string ModelUrl = "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF";
     const string Sample = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.";
@@ -78,7 +78,7 @@ internal sealed class Glimmer : Form {
         external = Registered && File.Exists(Installed) &&
             !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
-        Text = "Glimmer Workshop 2.0.0-rc.5.1";
+        Text = "Glimmer Workshop 2.0.0-rc.5.2";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -294,7 +294,7 @@ internal sealed class Glimmer : Form {
         bool refreshPending = false;
         string message = refresh ? "Check the restored installation and refresh its tools in Unsloth Studio?" :
             undo ? "Restore the previous app from the local backup? If Unsloth Studio is open, Glimmer will check the restored tools." :
-            "Install 2.0.0-rc.5.1 here? Glimmer saves changed files in "+Backup+". Keep this download to restore them.";
+            "Install 2.0.0-rc.5.2 here? Glimmer saves changed files in "+Backup+". Keep this download to restore them.";
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;
@@ -322,7 +322,8 @@ internal sealed class Glimmer : Form {
                     refreshPending = true;
                 } else if (proc.ExitCode != 0) {
                     status.Text = "Switch paused. Keep the previous files and backup.";
-                    MessageBox.Show(this,error.Length>0 && error.Length<400 ? error : "See Setup help and retry.");
+                    MessageBox.Show(this,error.Length>0 && error.Length<400 ? error : "See Setup help and retry.", Text,
+                                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 } else finished = true;
             }
             if (finished && !undo) visionNote = await SetupVision();
@@ -339,7 +340,8 @@ internal sealed class Glimmer : Form {
         if (finished) {
             MessageBox.Show(this, (undo ? "Previous app and tools verified. " : "Update verified. ")+
                 (visionNote.Length > 0 ? visionNote+"\n\n" : "")+
-                "Open your installed Glimmer Workshop shortcut and start a new chat in Unsloth Studio.");
+                "Open your installed Glimmer Workshop shortcut and start a new chat in Unsloth Studio.",
+                Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             Close();
         }
     }

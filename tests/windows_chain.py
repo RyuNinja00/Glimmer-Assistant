@@ -47,6 +47,41 @@ def rejected(root, package, restore=False):
         raise AssertionError("Expected a conflict without replacement")
 
 
+def concurrent_edit(root, package, restore):
+    """An edit in the middle of the undo list cannot prevent recovery of independent files."""
+    snapshot = inventory(root)
+    replace = update.replace
+    touched = []
+    later = b"synthetic edit during the switch"
+
+    def interrupt(path, data):
+        replace(path, data)
+        touched.append(path)
+        if len(touched) == 3:
+            touched[1].write_bytes(later)
+            raise OSError("simulated failed replacement")
+
+    try:
+        with patch.object(update, "replace", interrupt):
+            update.switch(root, package, restore)
+    except ValueError as exc:
+        assert "1 " in str(exc) and "could not be put back" in str(exc), exc
+    else:
+        raise AssertionError("Missing conflict report")
+    name = touched[1].relative_to(root).as_posix()
+    assert inventory(root) == {**snapshot, name: update.digest(later)}
+    rejected(root, package, restore)
+    # Emulate an owner resolving the one conflict. Preserve the new backup for retry.
+    if name not in snapshot:
+        touched[1].unlink()
+    elif restore:
+        touched[1].write_bytes((package/name).read_bytes())
+    else:
+        with zipfile.ZipFile(root/update.BACKUP) as saved:
+            touched[1].write_bytes(saved.read(name))
+    assert inventory(root) == snapshot
+
+
 def exercise(stable, public, package):
     checked_previous(stable, update.BASE_EXE, update.BASE_SUM)
     checked_previous(public, update.RC5_EXE, update.RC5_SUM)
@@ -70,6 +105,7 @@ def exercise(stable, public, package):
             rejected(root, package)
             assert not (root/update.BACKUP).exists()
             target.write_bytes(original)
+        concurrent_edit(root, package, False)
         real = update.replace
         def interrupted(path, content):
             real(path, content)
@@ -97,6 +133,8 @@ def exercise(stable, public, package):
         rejected(root, package, True)
         backup.write_bytes(original)
         rejected(root, public, True)
+        concurrent_edit(root, package, True)
+        print("PASS concurrent edits preserved during upgrade and restore, independent files recovered", flush=True)
         def failed_restore(path, content):
             real(path, content)
             if path.name == "Glimmer.exe" and update.digest(content) == update.RC5_EXE:

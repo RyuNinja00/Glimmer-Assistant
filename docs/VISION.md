@@ -10,6 +10,12 @@
 
 Setup downloads the model and its matching image projector from Qwen on Hugging Face. Allow about 1.93 GB of data and 2.2 GB of free space in addition to the chat model and tools. Setup checks the size and SHA-256 of each file before placing the verified pair in **Models → Vision**. No account, manual file selection or chat model change is required.
 
+## If the first image takes too long
+
+**Configured** means Glimmer found the files. The first request starts Qwen on the CPU. Wait for the tool to finish before sending the same request again. If it reports a timeout, close other memory-intensive apps, check the status of **inspect_image** and try one small image again. If the worker stopped after the error, the next request starts it again. Keep the chat model and verified Qwen files in place.
+
+If the error repeats, record which model you selected and the exact error without sharing private paths or images. You can continue with text tasks. See [the Windows trials](RC5-VALIDATION.md) for what has been verified.
+
 ## If vision setup pauses
 
 You can keep using chat. In the installed RC5 app, select **Set up or check Qwen vision** and click **Start Glimmer**. Source users can rerun **Install Glimmer.cmd** from the same folder. Setup resumes interrupted transfers when the server supports it and reuses verified files. A failed download check leaves the unverified file out of the vision folder.

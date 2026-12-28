@@ -1,6 +1,6 @@
 # Evidence map
 
-For the public Windows preview, see the [signed RC5 installer report](../docs/RC5-INSTALLER.md) and [release checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5). The [clean Windows results](../docs/WINDOWS-TEST.md) cover 1.6.3. A full RC5 installation on a clean Windows account remains unverified.
+For the public Windows preview, see the [signed RC5 installer report](../docs/RC5-INSTALLER.md) and [release checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5). The [clean Windows results](../docs/WINDOWS-TEST.md) cover 1.6.3. See the [RC5.1 validation report](../docs/RC5-VALIDATION.md) for fresh hosted Windows installs, signed file switching and the [local API comparisons](rc51-validation.json). The comparison file contains measurements from synthetic tasks and excludes prompts, replies, credentials and personal paths.
 
 [On-demand Qwen vision](qwen-vision.json) records the exact upstream model revision, two file digests, individual request timings and the observed process exit on the installed RC5 connector. See [setup and test conditions](../docs/VISION.md#installed-windows-results). The published evidence omits personal paths, machine identifiers and chat content.
 

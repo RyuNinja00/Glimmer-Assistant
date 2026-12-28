@@ -26,7 +26,7 @@ You need only the executable. If someone sent the optional **Windows-x64.zip** b
 
 ## 3. Try it once
 
-Click **Copy first question**. In Unsloth Studio choose **More → Assistants → Glimmer Workshop** and start a **new chat**. Paste the question and send it, or type this one.
+Click **Copy first question**. In Unsloth Studio choose **More → Assistants → Glimmer Workshop → Start new chat**. Paste the question and send it, or type this one.
 
 > Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.
 
@@ -50,13 +50,13 @@ RC5 downloads Qwen3-VL-2B and its matching image projector from Hugging Face, ve
 
 ## Already using Glimmer?
 
-Use **one installation per Windows account**. The two update methods work with different installations.
+Use **one installation per Windows account**. Follow the instructions for the version you downloaded. For the separate RC5.2 test build, use its [update and recovery instructions](RC5-VALIDATION.md#update-and-recovery-for-this-build).
 
 | How you start Glimmer | Next step |
 | --- | --- |
 | Original signed 1.6.3 app or its shortcut | Keep using stable or [upgrade to RC5](#upgrade-the-163-app). |
 | This RC5 Windows app | Open your installed shortcut and choose **Start Glimmer**. To add vision, [use the checkbox](#optional-image-reading-with-qwen). |
-| An earlier RC app or modified program files | Keep your current installation. The signed updater only supports the original 1.6.3 release. [Compare build checksums](RC5-INSTALLER.md#identify-the-build) if you’re unsure. |
+| An earlier RC app or modified program files | Keep your current installation. The published RC5 download can only upgrade the original signed 1.6.3 app. [Compare build checksums](RC5-INSTALLER.md#identify-the-build) if you’re unsure. |
 | **Start Glimmer.cmd** in your own folder | [Update the source installation](#update-a-source-installation). Keep using the same folder. |
 
 ## Upgrade the 1.6.3 app
@@ -100,7 +100,7 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glim
 
 ## Install RC5 from source
 
-The source ZIP tracks development and now includes RC5.1 changes. For the published RC5 app, use the download at the top of this guide. Keep these installations separate.
+The source ZIP tracks development and now includes RC5.2 changes. For the published RC5 app, use the download at the top of this guide. Keep these installations separate.
 
 **Advanced alternative for a PC without Glimmer.** Most people should use [Glimmer.exe](#2-run-the-installer). A full first installation from source still needs a clean PC test.
 

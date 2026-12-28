@@ -35,7 +35,7 @@ def fetch(url, name, digest):
 
 def visible(proc):
     return [win for win in Desktop(backend="win32").windows(process=proc.pid,visible_only=True)
-            if win.is_visible() and win.window_text()]
+            if win.is_visible() and (win.window_text() or win.class_name() == "#32770")]
 
 def captions(window):
     return [element.window_text() for element in window.children() if element.is_visible() and element.window_text()]
@@ -154,6 +154,7 @@ def prerequisite():
 def start_studio():
     # Keep background app streams separate from the CI step log.
     host = subprocess.Popen([desktop], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    print("Unsloth Studio desktop process started", host.pid > 0)
     for _ in range(45):
         for w in Desktop(backend="uia").windows(visible_only=True):
             if "unsloth" not in w.window_text().lower():continue
@@ -220,7 +221,7 @@ def install():
         node=Path("C:/Program Files/nodejs/node.exe")
         for package in ("OpenJS.NodeJS.LTS","OpenJS.NodeJS.22","OpenJS.NodeJS"):
             if not node.exists():break
-            subprocess.run(["winget","uninstall","--source","winget","--exact","--id",package,"--silent","--disable-interactivity"],timeout=90)
+            subprocess.run(["winget","uninstall","--source","winget","--exact","--id",package,"--silent","--disable-interactivity"],timeout=90,check=False)
         # Some images carry a portable Node distribution with no uninstall record.
         # Preserve it on this VM while testing the same installer against an empty default path.
         if node.exists():
@@ -276,7 +277,7 @@ def switch_dialog(exe, undo):
     win = wait_window(proc)
     check_toggle(win, "Set up or check Qwen vision", 0)
     button(win, "Restore previous" if undo else "Update Glimmer")
-    question = "Restore the previous app" if undo else "Install 2.0.0-rc.5.1 here?"
+    question = "Restore the previous app" if undo else "Install 2.0.0-rc.5.2 here?"
     answer = "Previous app and tools verified." if undo else "Update verified."
     for expected, choice in [(question, "Yes"), (answer, "OK")]:
         until = time.monotonic()+150
@@ -329,7 +330,7 @@ def upgrade():
     # public app must not prevent testing the upgrade or the restore.
     failures = []
     def check_tools(stage):
-        if subprocess.run(tools, timeout=600).returncode:
+        if subprocess.run(tools, timeout=600, check=False).returncode:
             failures.append(stage)
             print("FAIL tool checks", stage)
     check_tools("public")
@@ -337,7 +338,7 @@ def upgrade():
         subprocess.run([*tools, "--stop-idle"], check=True, timeout=60)
         switch_dialog(exe.resolve(), undo)
         assert installed.read_bytes() == (old if undo else exe.read_bytes())
-        assert (app/"Backup-before-2.0.0-rc.5.1.zip").is_file()
+        assert (app/"Backup-before-2.0.0-rc.5.2.zip").is_file()
         again()
         if not undo:
             assert (app/"SHA256SUMS").read_bytes() == (source/"SHA256SUMS").read_bytes()

@@ -2,6 +2,14 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## RC5.2 release candidate · December 27, 2026
+
+A public RC5 cold start hit the 45-second deadline on a clean Windows runner. The retry loaded in 37.6 seconds. Fresh RC5.2 configurations give the local vision process up to 120 seconds to become ready. The worker returns as soon as it is ready. A genuinely stalled worker may take longer to report failure. Saved values take priority, including a 45-second setting on upgrade. The per-image request timeout remains 60 seconds. For a custom installation, back up Vision settings.json and set startup_timeout_seconds to 45 to restore that older limit. No change to content handling. Windows upgrade and error confirmations have visible titles. The RC5.2 launcher uses a separate version and backup from RC5.1.
+
+## RC5.1 release candidate · December 27, 2026
+
+The owner requested deeper clean-install and upgrade testing. See [RC5.1 validation](RC5-VALIDATION.md) for the exact signed build, hosted and local checks, failed attempts, model timing and remaining limits. The separate [manual workflow](../.github/workflows/windows-first-run.yml) can run a published app install, a source build, the pinned RC5.1 candidate, an upgrade round trip or the original stable test. No new automatic runs. The opt-in [worker test](../tests/harness_workers_live.py) can exercise a simulated readiness timeout and retry with the real Qwen pair. No change to the 27 tool definitions, installed model profile, assistant instructions, search defaults or permissions.
+
 ## Public Windows installer · December 27, 2026
 
 **Subsequent RC5.1 development.** The owner requested upgrades from both public Windows packages. The updated launcher checks the previous executable and manifest as a pair, protects the prior recovery archive and binds its new backup to the incoming binary. It verifies the restored 21 or 27 tool catalog as appropriate. Fresh setup and 1.6.3 upgrades still offer Qwen by default. An existing RC5 user must explicitly select the checkbox to add it, preserving an earlier skip. No prompts, model settings or search preferences change. Local file-switch tests include interrupted writes and chained restores. See [the handoff](../HANDOFF.md) for version and test limitations.
