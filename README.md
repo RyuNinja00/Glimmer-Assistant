@@ -4,21 +4,21 @@ Glimmer Workshop adds a local assistant to **Unsloth Studio**. Ask it to check a
 
 ## Start here
 
-**[Download RC5 for Windows x64 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe)**
+**[Download RC5.2 for Windows x64 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5.2/Glimmer.exe)**
 
-[Installation guide](docs/SETUP.md) · [Release notes and checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) · [Already using Glimmer?](docs/SETUP.md#already-using-glimmer)
+[Installation guide](docs/SETUP.md) · [Release notes and checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2) · [Already using Glimmer?](docs/SETUP.md#already-using-glimmer)
 
-**RC5 is a preview** with 27 tools and optional Qwen image reading. Prefer the stable version? [Download 1.6.3 instead](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). It has 21 tools and skips Qwen. Choose one version per Windows account.
+**RC5.2 is a preview** with 27 tools and optional Qwen image reading. Prefer the stable version? [Download 1.6.3 instead](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). It has 21 tools and skips Qwen. Choose one version per Windows account.
 
 ### First installation
 
 1. **[Install Unsloth Studio](https://unsloth.ai/download/windows)** in its default folder. Open it, choose **Chat only** for a smaller install and click **Get Started** if prompted. Leave it open at the chat screen.
-2. **Open Glimmer.exe**. For a first try choose **IQ3_XXS**. Leave **Include on-demand Qwen vision** checked in RC5 if you want image reading. Click **Set up Glimmer** and follow the prompts.
+2. **Open Glimmer.exe**. For a first try choose **IQ3_XXS**. Leave **Include on-demand Qwen vision** checked if you want image reading. Click **Set up Glimmer** and follow the prompts.
 3. **Try the included sample.** When **Workshop is ready** appears, click **Copy first question**. In Unsloth Studio open **More → Assistants → Glimmer Workshop → Start new chat**. Paste the question and send it. Look for the **inspect_cad** tool and a result of **5.2 mm**.
 
 Next time, open the **Glimmer Workshop** desktop shortcut and choose **Start Glimmer**. [Try an image](docs/VISION.md#try-it) · [Everyday examples](outputs/Glimmer-Studio/Start%20here.md) · [Setup help](docs/SETUP.md#if-setup-stops)
 
-You only need **Glimmer.exe**. Setup needs internet access. Allow about 30 GB of free space for Unsloth Studio, Glimmer and one chat model, plus 2.2 GB for Qwen. Both Windows apps are **self-signed**. If Windows warns you and you’re unsure, stop and [check the download](docs/SETUP.md#check-the-download). Keep Windows protections enabled.
+You only need **Glimmer.exe**. Setup needs internet access. Allow about 30 GB of free space for Unsloth Studio, Glimmer and one chat model, plus 2.2 GB for Qwen. The Windows apps are **self-signed**. If Windows warns you and you’re unsure, stop and [check the download](docs/SETUP.md#check-the-download). Keep Windows protections enabled.
 
 ## Which model?
 
@@ -30,15 +30,15 @@ You only need **Glimmer.exe**. Setup needs internet access. Allow about 30 GB of
 
 An already loaded model takes priority. Unload it in Unsloth Studio first if you want to switch. [NVIDIA profiles and test results](docs/NVIDIA.md)
 
-**Qwen is separate.** RC5 can download and verify Qwen3-VL-2B and its image projector (1.93 GB). It uses your CPU when an image needs it and exits after five idle minutes by default. You can [skip it now and add it later](docs/VISION.md#if-vision-setup-pauses).
+**Qwen is separate.** RC5.2 can download and verify Qwen3-VL-2B and its image projector (1.93 GB). It uses your CPU when an image needs it and exits after five idle minutes by default. You can [skip it now and add it later](docs/VISION.md#if-vision-setup-pauses).
 
 ## What gets installed
 
 - **On your PC** — a local helper, browser and CAD tools, and a Glimmer Workshop favorite in Unsloth Studio. Setup asks before installing missing Node.js or Python. The desktop shortcut is optional.
 - **Your files** — use **Add files** for trusted copies and **View results** for outputs. Review changes before applying them. Keep your installation folder private.
-- **Network access** — web, shopping, GitHub and browser tools can contact external sites. RC5 requests SafeSearch off for Workshop searches by default. [Reddit sign-in](docs/HARNESS-V2.md#optional-reddit-access) is optional. Review tool requests in chat. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
+- **Network access** — web, shopping, GitHub and browser tools can contact external sites. RC5.2 requests SafeSearch off for Workshop searches by default. [Reddit sign-in](docs/HARNESS-V2.md#optional-reddit-access) is optional. Review tool requests in chat. [Privacy and permissions](docs/OPERATIONS.md#data-and-permissions)
 
-[What changed in RC5](docs/RC5.md) · [Installer validation](docs/RC5-INSTALLER.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [Stop or remove Glimmer](docs/SETUP.md#stop-or-remove-glimmer)
+[What changed in RC5.2](docs/RC5.md) · [Installer validation](docs/RC5-VALIDATION.md) · [Larger projects](docs/LARGE-PROJECTS.md) · [Stop or remove Glimmer](docs/SETUP.md#stop-or-remove-glimmer)
 
 <details>
 <summary>Research, source, tests and developer documentation</summary>

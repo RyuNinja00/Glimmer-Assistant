@@ -2,17 +2,19 @@
 
 Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older handoffs are in [the history](docs/HANDOFF-HISTORY.md).
 
-## RC5.2 validation · December 27
+## RC5.2 publication · December 27
 
 **Current source for the signed candidate is [a297d18](https://github.com/RyuNinja00/Glimmer-Assistant/tree/a297d187182cea0fb7cc6312bd542a8ca78145f2).** See the [build hashes and release decision](docs/RC5-VALIDATION.md) and [record of 33 suites and 20 live tasks](evidence/rc52-validation.json). The [fresh Windows run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202758350) passed both cold vision tests with startup times above 45 seconds. The [upgrade job](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202662700) remained red because public RC5 failed both initial cold starts. The registered upgrade and restore, subsequent CAD, vision and shortcut checks, and first-question readback all passed. Keep both results visible. An older 45-second limit can survive an upgrade. Use the [vision recovery steps](docs/VISION.md#repeated-startup-timeouts-after-an-upgrade-to-rc52) if needed.
 
-The follow-up report commit pins the hosted driver to the build source, adds the explicit old-timeout assertion and records results. It has a different SHA256SUMS. Keep the signed binary local for review. Do not overwrite public RC5 or promote stable until independent Windows trust, reboot, offline use, real desktop conversation and 16 GB hardware checks are complete. The personal source installation remains on `5e78a09`. Its desktop sample and direct model API results are different evidence.
+The [RC5.2 prerelease](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2) points to the signed build source. Later reports, tests and guides change the manifest. The public executable and ZIP were downloaded without authentication, and all 379 files matched the tag. Keep original RC5 and stable 1.6.3 available for recovery. Before promoting stable, check download trust, reboot, disconnected use and the first desktop conversation on a separate consumer Windows account, then test the 16 GB profile on hardware.
+
+The personal source installation was backed up and updated from `5e78a09` to `a297d18`. Only the Qwen startup timeout changed by request. The [desktop checks](docs/RC5-VALIDATION.md#desktop-upgrade-and-published-download) cover the actual favorite, CAD, cold Qwen, cross-turn calculation, idle exit and rollback rehearsal. Keep private snapshots and chats outside the repository.
 
 RC5.2 supersedes the local RC5.1 build. Windows file version 2.0.0.7 has its own Backup-before-2.0.0-rc.5.2.zip. The supported previous Windows apps remain original signed 1.6.3 and public RC5. Do not install the two test builds on top of one another. New vision configurations allow up to 120 seconds for local worker startup after the 45-second deadline expired on a clean hosted runner. Existing values and the 60-second request timeout are unchanged. The launcher labels switch dialogs, including errors. See the [current test record](docs/RC5-VALIDATION.md).
 
 ## RC5.1 validation history · December 27
 
-Read the [validation report](docs/RC5-VALIDATION.md) for the current results, unresolved failures, checksums, upgrade paths and next decisions. Signed candidate source is [fc866f1](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc866f1a924e2f58a84d30426f0b6b5547bdb130). Later test and report commits have a different manifest. Keep the exact signed binary with its recovery archive. No additional stable release or public binary replacement was made. The owner's personal source installation remains on its existing build.
+Read the [validation report](docs/RC5-VALIDATION.md) for the current results, unresolved failures, checksums, upgrade paths and next decisions. Signed candidate source is [fc866f1](https://github.com/RyuNinja00/Glimmer-Assistant/tree/fc866f1a924e2f58a84d30426f0b6b5547bdb130). Later test and report commits have a different manifest. Keep the exact signed binary with its recovery archive. No additional stable release or public binary replacement was made. That trial left the personal installation unchanged.
 
 ## Public RC5 Windows preview · December 27
 

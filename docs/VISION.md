@@ -1,10 +1,10 @@
 # On-demand vision for Glimmer Workshop
 
-**RC5 on Windows** can use Qwen3-VL-2B-Instruct to read images on the CPU. Muse-Glimmer stays loaded for chat. You can leave its built-in vision disabled. This is optional and the stable 1.6.3 installer does not provide this setup.
+**RC5.2 on Windows** can use Qwen3-VL-2B-Instruct to read images on the CPU. Muse-Glimmer stays loaded for chat. You can leave its built-in vision disabled. This is optional and the stable 1.6.3 installer does not provide this setup.
 
 ## Set up Qwen on Windows
 
-**[RC5 Windows app](SETUP.md).** Leave **Include on-demand Qwen vision** checked. Choose **Set up Glimmer** for a fresh installation or **Update Glimmer** for the supported signed 1.6.3 upgrade. Clear the box if you prefer to skip vision. A chat model that is already loaded still takes priority.
+**[RC5.2 Windows app](SETUP.md).** Leave **Include on-demand Qwen vision** checked. Choose **Set up Glimmer** for a fresh installation or **Update Glimmer** for the supported signed 1.6.3 upgrade. Clear the box if you prefer to skip vision. When upgrading from the original RC5, the box starts clear. Leave it clear to keep your setup or select it to add Qwen. A chat model that is already loaded still takes priority.
 
 **RC5 source.** Accept the Qwen offer in **Install Glimmer.cmd** or **Update Glimmer.cmd**. Starting your usual Workshop does not initiate a download.
 
@@ -12,7 +12,7 @@ Setup downloads the model and its matching image projector from Qwen on Hugging 
 
 ## If the first image takes too long
 
-**Configured** means Glimmer found the files. New RC5.2 source installations allow up to two minutes for startup. The public RC5 app allows 45 seconds by default. Updates keep your saved settings. The first request starts Qwen on the CPU. Wait for the tool to finish before sending the same request again. If it reports a timeout, close other memory-intensive apps, check the status of **inspect_image** and try one small image again. If the worker stopped after the error, the next request starts it again. Keep the chat model and verified Qwen files in place.
+**Configured** means Glimmer found the files. New RC5.2 installations allow up to two minutes for startup. The original RC5 app allows 45 seconds by default. Updates keep your saved settings. The first request starts Qwen on the CPU. Wait for the tool to finish before sending the same request again. If it reports a timeout, close other memory-intensive apps, check the status of **inspect_image** and try one small image again. If the worker stopped after the error, the next request starts it again. Keep the chat model and verified Qwen files in place.
 
 If the error repeats, record which model you selected and the exact error without sharing private paths or images. You can continue with text tasks. See [the Windows trials](RC5-VALIDATION.md) for what has been verified.
 

@@ -1,6 +1,6 @@
 # Install Glimmer Workshop on Windows
 
-**[Download RC5 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe)** for the Windows x64 preview with 27 tools and optional image reading. For the stable version with 21 tools and no Qwen setup, [download 1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). Choose one.
+**[Download RC5.2 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5.2/Glimmer.exe)** for the Windows x64 preview with 27 tools and optional image reading. For the stable version with 21 tools and no Qwen setup, [download 1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). Choose one.
 
 **First installation?** Follow the three steps below. If you already use Glimmer, [choose your update path](#already-using-glimmer). [Setup stopped?](#if-setup-stops)
 
@@ -19,7 +19,7 @@ If Unsloth Studio is already open at the chat screen, go to [step 2](#2-run-the-
 
 1. Open the **Glimmer.exe** you just downloaded. The app is self-signed. If Windows warns you and you’re unsure, cancel and [check the download](#check-the-download). Keep Windows protections enabled.
 2. Choose **IQ3_XXS** for the smaller chat model (11.1 GB). A desktop RTX 5070 Ti may suggest **IQ4_XS** (15.2 GB). That card still needs a live test. If a model is already running, Glimmer keeps it. Unload it in Unsloth Studio first if you want a different one. [Model choices](NVIDIA.md)
-3. **RC5 only** — leave **Include on-demand Qwen vision** selected for image reading. Clear it to skip the extra 1.93 GB. You can add it later.
+3. **RC5.2 preview** — leave **Include on-demand Qwen vision** selected for image reading. Clear it to skip the extra 1.93 GB. You can add it later.
 4. Click **Set up Glimmer**. Review the prompts for any missing software and the chat model. The app installs its helper, browser and CAD tools automatically. Keep the window open until **Workshop is ready** appears.
 
 You need only the executable. If someone sent the optional **Windows-x64.zip** bundle, choose **Extract All** and open the app inside it. GitHub’s **Source code** downloads are separate and unnecessary for these steps.
@@ -42,7 +42,7 @@ After a Windows restart, open the **Glimmer Workshop** desktop shortcut and choo
 
 ## Optional image reading with Qwen
 
-RC5 downloads Qwen3-VL-2B and its matching image projector from Hugging Face, verifies both files and finds them automatically. Qwen loads on the CPU when needed and exits after five idle minutes by default. Your chat model stays selected.
+RC5.2 downloads Qwen3-VL-2B and its matching image projector from Hugging Face, verifies both files and finds them automatically. Qwen loads on the CPU when needed and exits after five idle minutes by default. Your chat model stays selected.
 
 - **Try it.** Click **Add files** and choose a screenshot. Ask “Use inspect_image to read the labels in Inbox/panel.png.” Replace the filename with yours.
 - **Skipped or interrupted?** Chat still works. Open the installed app, select **Set up or check Qwen vision** and choose **Start Glimmer**. Setup reuses verified files and resumes partial transfers when possible.
@@ -50,34 +50,39 @@ RC5 downloads Qwen3-VL-2B and its matching image projector from Hugging Face, ve
 
 ## Already using Glimmer?
 
-Use **one installation per Windows account**. Follow the instructions for the version you downloaded. For the separate RC5.2 test build, use its [update and recovery instructions](RC5-VALIDATION.md#update-and-recovery-for-this-build).
+Use **one installation per Windows account**. Check **Glimmer.exe → Properties → Details** if you’re unsure which version you have.
 
 | How you start Glimmer | Next step |
 | --- | --- |
-| Original signed 1.6.3 app or its shortcut | Keep using stable or [upgrade to RC5](#upgrade-the-163-app). |
-| This RC5 Windows app | Open your installed shortcut and choose **Start Glimmer**. To add vision, [use the checkbox](#optional-image-reading-with-qwen). |
-| An earlier RC app or modified program files | Keep your current installation. The published RC5 download can only upgrade the original signed 1.6.3 app. [Compare build checksums](RC5-INSTALLER.md#identify-the-build) if you’re unsure. |
+| Original signed 1.6.3 or RC5 Windows app | [Upgrade to RC5.2](#upgrade-the-windows-app) if you want the preview. You can also stay on 1.6.3 for stable. |
+| RC5.2 Windows app, file version 2.0.0.7 | Open the installed shortcut and choose **Start Glimmer**. To add vision, [use the checkbox](#optional-image-reading-with-qwen). |
+| Other pilot build or modified program files | Keep that installation. Check the [supported builds](RC5-VALIDATION.md#update-and-recovery-for-this-build) before making changes. |
 | **Start Glimmer.cmd** in your own folder | [Update the source installation](#update-a-source-installation). Keep using the same folder. |
 
-## Upgrade the 1.6.3 app
+<a id="upgrade-the-163-app"></a>
 
-1. Finish active tasks. Keep your original installer and a private backup of your work. Restart Windows to close the helper, then open Unsloth Studio and wait for chat. Leave the installed Glimmer shortcut closed for now.
-2. [Download the RC5 app](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe) into a separate folder. Keep this copy for rollback. Open the **new download**, check the Qwen option and choose **Update Glimmer**. Confirm the update.
-3. After **Update verified**, open the **installed** Glimmer Workshop shortcut and choose **Start Glimmer**. Start a new chat and [run the sample](#3-try-it-once). Check your files, settings and favorite.
+## Upgrade the Windows app
 
-The updater checks release files and creates **Backup-1.6.3.zip** in the installation folder. Keep that backup. If the app reports a conflict or a busy helper, [check the message](#if-setup-stops) before continuing.
+1. Back up your work and keep each installer in a separate folder. Finish tasks, restart Windows and open Unsloth Studio. Wait for chat. Leave the Glimmer shortcut closed.
+2. [Download RC5.2](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5.2/Glimmer.exe) and open the **new download**. From 1.6.3, Qwen starts checked. Clear it to skip the download. From RC5, the box starts clear. Leave it clear to keep your current setup or check it to add Qwen.
+3. Choose **Update Glimmer** and confirm. After **Update verified**, use your installed shortcut and choose **Start Glimmer**. Start a new chat and [try the sample](#3-try-it-once).
+4. Keep this download for recovery. Leave **Backup-before-2.0.0-rc.5.2.zip** in the installation folder. Keep any earlier backups too.
+
+Saved settings carry over. New Qwen settings allow two minutes for startup. If an older 45-second limit causes timeouts, [follow the vision guide](VISION.md#repeated-startup-timeouts-after-an-upgrade-to-rc52). If an update is interrupted, reopen the same download and retry. If you see a file conflict, keep both files and ask for help.
 
 ## Restoring the signed test app
 
-**Return to 1.6.3 after an app upgrade.** This requires the backup and the matching RC5 download. A fresh RC5 installation has no 1.6.3 backup.
+A fresh installation has no previous app to restore. After an upgrade, restore one version at a time. Projects, downloaded models and saved settings stay in place.
 
-1. Finish work and restart Windows. Open Unsloth Studio and wait for chat.
-2. Reopen the **RC5 download** you used for the upgrade and choose **Restore 1.6.3**. This restores the previous release files and keeps your projects, saved settings and downloaded models.
-3. If the app could not verify the restored tools, reopen the RC5 download with Unsloth Studio ready and choose **Refresh 21 tools**. Disabled tools stay disabled. Then open your normal shortcut and start a new chat.
+1. Finish work, restart Windows and open Unsloth Studio. Wait for chat.
+2. Reopen the **RC5.2 download** used for the upgrade and choose **Restore previous**. It uses the RC5.2 backup above to return to RC5 or 1.6.3.
+3. If tool verification was incomplete, reopen that download and choose **Refresh tools**. Expect 27 tools for RC5 or 21 for 1.6.3. Open the installed shortcut and start a new chat.
+
+**Going back from the original RC5 to 1.6.3?** If you upgraded twice, restore RC5 first. Restart Windows and open Unsloth Studio again. Use the [original RC5 download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) with its **Backup-1.6.3.zip**. Choose **Restore 1.6.3**, then **Refresh 21 tools** if needed.
 
 ## Check the download
 
-Use the release page for **your version**. Both files are called Glimmer.exe. [RC5 and its checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5) · [Stable 1.6.3 and its checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3)
+Use the release page for **your version**. Each installer is named Glimmer.exe. [RC5.2 and its checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2) · [Stable 1.6.3 and its checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3)
 
 Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glimmer Workshop (Self-Signed) → Details → View Certificate → Details**. Compare the thumbprint with one obtained independently from the sender. Windows can show an untrusted root for this self-signed certificate. Keep protections enabled and leave the certificate uninstalled. If unsure, stop and ask the sender. [About SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
@@ -86,8 +91,8 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glim
 | What happened | What to do |
 | --- | --- |
 | Windows blocks the app | Leave protection enabled. Cancel and ask the sender to review the [matching download](#check-the-download). |
-| Qwen paused or you skipped it | [Retry from the installed RC5 app](#optional-image-reading-with-qwen). For a failed file check, [follow the vision guide](VISION.md#if-vision-setup-pauses). |
-| Upgrade says the helper is busy | Finish active tasks and restart Windows. Open Unsloth Studio, then the new RC5 download before using the installed shortcut. |
+| Qwen paused or you skipped it | [Retry from the installed RC5.2 app](#optional-image-reading-with-qwen). For a failed file check, [follow the vision guide](VISION.md#if-vision-setup-pauses). |
+| Upgrade says the helper is busy | Finish active tasks and restart Windows. Open Unsloth Studio, then the new RC5.2 download before using the installed shortcut. |
 | The assistant answers but its tools are offline | Run **Start Glimmer** again. This is normal after a Windows restart. |
 | Update Glimmer.cmd stops | Read its message. Open Unsloth Studio, wait for chat and retry from the new download. Choose the folder that contains **Start Glimmer.cmd** and **work**. |
 | Unsloth Studio shows Get Started | Choose **Chat only** if you only want the assistant, click **Get Started** and wait for setup to finish. Leave the install folder unchanged. |
@@ -100,7 +105,7 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glim
 
 ## Install RC5 from source
 
-The source ZIP tracks development and now includes RC5.2 changes. For the published RC5 app, use the download at the top of this guide. Keep these installations separate.
+The source ZIP tracks development and may include changes since the release. For the signed RC5.2 app, use the download at the top of this guide. Keep these installations separate.
 
 **Advanced alternative for a PC without Glimmer.** Most people should use [Glimmer.exe](#2-run-the-installer). A full first installation from source still needs a clean PC test.
 

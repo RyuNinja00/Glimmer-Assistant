@@ -1,8 +1,8 @@
 # RC5.2 Windows release candidate
 
-December 27, 2026 · Windows x64 · Local validation
+December 27, 2026 · Windows x64 · Published prerelease
 
-**The public [RC5 preview](RC5-INSTALLER.md) remains the download for the current pilot.** This report covers the next local candidate. The [Windows setup guide](SETUP.md) describes the public app. Stable remains [1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3). Use one installation per Windows account.
+**[Download RC5.2 and check the release notes](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2).** See the [Windows setup guide](SETUP.md) for installation, updates and recovery. In this report, “public RC5” means the [original RC5 app](RC5-INSTALLER.md), file version 2.0.0.5. Stable remains [1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3). Use one installation per Windows account.
 
 RC5.2 uses file version 2.0.0.7. A new configuration allows up to 120 seconds for Qwen startup. It proceeds immediately on readiness and reports a timeout if the worker never becomes ready. Existing vision settings, including a saved 45-second limit, are preserved. The installer now titles the switch dialogs. The local RC5.1 build remains separate and has its own backup name.
 
@@ -15,7 +15,7 @@ RC5.2 uses file version 2.0.0.7. A new configuration allows up to 120 seconds fo
 
 ## Identify RC5.2
 
-The local Windows x64 package was built from [a297d18](https://github.com/RyuNinja00/Glimmer-Assistant/tree/a297d187182cea0fb7cc6312bd542a8ca78145f2). Compare a received copy against the hash of the matching file. The executable and the ZIP are different files. No new public download was created for this test.
+The published Windows x64 package was built from [a297d18](https://github.com/RyuNinja00/Glimmer-Assistant/tree/a297d187182cea0fb7cc6312bd542a8ca78145f2). Compare a received copy against the hash of the matching file. The executable and the ZIP are different files. The GitHub release tag points to that exact commit.
 
 | Item | Value |
 | --- | --- |
@@ -55,12 +55,24 @@ The original public app has different [hashes](RC5-INSTALLER.md#identify-the-bui
 | Repository and package | All 379 entries matched between the GitHub archive, clean build export and both signed extractions. Checked tracked paths, manifest, merge markers, Python and JavaScript, workflows, PowerShell, JSON and documentation links. Selected error checks passed. Broader lint review still reports style and maintenance issues in older scripts, including wildcard imports and unused variables. |
 | Windows suites | All 33 passed without a reported skip. See [the results and timings](../evidence/rc52-validation.json). Real Chromium, CAD, setup and registration checks used temporary folders. The smoke launcher installed dependencies and checked the forms. A separate disposable Unsloth Studio profile discovered the 27 tools twice and was removed. All three MCP inventories passed including recovery after failed reads. |
 | Signed upgrades | All three busy-port guards left the test installation unchanged. Both published starters upgraded and rolled back on temporary copies. Repeated update, corrupt backup, interruption, concurrent edit and failed final replacement checks passed. Two successive updates rolled back through public RC5 to the exact 1.6.3 files. The 45-second vision setting survived even though the new default is 120. |
-| Source updater | Three exported source versions updated and restored byte-for-byte. All retained the synthetic private files. Deliberate post-update edits stopped restoration until resolved. The personal installation remained unchanged and passed its health check. |
+| Source updater | Three exported source versions updated and restored byte-for-byte. All retained the synthetic private files. Deliberate post-update edits stopped restoration until resolved. This trial left the personal installation unchanged. Its subsequent upgrade is recorded below. |
 | CPU vision | Verified the downloaded Qwen pair. Positive and negative color checks, OCR and cache reuse passed. The worker stopped after an injected readiness failure. On the next two real cold starts the model loaded in 2.86 and 2.69 seconds. Inference took 3.34 and 2.91 seconds. Verified both exits. |
 | [Clean RC5.2 first run](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202758350) | **Passed.** A fresh Windows runner built the pinned source. Full Unsloth Studio setup, IQ3_XXS on CPU at 49,152 context, optional Qwen downloads, shortcut, one favorite, one connector, 27 tools, 5.2 mm lid and two cold image checks all passed. Worker loads took 57.46 and 53.45 seconds, both longer than the old 45-second deadline. Inference took 9.41 and 9.44 seconds. Both process exits were confirmed. The driver opened Start new chat and read back the sample without sending it. |
 | [Registered graphical update and rollback](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52202662700) | **The overall job failed because the public app failed vision checks before the upgrade.** The two initial RC5 starts timed out at 45.52 and 46.32 seconds. A separate diagnostic run succeeded. The driver continued and both graphical switches **passed**, including restart, original executable identity on restore, saved registration, a custom search setting, a project and model file size and timestamps. CAD, cold Qwen inference and confirmed worker exit passed after the update and again after restoration. The assistant opened and the copied question was verified. |
 
 The two hosted tests used an unsigned build of the exact candidate source. The starting public app was the signed release. Download trust, a restart of Windows and a human-sent chat on that new installation remain separate checks. On the upgrade runner, available memory rose from about 2.2 GiB before the first timeout to about 9.7 GiB after the switch. The subsequent fast starts do not prove that the preserved 45-second setting will suffice under memory pressure. See [first-image recovery](VISION.md#if-the-first-image-takes-too-long).
+
+## Desktop upgrade and published download
+
+The following checks used the installed source edition and separate downloads of the signed app. The signed Windows updater has its own tests above.
+
+| Check | Result |
+| --- | --- |
+| Backup and recovery | Before changing the source installation at `5e78a09`, verified a Windows-encrypted snapshot of 622 files, the favorite and a separate settings record. The learning database passed its integrity check. Rehearsed update and reversal on a copy. The actual source rollback archive plus the original timeout restored all originals on another copy. |
+| Upgrade to `a297d18` | Updated 55 files and preserved five local edits. Changed only the requested Qwen startup setting from 45 to 120 seconds. Verified both model files by hash, 60-second request timeout, 300-second idle shutdown, favorite, connector permissions and chat model profile. All 27 tools matched after refresh. Repeat startup passed. |
+| Unsloth Studio desktop | A new Glimmer Workshop chat used **inspect_cad** to measure the included lid at 5.2 mm. Starting with the CPU worker stopped, **inspect_image** recognized a red circle and read the unseen text “WEST 62”. **calculate** then used both prior answers to return 322.4 mm. Removed the unchanged temporary image. The only subsequent change to protected originals was the learning database. |
+| Idle shutdown | Confirmed the Qwen model, projector, CPU placement, natural process exit and stopped status with vision still configured. A private monitoring script initially referenced an absent test variable. Corrected the monitor and verified the same running worker. An earlier isolated Python import failed before backup and was corrected before deployment. |
+| Public release | Downloaded both assets without signing in. Both SHA-256 values matched the table above. The ZIP contained the identical executable, START HERE.txt and SHA256SUMS.txt. Verified signature integrity, timestamp, 378 files plus the manifest against the tag archive. Stable 1.6.3 and original RC5 remained available with unchanged asset hashes. |
 
 ## RC5.2 live comparison
 
@@ -123,7 +135,7 @@ Four [live recovery trials](../tests/verification_recovery.py) also passed, each
 
 ## Reproduction and limits
 
-Use the [manual Windows workflow](../.github/workflows/windows-first-run.yml). **public-rc5** downloads the signed release, **source** builds from the selected checkout, **candidate** builds the pinned RC5.2 source and **upgrade** installs public RC5 and exercises the pinned update and restore. **stable** keeps the older 1.6.3 test separate. Use **chat** for the smaller Unsloth Studio installation with IQ4_XS and missing prerequisites, or **full** for IQ3_XXS. Both use disposable Windows Server images on CPU. No workflow runs automatically on push.
+Use the [manual Windows workflow](../.github/workflows/windows-first-run.yml). **public-rc5** downloads the original signed RC5 release, **source** builds from the selected checkout, **candidate** builds the pinned RC5.2 source and **upgrade** installs public RC5 and exercises the pinned update and restore. **stable** keeps the older 1.6.3 test separate. Use **chat** for the smaller Unsloth Studio installation with IQ4_XS and missing prerequisites, or **full** for IQ3_XXS. Both use disposable Windows Server images on CPU. No workflow runs automatically on push.
 
 The runners use a hash-verified official Unsloth Studio 0.1.942-beta installer. The website returned HTTP 403 to a scripted request on the runner. A direct official download worked. This does not establish what someone sees in their browser.
 

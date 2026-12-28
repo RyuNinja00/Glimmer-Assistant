@@ -1,4 +1,6 @@
-# RC5 Windows installer with Qwen vision
+# Original RC5 Windows installer with Qwen vision
+
+**Historical report for RC5, file version 2.0.0.5.** For the current [RC5.2 download](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2), see the [setup guide](SETUP.md) and [RC5.2 checksums](RC5-VALIDATION.md#identify-rc52). The checksums, buttons and recovery archive below apply to the earlier release.
 
 December 27, 2026 · Windows x64 · Public prerelease
 
