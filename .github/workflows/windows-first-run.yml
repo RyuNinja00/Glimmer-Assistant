@@ -6,7 +6,7 @@ on:
         type: choice
         description: Windows package to test
         default: public-rc5
-        options: [public-rc5, source, stable]
+        options: [public-rc5, source, upgrade, stable]
       profile:
         type: choice
         description: RC5 machine profile (stable still runs both)
@@ -105,11 +105,15 @@ jobs:
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py again'
       - name: Verify the 27 tools, measure the lid and cold-start Qwen
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/rc5_first_tools.py'
-      - uses: actions/checkout@v4
+      - name: Check out the exact RC5.1 application source for the upgrade
+        if: inputs.target == 'upgrade'
+        uses: actions/checkout@v4
         with:
-          path: ui-driver
-          ref: 90084a3d62a72c645920dde460b77f5c549c219e
-          sparse-checkout: tests
+          path: app-source
+          ref: fc866f1a924e2f58a84d30426f0b6b5547bdb130
           persist-credentials: false
+      - name: Upgrade the public app, restart and restore the public app
+        if: inputs.target == 'upgrade'
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py upgrade'
       - name: Find the favorite and paste the sample in Unsloth Studio
-        run: '& "$env:TEST_PYTHON" -u ui-driver/tests/first_screen.py'
+        run: '& "$env:TEST_PYTHON" -u tests/rc5_first_screen.py'

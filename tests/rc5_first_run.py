@@ -113,7 +113,7 @@ def initial():
     print("Clean application state. Free C GB", round(shutil.disk_usage(home).free/1e9,1))
     print("Preinstalled dependencies", "Node",Path("C:/Program Files/nodejs/node.exe").exists(),
           "Python",shutil.which("python"),"py",shutil.which("py"),"winget",shutil.which("winget"))
-    if os.environ["TARGET"] == "public-rc5":
+    if os.environ["TARGET"] in ("public-rc5", "upgrade"):
         exe=fetch(repo+"/releases/download/workshop-v2.0.0-rc.5/Glimmer.exe","Glimmer.exe",
                   "5ea58503057367ff2fa7b072d82c4a57f820dfdc974f7bf966f83b39b2a714e3")
     else:
@@ -270,6 +270,74 @@ def again():
     print("PASS repeat startup from desktop shortcut")
 
 
+def switch_dialog(exe, undo):
+    proc = subprocess.Popen([exe])
+    win = wait_window(proc)
+    check_toggle(win, "Set up or check Qwen vision", 0)
+    button(win, "Restore previous" if undo else "Update Glimmer")
+    question = "Restore the previous app" if undo else "Install 2.0.0-rc.5.1 here?"
+    answer = "Previous app and tools verified." if undo else "Update verified."
+    for expected, choice in [(question, "Yes"), (answer, "OK")]:
+        until = time.monotonic()+150
+        while time.monotonic() < until:
+            for dialog in visible(proc):
+                if dialog.class_name() != "#32770":
+                    continue
+                message = " ".join(captions(dialog))
+                if expected not in message:
+                    raise RuntimeError("Unexpected switch dialog: "+message[:200])
+                button(dialog, choice)
+                for _ in range(40):
+                    if not dialog.is_visible():
+                        break
+                    time.sleep(.1)
+                break
+            else:
+                if proc.poll() is not None:
+                    raise RuntimeError("Launcher exited before confirmation")
+                time.sleep(.5)
+                continue
+            break
+        else:
+            raise RuntimeError("Timed out waiting for switch dialog")
+    assert proc.wait(timeout=15) == 0
+
+
+def upgrade():
+    """Only run after a real installation on this disposable runner."""
+    assert os.environ["TARGET"] == "upgrade" and ready()
+    installed = app/"Glimmer.exe"
+    old = installed.read_bytes()
+    assert hashlib.sha256(old).hexdigest() == "5ea58503057367ff2fa7b072d82c4a57f820dfdc974f7bf966f83b39b2a714e3"
+    source = Path("app-source")
+    subprocess.run([sys.executable, "-I", "-B", "work/windows/build.py"], cwd=source, check=True)
+    exe, = (source/"work/launchcheck").glob("build-*/Glimmer.exe")
+    desk = app/"outputs/Glimmer-Studio"
+    project = desk/"Inbox"/"Upgrade test.txt"
+    with project.open("x") as out:
+        out.write("Keep this project.")
+    prefs = desk/"Research settings.json"
+    prefs.write_text(json.dumps({"safe_search": "moderate"}), encoding="utf8")
+    files = [project, prefs, *(app/"work/studio-install"/name for name in
+             ("server.json", "character.json", "desktop-choice.txt", "baseline.json", "bridge.bin"))]
+    original = [p.read_bytes() for p in files]
+    model = {p: (p.stat().st_size, p.stat().st_mtime_ns) for p in (app/"Models").rglob("*.gguf")}
+    assert len(model) >= 3
+    tools = [studio, "-I", "-B", "-u", "tests/rc5_first_tools.py"]
+    for undo in (False, True):
+        subprocess.run([*tools, "--stop-idle"], check=True, timeout=60)
+        switch_dialog(exe.resolve(), undo)
+        assert installed.read_bytes() == (old if undo else exe.read_bytes())
+        assert (app/"Backup-before-2.0.0-rc.5.1.zip").is_file()
+        again()
+        if not undo:
+            assert (app/"SHA256SUMS").read_bytes() == (source/"SHA256SUMS").read_bytes()
+        assert original == [p.read_bytes() for p in files]
+        assert model == {p: (p.stat().st_size, p.stat().st_mtime_ns) for p in (app/"Models").rglob("*.gguf")}
+        subprocess.run(tools, check=True, timeout=420)
+        print("PASS graphical", "rollback" if undo else "upgrade", "and unchanged settings, models and registration")
+
+
 def diagnostics():
     print("Free GB",round(shutil.disk_usage(home).free/1e9,1))
     print("Models",[(f.name, f.stat().st_size) for f in (app/"Models").glob("*")])
@@ -278,4 +346,4 @@ def diagnostics():
 
 
 {"initial":initial,"prerequisite":prerequisite,"studio":start_studio,"ready":wait_ready,"install":install,
- "again":again,"diagnostics":diagnostics}[phase]()
+ "again":again,"upgrade":upgrade,"diagnostics":diagnostics}[phase]()

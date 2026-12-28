@@ -26,6 +26,16 @@ sid = admin.read(admin.T/"server.json")["id"]
 assert cfg["mcpServers"] == [sid] and card["favorite"]
 assert len([s for s in admin.get(admin.MCP) if s["display_name"]==admin.NAME]) == 1
 assert len([c for c in admin.get(admin.CHAR)["characters"] if c["name"]==admin.NAME]) == 1
+if sys.argv[1:] == ["--stop-idle"]:
+    import controls
+    assert os.environ["GITHUB_REPOSITORY"] == "RyuNinja00/Glimmer-Assistant"
+    assert os.environ["TARGET"] == "upgrade" and os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch"
+    assert admin.bridge.D == base/"outputs/Glimmer-Studio" and not admin.bridge.activity()["active"]
+    controls.stop_local()
+    assert not admin.bridge.probe()
+    print("PASS closed idle test helper on disposable VM")
+    sys.exit(0)
+
 def inspect():
     print("PASS one connector, one favorite, 27 named tools")
     with requests.Session() as session:
