@@ -14,14 +14,15 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("2.0.0.5")]
-[assembly: AssemblyFileVersion("2.0.0.5")]
-[assembly: AssemblyInformationalVersion("2.0.0-rc.5")]
+[assembly: AssemblyVersion("2.0.0.6")]
+[assembly: AssemblyFileVersion("2.0.0.6")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.5.1")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
     const string Guide = Github + "/blob/codex/rc5-validation/docs/SETUP.md";
     const string StableHash = "36FD152FC579B07FC7AD366C6C73DCE1C0B641A1E3BA934181B6F332D2025652";
+    internal const string Backup = "Backup-before-2.0.0-rc.5.1.zip";
     const string DesktopUrl = "https://unsloth.ai/download/windows";
     const string ModelUrl = "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF";
     const string Sample = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.";
@@ -38,7 +39,7 @@ internal sealed class Glimmer : Form {
     internal readonly CheckBox vision;
     readonly LinkLabel desktopLink;
     readonly Button addFiles, results, reddit, activity;
-    readonly Button restore;
+    internal readonly Button restore;
     readonly bool external, upgrade, refreshRestored;
     bool busy, done;
     string Installed {get {return Path.Combine(root,"Glimmer.exe");}}
@@ -77,7 +78,7 @@ internal sealed class Glimmer : Form {
         external = Registered && File.Exists(Installed) &&
             !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
-        Text = "Glimmer Workshop 2.0.0-rc.5";
+        Text = "Glimmer Workshop 2.0.0-rc.5.1";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -140,10 +141,11 @@ internal sealed class Glimmer : Form {
         Add(new Label(),Registered ?
             "An already loaded model always takes priority. To change it, unload it in Unsloth Studio first." :
             "Setup adds a local helper, Chromium and CAD tools. It asks before installing missing Node.js or Python. An already loaded model takes priority.",30,253,545,63);
-        vision = Add(new CheckBox(), Registered && !upgrade ?
+        bool addVision = !Registered || (upgrade && Hash(Installed).Replace("-","")==StableHash);
+        vision = Add(new CheckBox(), !addVision ?
             "Set up or check Qwen vision on CPU (up to 1.93 GB)" :
             "Include on-demand Qwen vision on CPU (1.93 GB from Hugging Face)",30,315,545,28);
-        vision.Checked = !Registered || upgrade;
+        vision.Checked = addVision;
         shortcut = Add(new CheckBox(),"Add a Glimmer Workshop shortcut to my desktop",30,347,540,28);
         shortcut.Checked = !Registered;
         status = Add(new Label(),Registered ? "Ready to start." :
@@ -154,18 +156,17 @@ internal sealed class Glimmer : Form {
         go.BackColor = Color.FromArgb(13,88,110);
         go.ForeColor = Color.White;
         go.Click += async delegate { await Start(); };
-        restore = Add(new Button(),"Restore 1.6.3",387,473,188,43);
-        restore.Visible = external && File.Exists(Path.Combine(root,"Backup-1.6.3.zip"));
-        refreshRestored = upgrade && File.Exists(Path.Combine(root,"Backup-1.6.3.zip"))
-            && Hash(Installed).Replace("-","")==StableHash;
-        if (refreshRestored) restore.Text = "Refresh 21 tools";
+        restore = Add(new Button(),"Restore previous",387,473,188,43);
+        restore.Visible = external && File.Exists(Path.Combine(root,Backup));
+        refreshRestored = upgrade && File.Exists(Path.Combine(root,Backup));
+        if (refreshRestored) restore.Text = "Refresh tools";
         restore.Click += async delegate { await SwitchBuild(true); };
         if (upgrade) {
             go.Text = "Update Glimmer";
-            detail.Text = "Update a signed 1.6.3 installation to the test build. The app checks and backs up changed files. Your projects and settings stay in place.";
+            detail.Text = "Update the original 1.6.3 or public RC5 app. Glimmer checks and backs up changed files. Your projects, settings and models stay in place.";
             model.Enabled = shortcut.Enabled = false;
             status.Text = refreshRestored ?
-                "1.6.3 is installed. Open Unsloth Studio and refresh the 21 tools if needed. Close Workshop before updating." :
+                "After a restore, open Unsloth Studio and refresh tools if needed. To retry an interrupted update, close Workshop and choose Update Glimmer." :
                 "Close Workshop before updating. Other versions and locally edited release files cannot be replaced here.";
         }
         folder = Add(new Button(),"Open folder",219,473,155,43);
@@ -291,9 +292,9 @@ internal sealed class Glimmer : Form {
         if (busy) return;
         bool refresh = undo && refreshRestored;
         bool refreshPending = false;
-        string message = refresh ? "Start the restored Workshop helper and refresh its 21 tools in Unsloth Studio?" :
-            undo ? "Restore 1.6.3 from the local backup? If Unsloth Studio is open, Glimmer will start the restored helper and refresh its 21 tools." :
-            "Install 2.0.0-rc.5 here? Glimmer saves changed 1.6.3 files in Backup-1.6.3.zip. Keep this download to restore them.";
+        string message = refresh ? "Check the restored installation and refresh its tools in Unsloth Studio?" :
+            undo ? "Restore the previous app from the local backup? If Unsloth Studio is open, Glimmer will check the restored tools." :
+            "Install 2.0.0-rc.5.1 here? Glimmer saves changed files in "+Backup+". Keep this download to restore them.";
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;
@@ -314,9 +315,9 @@ internal sealed class Glimmer : Form {
                 string error = (await errors).Trim();
                 proc.WaitForExit();
                 if (undo && proc.ExitCode == 21) {
-                    MessageBox.Show(this,(refresh ? "" : "Restored 1.6.3 files. ")+
-                        "The 21 tools have not been verified. "+(error.Length>0 && error.Length<200 ? error : "")+
-                        "\n\nTo retry, reopen this download and choose Refresh 21 tools.",Text,
+                    MessageBox.Show(this,(refresh ? "" : "Previous app files restored. ")+
+                        "The restored tools have not been verified. "+(error.Length>0 && error.Length<200 ? error : "")+
+                        "\n\nTo retry, reopen this download and choose Refresh tools.",Text,
                         MessageBoxButtons.OK,MessageBoxIcon.Information);
                     refreshPending = true;
                 } else if (proc.ExitCode != 0) {
@@ -336,7 +337,7 @@ internal sealed class Glimmer : Form {
         }
         if (refreshPending) { Close(); return; }
         if (finished) {
-            MessageBox.Show(this, (undo ? "1.6.3 verified with 21 tools. " : "Update verified. ")+
+            MessageBox.Show(this, (undo ? "Previous app and tools verified. " : "Update verified. ")+
                 (visionNote.Length > 0 ? visionNote+"\n\n" : "")+
                 "Open your installed Glimmer Workshop shortcut and start a new chat in Unsloth Studio.");
             Close();

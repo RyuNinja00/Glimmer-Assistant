@@ -10,11 +10,18 @@ import zipfile
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OUT = ROOT/"work/launchcheck/build-2.0.0-rc.5"
+sys.path.insert(0, str(HERE))
+import update
+
+OUT = ROOT/"work/launchcheck"/("build-"+update.BUILD)
 CSC = Path(os.environ["SystemRoot"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
 
 
 def build(smoke=False):
+    launcher = (HERE/"Glimmer.cs").read_text("utf8")
+    if (f'AssemblyInformationalVersion("{update.BUILD}")' not in launcher
+            or f'Backup = "{update.BACKUP}"' not in launcher or update.BASE_EXE.upper() not in launcher):
+        raise RuntimeError("Windows version, rollback filename or stable identity mismatch")
     subprocess.run([sys.executable, "-I", "-B", ROOT/"tests/verify_release.py"], check=True)
     names = ["SHA256SUMS"] + [line.split("  ", 1)[1] for line in
                                (ROOT/"SHA256SUMS").read_text("utf8").splitlines()]

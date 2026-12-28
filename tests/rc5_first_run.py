@@ -47,6 +47,15 @@ def button(window,label):
     print("Button",label)
     candidates[0].click()
 
+def check_toggle(window, label, expected):
+    # WinForms owner-draw returns BM_GETCHECK=0 even when the box is checked.
+    # Read the actual accessibility toggle without clicking or forcing the choice.
+    option, = [c for c in window.children() if c.window_text().startswith(label)]
+    control = Desktop(backend="uia").window(handle=option.handle).wrapper_object()
+    value = control.get_toggle_state()
+    print("Vision toggle", label, value)
+    assert value == expected
+
 def wait_window(proc):
     for _ in range(45):
         for win in visible(proc):
@@ -226,8 +235,7 @@ def install():
     proc=subprocess.Popen([exe],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     win=wait_window(proc)
     combo=next(c for c in win.children() if c.friendly_class_name()=="ComboBox")
-    option, = [c for c in win.children() if c.window_text().startswith("Include on-demand Qwen vision")]
-    assert option.get_check_state()==1
+    check_toggle(win, "Include on-demand Qwen vision", 1)
     combo.select(0 if os.environ.get("QUANT") in ("new-pc","IQ4_XS") else 1)
     button(win,"Try again" if "Try again" in captions(win) else "Set up Glimmer")
     wait_setup(proc,win,first=True)
@@ -255,8 +263,7 @@ def again():
         pid=win.process_id()
         def poll(self):
             return None if instance.is_process_running() else 1
-    option, = [c for c in win.children() if c.window_text().startswith("Set up or check Qwen vision")]
-    assert option.get_check_state()==0
+    check_toggle(win, "Set up or check Qwen vision", 0)
     button(win,"Start Glimmer")
     wait_setup(Launcher(),win)
     button(win,"Close")

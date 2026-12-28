@@ -63,6 +63,30 @@ static class Smoke {
                 File.ReadAllText(visionConfig)!="{\"enabled\":\"off\"}") return 12;
         }
         Console.WriteLine("PASS Qwen checkbox, normal start, explicit retry and disabled settings");
+        // The download is a separate copy. Only this build's backup enables rollback.
+        File.WriteAllText(Path.Combine(retry,"Backup-1.6.3.zip"),"older backup");
+        using (var noBackup = new Glimmer(retry)) {
+            noBackup.ShowInTaskbar = false;
+            noBackup.StartPosition = FormStartPosition.Manual;
+            noBackup.Location = new Point(-8000,-8000);
+            noBackup.Show();
+            if (noBackup.restore.Visible) return 13;
+            noBackup.Close();
+        }
+        File.WriteAllText(Path.Combine(retry,Glimmer.Backup),"new backup");
+        using (var undo = new Glimmer(retry)) {
+            undo.ShowInTaskbar = false;
+            undo.StartPosition = FormStartPosition.Manual;
+            undo.Location = new Point(-8000,-8000);
+            undo.Show();
+            if (!undo.restore.Visible || undo.restore.Text!="Restore previous") return 14;
+            undo.Close();
+        }
+        File.WriteAllText(Path.Combine(retry,"Glimmer.exe"),"different registered installation");
+        using (var recovered = new Glimmer(retry)) {
+            if (recovered.restore.Text!="Refresh tools" || recovered.vision.Checked) return 15;
+        }
+        Console.WriteLine("PASS version-specific backup, restore, refresh and previous Qwen opt-out");
         Console.WriteLine("PASS fresh Workshop SafeSearch off and saved override on retry");
         Console.WriteLine("PASS form, card selection, conflict, extraction and retry");
         using(var proc=Process.Start(Glimmer.Worker(test,"--desktop IQ4_XS --dependencies-only"))) {

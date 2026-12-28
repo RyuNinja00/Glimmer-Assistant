@@ -1,4 +1,4 @@
-"""Offline file switch between the signed Windows 1.6.3 install and this candidate.
+"""Offline file switch between a known published Windows app and this candidate.
 Run from the downloaded launcher's private extraction, never the install being changed.
 The desktop can also reconcile the local tool cache after a successful restore.
 """
@@ -15,13 +15,21 @@ import zipfile
 
 BASE_EXE = "36fd152fc579b07fc7ad366c6c73dce1c0b641a1e3ba934181b6f332d2025652"
 BASE_SUM = "9c3dd86b25d69190a1ce40232bf5fe31ede408d0e7f851cbe272d607ce9a0216"
-BACKUP = "Backup-1.6.3.zip"
+RC5_EXE = "5ea58503057367ff2fa7b072d82c4a57f820dfdc974f7bf966f83b39b2a714e3"
+RC5_SUM = "48858706f2e7f1d3873a1f0bf49af06d712d25d177d4bb941fc8bb56f366b81a"
+# One immutable predecessor list per build. Add a pair only after verifying
+# both files against a published signed payload. Never infer a version by name.
+BUILD = "2.0.0-rc.5.1"
+BACKUP = "Backup-before-" + BUILD + ".zip"
+DESTINATION = "target.json"
 NEW_SETTINGS = {f"outputs/Glimmer-Studio/{feature} settings.json" for feature in ("Learning", "RAG", "Run", "Vision")}
 KEPT = "preserved-setting-names.txt"
 STUDIO = "http://127.0.0.1:8888"
 STABLE_TOOLS = set("list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad "
                    "stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project "
                    "test_page resume_project deep_research shop_compare browser_read project_memory".split())
+RC5_TOOLS = STABLE_TOOLS | {"inspect_image", "search_project", "run_project", "apply_project", "track_task", "import_github"}
+RELEASES = {BASE_EXE: (BASE_SUM, STABLE_TOOLS), RC5_EXE: (RC5_SUM, RC5_TOOLS)}
 
 
 def require(ok, message):
@@ -34,8 +42,18 @@ def digest(data):
 
 
 def hashes(manifest):
-    rows = [line.split("  ", 1) for line in manifest.decode().splitlines()]
-    return {name: sha for sha, name in rows}
+    rows = {}
+    seen = {"sha256sums", "glimmer.exe", BACKUP.casefold(), DESTINATION, KEPT}
+    for line in manifest.decode().splitlines():
+        sha, _, name = line.partition("  ")
+        require(re.fullmatch("[0-9a-f]{64}", sha) and name and name.casefold() not in seen
+                and not any(c in name for c in ":\\\0") and not Path(name).is_absolute()
+                and all(part and part not in (".", "..") and part == part.rstrip(". ")
+                        for part in name.split("/")), "Invalid file list in this build.")
+        rows[name] = sha
+        seen.add(name.casefold())
+    require(rows, "Empty file list.")
+    return rows
 
 
 def current(path):
@@ -66,32 +84,44 @@ def replace(path, data):
 
 def switch(root, package, restore):
     require(root.is_absolute() and root.resolve() == root and not root.is_junction()
-            and root != package and not package.is_relative_to(root), "Check the installation path.")
+            and package.resolve() == package and not root.is_relative_to(package)
+            and not package.is_relative_to(root), "Check the installation path.")
     require(current(root/"work/studio-install/character.json"), "Finish the previous installation first.")
     backup = root/BACKUP
     exists = current(backup) is not None
     require(exists or not restore, "No matching backup here.")
+    launcher = current(package/"Glimmer.exe")
+    new_digest = current(package/"SHA256SUMS")
+    require(launcher and new_digest, "The installer is incomplete.")
+    destination = {"launcher": launcher, "manifest": new_digest}
     preserved = set()
     if exists:
         with zipfile.ZipFile(backup) as saved:
+            require(len(saved.namelist()) == len(set(saved.namelist())) and DESTINATION in saved.namelist()
+                    and json.loads(saved.read(DESTINATION)) == destination,
+                    "Use the exact download that made this backup.")
             old_sum = saved.read("SHA256SUMS")
+            previous_exe = digest(saved.read("Glimmer.exe"))
             if KEPT in saved.namelist():
                 preserved = NEW_SETTINGS.intersection(saved.read(KEPT).decode("utf8").splitlines())
     else:
-        require(current(root/"SHA256SUMS") == BASE_SUM and current(root/"Glimmer.exe") == BASE_EXE,
-                "Only the original signed Glimmer 1.6.3 download can be updated here.")
+        previous_exe = current(root/"Glimmer.exe")
+        require(previous_exe in RELEASES and current(root/"SHA256SUMS") == RELEASES[previous_exe][0],
+                "Use an original supported Glimmer app. Keep this installation and check Setup help.")
         old_sum = (root/"SHA256SUMS").read_bytes()
-    require(digest(old_sum) == BASE_SUM, "The backup manifest differs from 1.6.3.")
+    require(previous_exe in RELEASES and digest(old_sum) == RELEASES[previous_exe][0],
+            "The original app and file list do not match a published release.")
     new_sum = (package/"SHA256SUMS").read_bytes()
+    require(digest(new_sum) == new_digest, "The installer changed during verification.")
     old, new = hashes(old_sum), hashes(new_sum)
     require(old.keys() <= new.keys(), "This update cannot remove existing release files.")
     # A changed factory default must never replace the owner's saved preference.
     preference = "outputs/Glimmer-Studio/Research settings.json"
-    names = sorted(name for name in new if name != preference and new[name] != old.get(name))
+    names = sorted(name for name in new if name != preference and new[name] != old.get(name)
+                   and not (name in NEW_SETTINGS and name in old))
     names += ["SHA256SUMS", "Glimmer.exe"]
-    old.update({"SHA256SUMS": BASE_SUM, "Glimmer.exe": BASE_EXE})
-    new.update({"SHA256SUMS": digest(new_sum), "Glimmer.exe": current(package/"Glimmer.exe")})
-    require(new["Glimmer.exe"], "The new launcher is missing.")
+    old.update({"SHA256SUMS": digest(old_sum), "Glimmer.exe": previous_exe})
+    new.update({"SHA256SUMS": new_digest, "Glimmer.exe": launcher})
     before = {}
     for name in names:
         require((package/name).resolve().is_relative_to(package) and current(package/name) == new[name],
@@ -114,11 +144,17 @@ def switch(root, package, restore):
             temp_path = Path(temp.name)
         try:
             with zipfile.ZipFile(temp_path, "w", zipfile.ZIP_DEFLATED) as saved:
+                saved.writestr(DESTINATION, json.dumps(destination))
                 if preserved:
                     saved.writestr(KEPT, "\n".join(sorted(preserved)))
                 for name in names:
                     if name in old:
                         saved.write(root/name, name)
+            with zipfile.ZipFile(temp_path) as check:
+                require(all(digest(check.read(n)) == old[n] for n in names if n in old),
+                        "Backup did not verify. No program files changed.")
+            with temp_path.open("r+b") as stream:
+                os.fsync(stream.fileno())
             temp_path.rename(backup)
         finally:
             temp_path.unlink(missing_ok=True)
@@ -136,8 +172,8 @@ def switch(root, package, restore):
                 continue
             path = root/name
             require(current(path) == before[name], "A release file changed during the update.")
-            replace(path, source.get(name))
             touched.append(name)
+            replace(path, source.get(name))
             require(current(path) == target.get(name), "Update verification failed.")
     except Exception:
         for name in reversed(touched):
@@ -150,18 +186,26 @@ def switch(root, package, restore):
 def restored_bridge(root):
     """Use the original helper only after checking the signed release and saved backup."""
     require(root.is_absolute() and root.resolve() == root and not root.is_junction()
-            and current(root/"Glimmer.exe") == BASE_EXE and current(root/"SHA256SUMS") == BASE_SUM
-            and current(root/BACKUP), "Expected a restored 1.6.3 installation.")
+            and current(root/BACKUP), "Expected a restored Windows installation.")
+    launcher = current(root/"Glimmer.exe")
+    require(launcher in RELEASES and current(root/"SHA256SUMS") == RELEASES[launcher][0],
+            "Expected a restored release.")
+    with zipfile.ZipFile(root/BACKUP) as saved:
+        require(digest(saved.read("Glimmer.exe")) == launcher and
+                digest(saved.read("SHA256SUMS")) == RELEASES[launcher][0], "Backup and release differ.")
     files = hashes((root/"SHA256SUMS").read_bytes())
     script = "outputs/Glimmer-Studio/bridge.py"
-    require(current(root/script) == files[script], "Restored helper differs from 1.6.3.")
+    require(current(root/script) == files[script], "Restored helper differs from the original release.")
+    for name, sha in files.items():
+        if name.endswith((".py", ".cjs")):
+            require(current(root/name) == sha, "Restored helper differs from the original release.")
     spec = importlib.util.spec_from_file_location("restored_bridge", root/script)
     bridge = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bridge)
     return bridge
 
 
-def reconcile(root, bridge, call):
+def reconcile(root, bridge, call, expected=STABLE_TOOLS):
     """Refresh only the existing, enabled registration. Do not change permissions or the favorite."""
     state = root/"work/studio-install"
     for name in ("character.json", "server.json", "bridge.bin", "baseline.json"):
@@ -184,9 +228,9 @@ def reconcile(root, bridge, call):
     bridge.launch()
     require(bridge.probe(), "Restored helper did not start.")
     result = call(servers+sid+"/refresh", "POST")
-    require(result.get("ok") and result.get("tool_count") == len(STABLE_TOOLS), "Refresh incomplete.")
+    require(result.get("ok") and result.get("tool_count") == len(expected), "Refresh incomplete.")
     tools = call(servers+sid+"/tools")
-    require(len(tools) == len(STABLE_TOOLS) and {t["name"] for t in tools} == STABLE_TOOLS,
+    require(len(tools) == len(expected) and {t["name"] for t in tools} == expected,
             "Unexpected tool list.")
     return ""
 
@@ -208,7 +252,7 @@ def refresh_restored(root):
                 require(response.status_code == 200, "Could not check registration.")
                 return response.json()
 
-            return reconcile(root, bridge, call)
+            return reconcile(root, bridge, call, RELEASES[current(root/"Glimmer.exe")][1])
     except Exception:
         return "Check your saved Workshop connector and assistant in Unsloth Studio."
 
@@ -230,7 +274,7 @@ def main(action, root):
         if note:
             print(note, file=sys.stderr)
             return 21  # Dedicated desktop status. Python also uses 2 for startup errors.
-        print("Verified 21 restored tools.")
+        print("Verified the restored tool list.")
     return 0
 
 

@@ -43,6 +43,16 @@ class Refresh(unittest.TestCase):
     def reconcile(self):
         return update.reconcile(self.root, self.bridge, self.call)
 
+    def test_restoring_the_rc5_catalog(self):
+        with self.assertRaises(ValueError):
+            update.reconcile(self.root, self.bridge, self.call, update.RC5_TOOLS)
+        self.replies["POST", "/api/mcp/servers/server1/refresh"]["tool_count"] = 27
+        self.tools[:] = [{"name": name} for name in sorted(update.RC5_TOOLS)]
+        self.assertEqual(update.reconcile(self.root, self.bridge, self.call, update.RC5_TOOLS), "")
+        self.tools[-1] = self.tools[0]
+        with self.assertRaises(ValueError):
+            update.reconcile(self.root, self.bridge, self.call, update.RC5_TOOLS)
+
     def test_exact_registration_and_one_refresh(self):
         self.assertEqual(self.reconcile(), "")
         self.assertEqual(self.requests, list(self.replies))
