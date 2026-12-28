@@ -4,6 +4,8 @@ Updated December 27, 2026. Read [AGENTS.md](AGENTS.md) before editing. Older han
 
 ## Public RC5 Windows preview · December 27
 
+The [initial graphical upgrade trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52198207551) stopped at the same cold-start assertion on **public RC5** before updating. That job cannot establish a regression in the new installer. Collect pre-update, post-update and restored tool results separately, retain each failure and run the UI check independently after a successful shortcut launch. A diagnostic with a separate 120-second startup setting never substitutes for the normal checks. On Windows, run `tests/harness_workers_live.py --cold-recovery MODEL PROJECTOR` with the official Qwen files for the local timeout, cleanup and retry exercise. No installed settings change.
+
 The [first IQ4_XS trial](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/52197204768) with the RC5.1 source verified initial setup, missing prerequisites, registration, restart and CAD. A cold vision assertion failed. The cleanup assertion also failed and no inference timing or failure category was recorded. The manual **candidate** target uses the pinned source and a revised measurement driver. Both cold starts must return the expected observation and confirm process exit. A successful retry cannot erase the first failure.
 
 The older hosted UI check proved the favorite was visible but did not require the sample to be pasted. Unsloth Studio showed **Start new chat**. The RC5 driver now recognizes that button and requires the copied question to appear in the editor. It does not send a message. The pinned stable job is unchanged.

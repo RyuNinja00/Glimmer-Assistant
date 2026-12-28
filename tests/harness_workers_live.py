@@ -1,5 +1,6 @@
 """Opt-in real CPU worker checks with existing GGUFs and temporary settings only."""
 import argparse
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -86,12 +87,58 @@ def pictures(root, model, projector):
         raise SystemExit("Vision validation incomplete or incorrect")
 
 
+def cold_recovery(root, model, projector):
+    """Simulate a readiness timeout, then use the unmodified CPU startup and request budgets twice."""
+    import psutil
+    release = json.loads((ROOT/"evidence/qwen-vision.json").read_bytes())["files"]
+    for p in (model, projector):
+        with p.open("rb") as f:
+            assert hashlib.file_digest(f, "sha256").hexdigest() == release[p.name]["sha256"]
+    path = root/"cpu-start.json"
+    cfg = vision.load_settings(ROOT/"outputs/Glimmer-Studio/Vision settings.json")
+    assert cfg["device"] == "cpu" and cfg["backend"] == "llama_server" and not cfg["endpoint_url"]
+    cfg.update(model_path=str(model), mmproj_path=str(projector))
+    vision.save_settings(dict(cfg, startup_timeout_seconds=5), path)
+    manager = vision.VisionManager(settings_path=path, models_dir=root)
+    def probe(index):
+        image = Image.new("RGB", (440,280), "white")
+        ImageDraw.Draw(image).rectangle((50,20,360,200), fill="red")
+        image.putpixel((0,0), (200+index,222,222))
+        data = io.BytesIO()
+        image.save(data, "PNG")
+        return manager.inspect_bytes(data.getvalue(), "Is the rectangle red?", "verify")
+    try:
+        # The worker process is real. Only the readiness response is made unavailable.
+        with patch.object(manager, "_http_json", return_value=(503,b"{}")):
+            error = probe(0)
+        assert error["status"] == "vision_error" and "timed out waiting for readiness" in error["reason"]
+        state = manager.status()
+        assert state["worker_state"] == "stopped" and not state["active_requests"] and not state["process_id"]
+        assert state["last_stopped_pid"] and not psutil.pid_exists(state["last_stopped_pid"])
+        assert manager.unload()["exit_confirmed"] is None  # already stopped on the error path
+        print("PASS simulated readiness timeout, automatic cleanup, no stranded worker")
+        vision.save_settings(cfg, path)
+        for index in (0, 1):
+            result = probe(index)
+            stopped = manager.unload()
+            print("Cold CPU trial", index+1, result["status"], result.get("verdict"),
+                  "load_ms", result.get("load_ms"), "inference_ms", result.get("inference_ms"))
+            assert result["visually_verified"] and result["verdict"] == "match" and result["cold_start"]
+            assert stopped["exit_confirmed"] and not psutil.pid_exists(stopped["process_id"])
+        print("PASS recovery on identical image, second cold start and verified exits")
+    finally:
+        manager.unload()
+
+
 if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Assertions required")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--embedding", type=Path)
     parser.add_argument("--vision", type=Path, nargs=2, metavar=("MODEL", "PROJECTOR"))
+    parser.add_argument("--cold-recovery", type=Path, nargs=2, metavar=("MODEL", "PROJECTOR"))
     args = parser.parse_args()
-    if not args.embedding and not args.vision:
+    if not args.embedding and not args.vision and not args.cold_recovery:
         parser.error("Specify --embedding and/or --vision")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
@@ -102,3 +149,5 @@ if __name__ == "__main__":
                 embeddings(root, args.embedding.resolve(strict=True))
             if args.vision:
                 pictures(root, *(p.resolve(strict=True) for p in args.vision))
+            if args.cold_recovery:
+                cold_recovery(root, *(p.resolve(strict=True) for p in args.cold_recovery))

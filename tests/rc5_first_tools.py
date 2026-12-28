@@ -100,7 +100,43 @@ def inspect():
         trials = [cold_probe(0)]
         if os.environ["TARGET"] == "candidate" or not trials[0]:
             trials.append(cold_probe(1))
-        assert all(trials), f"Cold vision or worker shutdown failed: {trials}"
+        if not all(trials):
+            diagnose(image)
+            raise AssertionError(f"Cold vision or worker shutdown failed: {trials}")
         print("PASS Qwen hashes, cold CPU inference and worker shutdown")
+
+
+def diagnose(image):
+    """Measure an isolated slow start without modifying the installation or retrying the main assertion."""
+    import io
+    import tempfile
+    import vision_worker as vision
+    with tempfile.TemporaryDirectory() as scratch:
+        config = Path(scratch)/"cpu-test.json"
+        settings = vision.load_settings(base/"outputs/Glimmer-Studio/Vision settings.json")
+        assert settings["device"] == "cpu" and not settings["endpoint_url"]
+        vision.save_settings(dict(settings, startup_timeout_seconds=120), config)
+        worker = vision.VisionManager(settings_path=config, models_dir=base/"Models/Vision")
+        data = io.BytesIO()
+        image.save(data, "PNG")
+        http = worker._http_json
+        statuses = {}
+        def sample(*args, **kwargs):
+            try:
+                status, content = http(*args, **kwargs)
+            except OSError as exc:
+                key = type(exc).__name__
+                statuses[key] = statuses.get(key, 0)+1
+                raise
+            statuses[status] = statuses.get(status, 0)+1
+            return status, content
+        worker._http_json = sample
+        try:
+            result = worker.inspect_bytes(data.getvalue(), "Is the rectangle red?", "verify")
+            print("Diagnostic only, 120 s startup budget", result["status"], result.get("verdict"),
+                  "load_ms", result.get("load_ms"), "total_ms", result.get("total_ms"), "HTTP outcomes", statuses)
+        finally:
+            print("Diagnostic worker", worker.unload()["worker_state"])
+
 
 inspect()

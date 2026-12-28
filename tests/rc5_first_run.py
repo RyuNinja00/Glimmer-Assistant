@@ -325,6 +325,14 @@ def upgrade():
     model = {p: (p.stat().st_size, p.stat().st_mtime_ns) for p in (app/"Models").rglob("*.gguf")}
     assert len(model) >= 3
     tools = [studio, "-I", "-B", "-u", "tests/rc5_first_tools.py"]
+    # Collect each tool result independently. A failed cold start on the
+    # public app must not prevent testing the upgrade or the restore.
+    failures = []
+    def check_tools(stage):
+        if subprocess.run(tools, timeout=600).returncode:
+            failures.append(stage)
+            print("FAIL tool checks", stage)
+    check_tools("public")
     for undo in (False, True):
         subprocess.run([*tools, "--stop-idle"], check=True, timeout=60)
         switch_dialog(exe.resolve(), undo)
@@ -335,8 +343,9 @@ def upgrade():
             assert (app/"SHA256SUMS").read_bytes() == (source/"SHA256SUMS").read_bytes()
         assert original == [p.read_bytes() for p in files]
         assert model == {p: (p.stat().st_size, p.stat().st_mtime_ns) for p in (app/"Models").rglob("*.gguf")}
-        subprocess.run(tools, check=True, timeout=420)
         print("PASS graphical", "rollback" if undo else "upgrade", "and unchanged settings, models and registration")
+        check_tools("restored" if undo else "upgraded")
+    assert not failures, f"Tool checks failed at these stages: {failures}"
 
 
 def diagnostics():

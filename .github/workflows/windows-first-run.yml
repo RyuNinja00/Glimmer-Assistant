@@ -109,11 +109,14 @@ jobs:
         if: failure()
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py diagnostics'
       - name: Check desktop shortcut
+        id: rc5_shortcut
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py again'
       - name: Verify the 27 tools, measure the lid and cold-start Qwen
+        if: inputs.target != 'upgrade'
         run: '& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B -u tests/rc5_first_tools.py'
-      - name: Upgrade the public app, restart and restore the public app
+      - name: Check tools before and after upgrade, restart and restore
         if: inputs.target == 'upgrade'
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_run.py upgrade'
       - name: Find the favorite and paste the sample in Unsloth Studio
+        if: "!cancelled() && steps.rc5_shortcut.outcome == 'success'"
         run: '& "$env:TEST_PYTHON" -u tests/rc5_first_screen.py'
