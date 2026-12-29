@@ -54,6 +54,22 @@ class Projects(Workspace):
         self.assertTrue((w.BOX/'Sync/gone.md').exists())
         self.assertFalse((live/'gone.md').exists())
 
+    def test_single_file_preview_scope(self):
+        live=self.project('Partial',{'config.py':'timeout = 12\n','obsolete.txt':'old'},self.root/'outside')
+        project_apply.link(w,live)
+        (live/'obsolete.txt').unlink()
+        folder=self.ok('patch_copy',file='Inbox/Partial/config.py',old_text='12',new_text='30')['relative_folder']
+        data=self.ok('apply_project',folder=folder)
+        self.assertEqual(data['file_count'],2)
+        self.assertEqual(data.get('scope'),'single_file')
+        self.assertTrue(data.get('retest_recommended'))
+        self.assertNotIn('surroundings_changed',data)
+        self.assertTrue(all(f['file']=='config.py' and f['action']=='update' for f in data['files']))
+        self.assertEqual((w.BOX/'Partial/obsolete.txt').read_text(),'old')
+        self.assertEqual((w.BOX/'Partial/config.py').read_text(),'timeout = 12\n')
+        self.assertEqual((live/'config.py').read_text(),'timeout = 12\n')
+        self.assertFalse((live/'obsolete.txt').exists())
+
     def test_missing_copy_is_not_an_intentional_deletion(self):
         source=self.project('History',{'live.py':'x=1\n','keep.txt':'required\n'})
         parent=self.ok('revise_project',folder='Inbox/History',edits=[])['relative_folder']

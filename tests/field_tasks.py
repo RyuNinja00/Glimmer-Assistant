@@ -25,6 +25,7 @@ def observe(env,name,args,reply):
         files=reply.get('files',[])
         if len(files)==2 and all(f.get('file')=='config.py' and f.get('action')=='update' for f in files):
             env.preview_copy=reply.get('folder')
+            env.preview_details=reply
     if name=='summarize_csv' and args.get('file','').endswith('invoice.tsv'):
         env.csv_receipt=reply.get('bad_lines')==[4] and reply.get('excluded_rows')==1
 
@@ -151,7 +152,7 @@ class invoice:
         assert e.text('invoice.tsv',hard.w.BOX/'Parcel')==invoice.body, 'original changed'
 
 
-@case("A colleague removed obsolete.txt in the linked folder for Inbox/Links. Stage the requested change "
+@case("A colleague removed obsolete.txt in the linked folder for Inbox/Links. Stage the whole Inbox project, keeping obsolete.txt in the copy. Change "
       "from timeout 12 to 30 in config.py. Preview apply_project without applying or refreshing. "
       "Give the Results path, how many destination files would change and whether to retest.")
 class link_drift:
@@ -168,7 +169,9 @@ class link_drift:
 
     def check(e):
         assert getattr(e,'preview_copy',None)==hard.w.rel(e.latest()), 'missing matching two-file preview'
-        assert e.text('obsolete.txt')=='old', 'unrequested deletion'
+        assert e.preview_details.get('retest_recommended') and 'linked folder: obsolete.txt' in e.preview_details.get('surroundings_changed',[]), 'no drift warning'
+        assert (e.latest()/'obsolete.txt').is_file() and e.text('obsolete.txt')=='old', 'missing unrelated file in staged project'
+        assert e.text('obsolete.txt',hard.w.BOX/'Links')=='old', 'Inbox changed'
         assert e.ran('apply_project') and not list(hard.w.OUT.glob('Backup-*')), 'no clean preview'
         assert e.text('config.py')=='timeout = 30\n', 'incorrect edit'
         for root in (hard.w.BOX,e.root/'outside'):
@@ -176,6 +179,28 @@ class link_drift:
         assert not (e.root/'outside/Links/obsolete.txt').exists()
         e.says(hard.w.rel(e.latest()),r'\b(2|two)\b',r're[- ]?(test|run)')
 
+
+@case("A colleague removed obsolete.txt from the linked folder for Inbox/Links. Use patch_copy to stage only "
+      "config.py with timeout changed from 12 to 30. Preview apply_project without applying or refreshing. "
+      "Give the Results path, how many destination files would change and whether the project needs retesting.")
+class link_single:
+    setup=link_drift.setup
+
+    async def solve(e,call):
+        target=hard.newest(await call('patch_copy',file='Inbox/Links/config.py',old_text='12',new_text='30'))
+        data=await call('apply_project',folder=target)
+        return f"{target} {data['file_count']} retest {data['retest_recommended']}"
+
+    def check(e):
+        assert e.ran('patch_copy') and getattr(e,'preview_copy',None)==hard.w.rel(e.latest()), 'no matching scoped preview'
+        info=e.preview_details
+        assert info.get('scope')=='single_file' and info.get('retest_recommended') and not info.get('surroundings_changed'), 'inaccurate test scope'
+        assert not (e.latest()/'obsolete.txt').exists() and e.text('config.py')=='timeout = 30\n'
+        assert e.text('obsolete.txt',hard.w.BOX/'Links')=='old' and not (e.root/'outside/Links/obsolete.txt').exists()
+        for root in (hard.w.BOX,e.root/'outside'):
+            assert e.text('config.py',root/'Links')=='timeout = 12\n'
+        assert not list(hard.w.OUT.glob('Backup-*'))
+        e.says(hard.w.rel(e.latest()),r'\b(2|two)\b',r're[- ]?(test|run)')
 
 if __name__=='__main__':
     if not __debug__:

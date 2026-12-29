@@ -122,6 +122,8 @@ def plan_changes(w, folder):
         w.owned(target)
         name = parts[1] if len(parts) > 1 and (w.BOX/parts[1]).is_dir() else ''
         within = '/'.join(target.relative_to(w.BOX/name).parts) if name else ''
+        if single and name:
+            record = dict(record, single_file_project=True)
     else:
         name = w.clean(record['project'])
         target, within = w.BOX/name, ''
@@ -497,6 +499,9 @@ def register(w):
             if record.get('retest_recommended'):
                 result.update(retest_recommended=True, surroundings_changed=record['surroundings_changed'],
                               warning='Other files changed. Any tests cover the earlier copy. Refresh, stage and retest against current files.')
+            elif record.get('single_file_project'):
+                result.update(scope='single_file', retest_recommended=True,
+                              warning='Only one file was staged. Other project files were not compared. Retest the change in the current project.')
             if conflicts:
                 raise w.Feedback('Nothing was applied. '+'; '.join(conflicts[:6])+'. Read the current file, then stage the change again from the project.')
             if not changes:
