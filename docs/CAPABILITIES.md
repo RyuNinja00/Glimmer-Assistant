@@ -2,6 +2,15 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## Owner upgrade · December 28, 2026
+
+The owner approved all six pending decisions in the earlier handoff. See [usage, test limits and recovery](OWNER-UPGRADE.md) and [results](../evidence/owner-upgrade.json) for the follow-up to source `8f9d879`. This is a local update. The earlier status and decisions below describe their original dates.
+
+- Compact discovery merges five pairs while retaining direct calls by earlier names. Classic mode remains available. The final compact model comparison tied at 8/8 and used fewer calls. First-pass compact instructions used extra turns and were revised.
+- Personal memory stores only explicit cross-project facts under a separate local key space. Existing project preferences remain scoped. No personal notes were seeded into the owner's installation. GitHub.cmd provides checkout and branch operations, with a fresh interactive decision for every push and draft PR.
+- Public documentation paths and policy lookups follow the updated reader behavior. The original test that treated a 403 on robots.txt as a page denial was replaced with separate policy, server error and page denial cases. Policy-host redirects retain destination checks.
+- The private historical benchmark has a revision-separated evaluation set and stays outside the source release. The public test suite adds owner control checks and synthetic model tasks. No external publication or model change was performed.
+
 ## Project reliability · December 28, 2026
 
 The owner requested independent improvements using the December 28 plan. Development was local on `dev/project-reliability` from `6a2be65`. The [change guide](PROJECT-RELIABILITY.md) covers behavior, configuration, exceptions, test scope and rollback. See the [measurements](../evidence/project-reliability.json) and [pending decisions](../HANDOFF.md#next-in-order).

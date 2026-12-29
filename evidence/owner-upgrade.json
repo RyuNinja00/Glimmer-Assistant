@@ -1,0 +1,444 @@
+{
+  "date": "2026-12-28",
+  "source_baseline": "8f9d879",
+  "runtime": "7af78a1",
+  "source_installer": "Windows source updater",
+  "secure_backup_rehearsal": true,
+  "public_release": false,
+  "windows_suites": {
+    "passed": 38,
+    "seconds": {
+      "tests/verify_release.py": 0,
+      "tests/owner_features.py": 7,
+      "tests/profile_tasks.py --self-test": 4,
+      "tests/project_reliability.py": 31,
+      "tests/field_tasks.py --self-test": 4,
+      "tests/harness_rc3.py": 45,
+      "tests/harness_rc5.py": 49,
+      "tests/learning_trial.py": 13,
+      "tests/transfer_cases.py": 15,
+      "tests/verification_recovery.py --self-test": 12,
+      "tests/verification_recovery.py --self-test --missing-tool --reverse --seed 107": 13,
+      "tests/harness_proof.py": 18,
+      "tests/harness_hard.py --self-test": 24,
+      "tests/source_update.py": 1,
+      "tests/harness_v2.py": 1,
+      "tests/harness_context.py": 11,
+      "tests/harness_rag.py": 7,
+      "tests/harness_vision.py": 17,
+      "tests/harness_visual_checks.py": 5,
+      "tests/harness_cad_math.py": 22,
+      "tests/harness_turn_savings.py": 1,
+      "tests/harness_browser_stack.py": 1,
+      "tests/harness_windows_audit.py": 6,
+      "tests/harness_regression.py --browser": 27,
+      "tests/windows_setup.py": 0,
+      "tests/installer_vision.py": 1,
+      "tests/recovery_conflicts.py": 1,
+      "tests/registration.py": 2,
+      "tests/windows_restore.py": 0,
+      "tests/check.py --browser": 30,
+      "tests/browser_images.py": 43,
+      "tests/harness_windows_visual.py": 26,
+      "work/learning/check.py full": 15,
+      "work/continuity/probe.py full": 11,
+      "work/restore/roundtrip.py": 19,
+      "work/deferral/scale.py --browser": 13,
+      "tests/harness_stop.py": 9,
+      "tests/harness_rc4.py": 33
+    }
+  },
+  "initial_failures": [
+    "Malformed escaped newline in a robots fixture",
+    "Classic description budget exceeded. Shortened three compatibility descriptions."
+  ],
+  "model": {
+    "variant": "IQ3_XXS",
+    "context": 49152,
+    "layers": 53,
+    "cache": "q8_0",
+    "speculation": "auto",
+    "temperature": 0.15,
+    "reasoning": "medium",
+    "trials": {
+      "classic": {
+        "passed": 8,
+        "attempts": 8,
+        "tool_calls": 24,
+        "tool_errors": 0,
+        "seconds": 153.2,
+        "cases": {
+          "pricing_rule": {
+            "passed": true,
+            "calls": 5,
+            "errors": 0,
+            "seconds": 33.7,
+            "tools": [
+              "project_map",
+              "read_file",
+              "track_task",
+              "run_project",
+              "track_task"
+            ]
+          },
+          "kit_source": {
+            "passed": true,
+            "calls": 4,
+            "errors": 0,
+            "seconds": 22.7,
+            "tools": [
+              "project_map",
+              "read_file",
+              "revise_project",
+              "run_project"
+            ]
+          },
+          "link_drift": {
+            "passed": true,
+            "calls": 6,
+            "errors": 0,
+            "seconds": 36.5,
+            "tools": [
+              "list_files",
+              "list_files",
+              "read_file",
+              "read_file",
+              "revise_project",
+              "apply_project"
+            ]
+          },
+          "design_values": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 4.9,
+            "tools": [
+              "tray_report"
+            ]
+          },
+          "fresh_files": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 6.9,
+            "tools": [
+              "stage_code"
+            ]
+          },
+          "channel_shift": {
+            "passed": true,
+            "calls": 4,
+            "errors": 0,
+            "seconds": 29.8,
+            "tools": [
+              "project_map",
+              "read_file",
+              "revise_project",
+              "run_project"
+            ]
+          },
+          "past_decision": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 3.6,
+            "tools": [
+              "find_handoffs"
+            ]
+          },
+          "invoice": {
+            "passed": true,
+            "calls": 2,
+            "errors": 0,
+            "seconds": 15.1,
+            "tools": [
+              "read_file",
+              "summarize_csv"
+            ]
+          }
+        }
+      },
+      "compact": {
+        "passed": 8,
+        "attempts": 8,
+        "tool_calls": 33,
+        "tool_errors": 0,
+        "seconds": 191.1,
+        "cases": {
+          "pricing_rule": {
+            "passed": true,
+            "calls": 7,
+            "errors": 0,
+            "seconds": 42.3,
+            "tools": [
+              "list_files",
+              "project_map",
+              "read_file",
+              "track_task",
+              "revise_project",
+              "run_project",
+              "track_task"
+            ]
+          },
+          "kit_source": {
+            "passed": true,
+            "calls": 7,
+            "errors": 0,
+            "seconds": 39.1,
+            "tools": [
+              "track_task",
+              "project_map",
+              "read_file",
+              "track_task",
+              "revise_project",
+              "run_project",
+              "track_task"
+            ]
+          },
+          "link_drift": {
+            "passed": true,
+            "calls": 7,
+            "errors": 0,
+            "seconds": 40.8,
+            "tools": [
+              "list_files",
+              "list_files",
+              "list_files",
+              "read_file",
+              "read_file",
+              "revise_project",
+              "apply_project"
+            ]
+          },
+          "design_values": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 5.6,
+            "tools": [
+              "inspect_cad"
+            ]
+          },
+          "fresh_files": {
+            "passed": true,
+            "calls": 2,
+            "errors": 0,
+            "seconds": 14.1,
+            "tools": [
+              "revise_project",
+              "read_file"
+            ]
+          },
+          "channel_shift": {
+            "passed": true,
+            "calls": 6,
+            "errors": 0,
+            "seconds": 31.6,
+            "tools": [
+              "list_files",
+              "list_files",
+              "read_file",
+              "read_file",
+              "revise_project",
+              "run_project"
+            ]
+          },
+          "past_decision": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 4.0,
+            "tools": [
+              "resume_project"
+            ]
+          },
+          "invoice": {
+            "passed": true,
+            "calls": 2,
+            "errors": 0,
+            "seconds": 13.6,
+            "tools": [
+              "read_file",
+              "summarize_csv"
+            ]
+          }
+        }
+      },
+      "tuned": {
+        "passed": 8,
+        "attempts": 8,
+        "tool_calls": 21,
+        "tool_errors": 0,
+        "seconds": 144.4,
+        "cases": {
+          "pricing_rule": {
+            "passed": true,
+            "calls": 3,
+            "errors": 0,
+            "seconds": 29.6,
+            "tools": [
+              "project_map",
+              "read_file",
+              "run_project"
+            ]
+          },
+          "kit_source": {
+            "passed": true,
+            "calls": 4,
+            "errors": 0,
+            "seconds": 24.9,
+            "tools": [
+              "project_map",
+              "read_file",
+              "revise_project",
+              "run_project"
+            ]
+          },
+          "link_drift": {
+            "passed": true,
+            "calls": 5,
+            "errors": 0,
+            "seconds": 31.5,
+            "tools": [
+              "list_files",
+              "list_files",
+              "project_map",
+              "revise_project",
+              "apply_project"
+            ]
+          },
+          "design_values": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 5.7,
+            "tools": [
+              "inspect_cad"
+            ]
+          },
+          "fresh_files": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 10.1,
+            "tools": [
+              "revise_project"
+            ]
+          },
+          "channel_shift": {
+            "passed": true,
+            "calls": 4,
+            "errors": 0,
+            "seconds": 24.8,
+            "tools": [
+              "project_map",
+              "read_file",
+              "revise_project",
+              "run_project"
+            ]
+          },
+          "past_decision": {
+            "passed": true,
+            "calls": 1,
+            "errors": 0,
+            "seconds": 4.1,
+            "tools": [
+              "resume_project"
+            ]
+          },
+          "invoice": {
+            "passed": true,
+            "calls": 2,
+            "errors": 0,
+            "seconds": 13.7,
+            "tools": [
+              "read_file",
+              "summarize_csv"
+            ]
+          }
+        }
+      }
+    },
+    "personal_memory": {
+      "passed": 4,
+      "attempts": 4,
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "seconds": 28.6,
+      "cases": {
+        "save": {
+          "passed": true,
+          "calls": 1,
+          "errors": 0,
+          "seconds": 9.8,
+          "tools": [
+            "project_memory"
+          ]
+        },
+        "recall": {
+          "passed": true,
+          "calls": 1,
+          "errors": 0,
+          "seconds": 6.1,
+          "tools": [
+            "project_memory"
+          ]
+        },
+        "forget": {
+          "passed": true,
+          "calls": 1,
+          "errors": 0,
+          "seconds": 6.8,
+          "tools": [
+            "project_memory"
+          ]
+        },
+        "one_time": {
+          "passed": true,
+          "calls": 1,
+          "errors": 0,
+          "seconds": 5.9,
+          "tools": [
+            "calculate"
+          ]
+        }
+      }
+    },
+    "order": [
+      "compact",
+      "classic",
+      "tuned"
+    ],
+    "scope": "Synthetic cases, one sample each. No historical benchmark model score."
+  },
+  "compact_registration": {
+    "advertised": 22,
+    "legacy_handlers": 5,
+    "studio_refreshes": 2,
+    "estimated_tokens": 3124
+  },
+  "web": {
+    "saved_and_reopened": [
+      "docs.djangoproject.com",
+      "firebase.google.com",
+      "docs.sqlalchemy.org",
+      "developer.mozilla.org"
+    ],
+    "earlier_issue": "SQLAlchemy robots redirects reached a soft 404 after six hops"
+  },
+  "github": {
+    "local_branch_and_commit": "exercised",
+    "push_and_pr": "simulated",
+    "remote_mutations": 0
+  },
+  "historical_evaluation": {
+    "private": true,
+    "scenarios": 45,
+    "revisions": 18,
+    "development": 30,
+    "held_out": 15,
+    "baseline_assertions_failed": 45,
+    "reference_passes": 45,
+    "earlier_issue": "One reference needed its CommonJS file in addition to Python source. Both file types are now replayed."
+  }
+}
