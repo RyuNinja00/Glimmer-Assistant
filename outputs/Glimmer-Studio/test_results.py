@@ -79,6 +79,28 @@ def additional(text):
         failed,skipped,total = (sum(int(r[k]) for r in dotnet) for k in (1,3,4))
         return result('dotnet',total,failed,skipped,re.search(r'(?m)^\s*Failed ([^\n]+)',text))
 
+    # VSTest 16.7 emits separate lines. Its failure marker can arrive on
+    # stderr before or after the counts, so verify both parts independently.
+    blocks = re.findall(r'(?m)^Total tests: *(\d{1,9}) *\n'
+                        r'((?:[ \t]+(?:Passed|Failed|Skipped): *\d{1,9} *(?:\n|\Z)){1,3})',text)
+    if blocks:
+        markers = re.findall(r'(?m)^Test Run (Successful|Failed)\. *$',text)
+        if len(markers)!=len(blocks):
+            return None
+        total = failed = skipped = failures = 0
+        for n, block in blocks:
+            counts = re.findall(r'(Passed|Failed|Skipped): *(\d{1,9})', block)
+            values = {k:int(v) for k,v in counts}
+            if len(values)!=len(counts) or sum(values.values())!=int(n):
+                return None
+            total += int(n)
+            failed += values.get('Failed',0)
+            skipped += values.get('Skipped',0)
+            failures += bool(values.get('Failed'))
+        if markers.count('Failed')!=failures:
+            return None
+        return result('dotnet',total,failed,skipped,re.search(r'(?m)^ +(?:X|Failed) ([^\n]+)',text))
+
     # Default Go output counts packages. Avoid claiming individual test counts.
     packages = re.findall(r'(?m)^(ok|FAIL)[ \t]+\S+[ \t]+(?:[\d.]+s|\(cached\))(?:[ \t]+coverage: .*)?[ \t]*$',text)
     if packages:

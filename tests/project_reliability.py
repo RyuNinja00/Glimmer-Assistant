@@ -152,6 +152,19 @@ class Projects(Workspace):
         self.assertFalse(test_results.summary("ok  \tapp\t0.001s [no tests to run]"))
 
 
+    def test_vstest_console(self):
+        success = 'Test Run Successful.\r\nTotal tests: 1\r\n     Passed: 1\r\n Total time: 0.7723 Seconds'
+        failure = '  X Sample.Check [10ms]\nTotal tests: 1\n     Failed: 1\nTest Run Failed.\n Total time: 0.7371 Seconds'
+        self.assertEqual(test_results.summary(success),
+                         dict(runner='dotnet',total=1,failed=0,passed=1,skipped=0))
+        self.assertEqual(test_results.summary(failure)['failed'],1)
+        self.assertEqual(test_results.summary(success+'\n'+failure)['failed'],1)
+        self.assertTrue(project_run.test_failure(failure))
+        self.assertFalse(test_results.summary('No test is available in Sample.dll.'))
+        self.assertFalse(test_results.summary(success.replace('tests: 1','tests: 2')))
+        self.assertFalse(test_results.summary('Total tests: 1\n     Passed: 1'))
+        self.assertFalse(test_results.summary(failure.replace('Run Failed','Run Successful')))
+
     def test_isolated_python(self):
         import importlib.util
         if importlib.util.find_spec('pytest') is None:
