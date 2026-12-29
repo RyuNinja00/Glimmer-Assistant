@@ -312,6 +312,12 @@ def refresh(w, project):
         path = inside(target, name)
         before = current(path)
         if before != data:
+            # Refresh has a common ancestor only for files this link has actually synchronized.
+            expected = known.get(name)
+            if expected and before is not None and w.digest(before) != expected:
+                if w.digest(data) == expected:
+                    continue
+                raise w.Feedback(f'Nothing refreshed. Both copies of {name} changed. Compare them and resolve the difference first')
             changes.append(dict(place='Inbox', path=path, name=name, before=before, after=data))
     # Never infer a deletion from a skipped entry, a link or an Inbox-only addition.
     for name, sha in known.items():
@@ -322,7 +328,9 @@ def refresh(w, project):
             continue
         path = inside(target, name)
         before = current(path)
-        if before is not None and w.digest(before) == sha:
+        if before is not None and w.digest(before) != sha:
+            raise w.Feedback(f'Nothing refreshed. {name} was edited in Inbox and removed in the linked folder. Compare both copies first')
+        if before is not None:
             changes.append(dict(place='Inbox', path=path, name=name, before=before, after=None))
     return changes
 

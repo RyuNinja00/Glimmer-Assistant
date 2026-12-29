@@ -54,6 +54,33 @@ class Projects(Workspace):
         self.assertTrue((w.BOX/'Sync/gone.md').exists())
         self.assertFalse((live/'gone.md').exists())
 
+    def test_missing_copy_is_not_an_intentional_deletion(self):
+        source=self.project('History',{'live.py':'x=1\n','keep.txt':'required\n'})
+        parent=self.ok('revise_project',folder='Inbox/History',edits=[])['relative_folder']
+        (w.OUT.parent/parent/'keep.txt').unlink()
+        self.fails('revise_project','keep.txt',folder=parent,edits=[dict(file='live.py',old='1',new='2')])
+        self.assertEqual((source/'keep.txt').read_text(),'required\n')
+        removed=self.ok('revise_project',folder='Inbox/History',edits=[dict(file='keep.txt',delete=True)])['relative_folder']
+        child=self.ok('revise_project',folder=removed,edits=[dict(file='live.py',old='1',new='2')])['relative_folder']
+        receipt=self.ok('apply_project',folder=child,action='apply')
+        self.assertFalse((source/'keep.txt').exists())
+        self.ok('apply_project',folder=receipt['backup'],action='undo')
+        self.assertEqual((source/'keep.txt').read_text(),'required\n')
+
+    def test_refresh_preserves_local_only_edits(self):
+        live=self.project('Dual',{'a.txt':'a','b.txt':'b'},self.root/'outside')
+        project_apply.link(w,live)
+        local=w.BOX/'Dual/a.txt'
+        local.write_text('mine')
+        (live/'b.txt').write_text('theirs')
+        self.ok('apply_project',action='refresh',project='Dual')
+        self.assertEqual(local.read_text(),'mine')
+        self.assertEqual((w.BOX/'Dual/b.txt').read_text(),'theirs')
+        (live/'a.txt').write_text('both changed')
+        self.fails('apply_project','a.txt',action='refresh',project='Dual')
+        self.assertEqual(local.read_text(),'mine')
+        self.assertEqual((live/'a.txt').read_text(),'both changed')
+
     def test_names(self):
         for name in ['Project (v2)', 'Café', 'Mike & Co', 'DryBox [final]']:
             self.project(name, {'a.py':'x=1\n'})

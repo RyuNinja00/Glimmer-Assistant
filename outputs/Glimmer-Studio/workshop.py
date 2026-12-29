@@ -1360,6 +1360,17 @@ def revise_project(folder:str,edits:list[dict[str,Any]],project:str='')->str:
     result,notes=edited(folder,files,assets,edits)
     root=BOX.parent/Path(*parts(folder.rstrip('/\\')))
     base=load_base(root) if folder.replace('\\','/').startswith('Results/') else {n:digest((root/n).read_bytes()) for n in files}
+    if base and folder.replace('\\','/').startswith('Results/'):
+        # A manifest entry that vanished from the parent was never a requested delete.
+        # Intentional deletions are already absent from that parent's verified manifest.
+        missing=base.keys()-files.keys()-result.keys()
+        if missing:
+            record=load_record(root) or {}
+            manifest=regular_file(root/'verification.json',TEXT).read_bytes()
+            check(digest(manifest)==record.get('manifest_sha256'),'The parent manifest changed. Restage from Inbox')
+            listed={path.split('/',2)[-1] for path in json.loads(manifest)}
+            lost=sorted(missing & listed)
+            if lost:raise Feedback(f'{lost[0]} is missing or unreadable in the parent copy. Restage from Inbox before editing')
     for n in files.keys()-result.keys():
         check(pf.normalized(regular_file(root/n,TEXT).read_bytes())==files[n],f'{n} changed while staging. Read it again')
     r=json.loads(stage(result,files,assets,project=project,source='/'.join(parts(folder.rstrip('/\\'))),omitted=skipped,base=base,notes=notes))
@@ -1526,6 +1537,7 @@ def track(tmp,project,source,manifest,kind,changed=(),omitted=(),origin=''):
                 modified=list(changed)[:40],omitted_count=len(omitted))
     if origin and kind=='Code':
         record['origin_is_file']=(BOX.parent/origin).is_file()
+        if (tmp/BASE).is_file():record['base_sha256']=digest((tmp/BASE).read_bytes())
     (tmp/TRACK).write_text(js(record),encoding='utf8')
     return project
 
@@ -1533,8 +1545,14 @@ def load_base(folder):
     try:
         p=folder/BASE
         check(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 and p.stat().st_size<400000,'Invalid base')
-        data=json.loads(p.read_bytes())
-        return data if isinstance(data,dict) else {}
+        raw=p.read_bytes()
+        data=json.loads(raw)
+        expected=(load_record(folder) or {}).get('base_sha256')
+        if expected and digest(raw)!=expected:return {}
+        if not isinstance(data,dict):return {}
+        for name,sha in data.items():
+            if '/'.join(parts(name))!=name or (sha is not None and not re.fullmatch('[0-9a-f]{64}',str(sha))):return {}
+        return data
     except (OSError,ValueError):return {}
 
 def load_record(folder):
