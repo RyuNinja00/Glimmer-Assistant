@@ -125,6 +125,70 @@ class Projects(Workspace):
         self.assertFalse(test_results.summary("ok  \tapp\t0.001s [no tests to run]"))
 
 
+    def test_isolated_python(self):
+        import importlib.util
+        if importlib.util.find_spec('pytest') is None:
+            self.skipTest('No local pytest to seed')
+        settings=self.root/'Run settings.json'
+        settings.write_text('{"python_environment":"project"}')
+        with patch.object(project_run,'SETTINGS',settings), patch.object(project_run,'WORK',self.root/'run'):
+            for name in ['North','South']:
+                self.project(name,{'test_add.py':'def test_add(): assert 1+1==2\n'})
+                result=self.ok('run_project',folder='Inbox/'+name,commands=['pytest -q'])
+                self.assertEqual(result['outcome'],'tests_passed',result)
+                self.assertEqual(result['commands'][0]['python_environment'],'project')
+            # A locally installed module is visible to the staged version only in the same project.
+            path=project_run.environment_path('North')
+            site=next(x for x in path.rglob('site-packages') if x.is_dir())
+            (site/'north_only.py').write_text('marker = 123\n')
+            for name in ['North','South']:
+                result=self.ok('run_project',folder='Inbox/'+name,commands=['python probe.py'],
+                               edits=[dict(file='probe.py',content='import north_only\n')])
+                self.assertEqual(result['passed'],name=='North')
+
+    def test_node_cache(self):
+        if not w.node_exe():
+            self.skipTest('No Node.js')
+        settings=self.root/'Run settings.json'
+        settings.write_text('{"node_modules_cache":"on"}')
+        files={'package.json':json.dumps({'name':'demo','version':'1.0.0','scripts':{'postinstall':'node setup.js'}}),
+               'package-lock.json':'{"name":"demo","version":"1.0.0","lockfileVersion":3,"packages":{"":{"name":"demo","version":"1.0.0"}}}',
+               'setup.js':"const fs=require('fs');fs.mkdirSync('node_modules/unit',{recursive:true});fs.writeFileSync('node_modules/unit/index.js','module.exports=45')",
+               'check.js':"if(require('unit')!==45) process.exit(1)"}
+        with patch.object(project_run,'SETTINGS',settings), patch.object(project_run,'WORK',self.root/'run'):
+            root=self.project('Java',files)
+            self.project('Script',files)
+            result=self.ok('run_project',folder='Inbox/Java',commands=['npm ci'])
+            self.assertTrue(result['passed'],result)
+            self.assertIn('Saved dependencies',result['commands'][0].get('dependency_cache',''))
+            for name in ('Java','Script'):
+                answer=self.ok('run_project',folder='Inbox/'+name,commands=['node check.js'])
+                self.assertEqual(answer['passed'],name=='Java',answer)
+            (root/'package-lock.json').write_text(files['package-lock.json']+'\n')
+            self.assertFalse(self.ok('run_project',folder='Inbox/Java',commands=['node check.js'])['passed'])
+
+    def test_new_name_warnings(self):
+        if not Path(sys.executable).with_name('ruff.exe' if sys.platform=='win32' else 'ruff').is_file():
+            self.skipTest('Optional local Ruff absent')
+        self.project('Rates',{'price.py':'print(legacy)\nrate = 3\nprint(rate)\n'})
+        result=self.ok('revise_project',folder='Inbox/Rates',edits=[dict(file='price.py',old='print(rate)',new='print(ratte, fees)')])
+        self.assertIn('ratte',str(result['warnings']))
+        self.assertIn('fees',str(result['warnings']))
+        self.assertNotIn('legacy',str(result['warnings']))
+
+    def test_helper_metadata(self):
+        if sys.platform!='win32':
+            self.skipTest('Windows bridge only')
+        import bridge
+        with patch.object(bridge,'WORK',self.root/'service'):
+            for _ in range(550):
+                bridge.diagnostic('stopped_with_error',ValueError('LEAK: synthetic file contents'))
+            log=bridge.WORK/'helper.log'
+            self.assertTrue(log.with_suffix('.log.1').is_file())
+            self.assertIn('ValueError',log.read_text())
+            self.assertNotIn('LEAK',log.read_text())
+            self.assertLessEqual(log.stat().st_size,32768)
+
     def test_learning_after_readme(self):
         from harness_rc5 import CODE, TEST, CMD, FIX
         root = self.project("Quotes", {"rates.py":CODE,"test_rates.py":TEST,"README.md":"old\n"})
@@ -198,6 +262,7 @@ class Projects(Workspace):
         files={f'm{i}.py':f'import m{i+1}\ndef fn{i}(): return m{i+1}.fn{i+1}()\n' for i in range(40)}
         self.project('Walk',files)
         result=self.ok('search_project',folder='Inbox/Walk',query='fn30',limit=1,mode='lexical')
+        self.assertTrue(result['static_references'][0]['referenced_by'])
         self.assertTrue(any('m30.py' in p or 'm31.py' in p for p in result['related_files']))
 
     def test_partial_embeddings_and_exit(self):

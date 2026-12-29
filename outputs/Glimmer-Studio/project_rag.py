@@ -1110,11 +1110,14 @@ def _related_links(w, resolved_folder, text_files_for_links, asset_names, top_fi
         except Exception:
             links = _stdlib_local_links(text_files_for_links, asset_names)
         adj = defaultdict(set)
+        incoming = defaultdict(list)
         for src, dst in links:
+            incoming[resolved_folder + '/' + dst].append(resolved_folder + '/' + src)
             adj[resolved_folder + '/' + src].add(resolved_folder + '/' + dst)
             adj[resolved_folder + '/' + dst].add(resolved_folder + '/' + src)
         if cache is not None:
             cache['links'] = adj
+            cache['incoming'] = incoming
     seen_top = set(top_files)
     related = []
     for path in top_files:
@@ -1323,6 +1326,14 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
     top_files = list(dict.fromkeys(r['file'] for r in results))
     related = _related_links(w, resolved_folder, text_files, assets, top_files, cache)
 
+    used_by = []
+    for path in top_files:
+        refs = cache.get('incoming',{}).get(path,[])
+        if refs:
+            entry = dict(file=path, referenced_by=refs[:5], total=len(refs))
+            if len(w.js(used_by+[entry]))>1500:
+                break
+            used_by.append(entry)
     stats['retrieval_mode'] = retrieval_mode
     if neural_warning: stats['warning'] = neural_warning
     return {
@@ -1333,6 +1344,7 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
         'result_count': len(results),
         'results': results,
         'related_files': related,
+        **({'static_references': used_by} if used_by else {}),
         'index_stats': stats,
         'elapsed_ms': round((time.monotonic() - t0) * 1000, 1),
         'next_step': (

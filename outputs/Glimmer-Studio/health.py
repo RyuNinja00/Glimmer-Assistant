@@ -11,7 +11,7 @@ def require(ok,reason):
     if not ok:raise RuntimeError(reason)
 
 def check_tools(tools):
-    expected=set('list_files read_file summarize_csv calculate check_fit inspect_cad tray_report build_cad stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project test_page resume_project deep_research shop_compare browser_read project_memory inspect_image search_project run_project apply_project track_task import_github'.split())
+    expected=controls.tool_names()
     actual={r['name'] for r in tools}
     require(len(tools)==len(expected) and actual==expected,'Unsloth Studio tool list mismatch. Use Enable Workshop.cmd to refresh it.')
 
@@ -46,7 +46,7 @@ def check():
     check_tools(tools)
     print(window_note(tools,(studio._model_status(BASE,studio._agent_api_key(BASE,None)) or {}).get('context_length')))
     require(not matches[0].get('disabled_tools'),'Some tools are individually disabled in Unsloth Studio.')
-    for item in (D/'workshop.py',D/'cad_math.py',D/'cad_preview.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'project_memory.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'vision_worker.py',D/'Vision settings.json',D/'project_rag.py',D/'RAG settings.json',D/'project_run.py',D/'project_files.py',D/'test_results.py',D/'project_apply.py',D/'project_tasks.py',D/'link_project.py',D/'learning.py',D/'call_repair.py',D/'csv_query.py',D/'Learning settings.json',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
+    for item in (D/'workshop.py',D/'cad_math.py',D/'cad_preview.py',D/'document_text.py',D/'research_tools.py',D/'preferences.py',D/'project_memory.py',D/'Research settings.json',D/'browser_reader.py',D/'browser-read.cjs',D/'vision_worker.py',D/'Vision settings.json',D/'project_rag.py',D/'RAG settings.json',D/'project_run.py',D/'project_files.py',D/'run_packages.py',D/'test_results.py',D/'project_apply.py',D/'project_tasks.py',D/'link_project.py',D/'learning.py',D/'call_repair.py',D/'csv_query.py',D/'Learning settings.json',D/'bring_files.py',D/'browser-check.cjs',ROOT/'work/cad-env/Scripts/python.exe',ROOT/'work/tools/node_modules/playwright/package.json',Path('C:/Program Files/nodejs/node.exe')):
         require(item.is_file(),'Missing dependency '+str(item))
     require(any((Path.home()/'AppData/Local/ms-playwright').glob('chromium_headless_shell-*/**/chrome-headless-shell.exe')),'Local Chromium installation not found')
     for path,sha in json.loads((D/'dependencies.json').read_bytes()).items():

@@ -118,7 +118,7 @@ def reserved_name(name):
     return bool(re.fullmatch(r'(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?',name))
 def filename(name,limit=150):
     """Any ordinary Windows file name, including brackets, parentheses, symbols and other alphabets."""
-    if isinstance(name,str) and name.lower() in pf.DOT_NAMES:return name
+    if isinstance(name,str) and name.lower() in pf.DOT_NAMES and len(name)<=limit:return name
     check(isinstance(name,str) and 0<len(name)<=limit and not re.search(r'[<>:"/\\|?*\x00-\x1f\x7f]',name) and name[0] not in ' .' and name[-1] not in ' .' and not reserved_name(name),
           'Unsupported file name. Hidden files, parent paths and characters Windows forbids are not available')
     return not_sensitive(name)
@@ -1025,6 +1025,7 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
         parsed[path]=[content,'Unchanged copy, not rechecked' if before==content else revalidate(str(path),content,before)]
     check(not any(p in q.parents for p in parsed for q in parsed),'File and directory names collide')
     warnings=cross_check(parsed,assets)
+    warnings.extend(redact(note) for note in pf.introduced_names(parsed,originals))
     result={};diff=[];changed_details={}
     source_path=BOX.parent/Path(*parts(source)) if source and originals else None
     with pending('Code') as (tmp,folder):

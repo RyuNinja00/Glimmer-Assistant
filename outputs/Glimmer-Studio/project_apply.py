@@ -135,18 +135,18 @@ def plan_changes(w, folder):
     for label, place in places:
         place_root = place.resolve()
         for short in sorted(set(files) | set(base)):
-            path = inside(place_root, short)
             after = files.get(short)
             expected = base.get(short)
             intended = w.digest(after) if after is not None else None
             if intended == expected:
                 try:
-                    before = current(path)
+                    before = current(inside(place_root, short))
                     if before is None or w.digest(before) != expected:
                         drift.append(f'{label}: {short}')
                 except (ValueError,OSError):
                     drift.append(f'{label}: {short}')
                 continue
+            path = inside(place_root, short)
             before = current(path)
             actual = w.digest(before) if before is not None else None
             if actual == intended:
@@ -289,9 +289,10 @@ def undo(w, folder, project):
     commit(changes + [dict(name="backup.json", path=record, before=original_record,
                            after=json.dumps(data).encode())])
     # An undone refresh can have reintroduced a confirmed copy of a deleted file.
-    if data.get('kind')=='refresh':
+    refresh_undo = data.get('kind') == 'refresh'
+    if refresh_undo or any(c['place']=='linked folder' for c in changes):
         try:
-            update_link_index(w, data['project'], changes, refresh=True)
+            update_link_index(w, data['project'], changes, refresh=refresh_undo)
         except (OSError,ValueError):
             pass  # The file transaction already committed.
     w.learning.undone(data['project'], data.get('source'), w.rel(record.parent))

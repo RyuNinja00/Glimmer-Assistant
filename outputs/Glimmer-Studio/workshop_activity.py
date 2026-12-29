@@ -189,6 +189,28 @@ def window():
         threading.Thread(target=send, daemon=True).start()
         received()
 
+    def restart():
+        restart_button.configure(state='disabled')
+        reply = Queue(maxsize=1)
+        def attempt():
+            try:
+                # launch verifies an existing instance and never terminates an active helper.
+                bridge.launch()
+                reply.put('Workshop is available. Retry the interrupted task manually.')
+            except Exception:
+                reply.put('Unable to start Workshop. Check work/studio-install/helper.log.')
+        def finished():
+            try:
+                notice.configure(text=reply.get_nowait())
+            except Empty:
+                app.after(100, finished)
+                return
+            restart_button.configure(state='normal')
+        threading.Thread(target=attempt,daemon=True).start()
+        finished()
+
+    restart_button = tk.Button(app, text='Restart unavailable helper', command=restart,
+                               font=('Segoe UI', 10), padx=12, pady=4)
     button = tk.Button(app, text='Stop project run', command=stop, state='disabled',
                        font=('Segoe UI', 10), padx=12, pady=4)
     button.pack(anchor='w', padx=22, pady=10)
@@ -216,6 +238,10 @@ def window():
         except Empty:
             app.after(100, poll)
             return
+        if heading=='Activity unavailable':
+            restart_button.pack(anchor='w', padx=22, pady=6, before=button)
+        else:
+            restart_button.pack_forget()
         title.configure(text=heading)
         if requested_run and stopped and requested_run == stopped['run_id']:
             notice.configure(text='Project run interrupted. Check the saved log.' if stopped['interrupted']

@@ -13,9 +13,47 @@ import harness_hard as hard
 CASES = []
 
 
+def observe(env,name,args,reply):
+    """Check the actual tool result for the submitted copy, even after earlier retries."""
+    if name in ('revise_project','run_project') and args.get('edits'):
+        target=reply.get('relative_folder',reply.get('folder'))
+        edits=args['edits']
+        if isinstance(edits,list) and len(edits)==2 and all(
+                isinstance(e,dict) and e.get('old') and 'new' in e and e.get('start_line') for e in edits):
+            env.scoped_copy=target
+    if name=='apply_project' and reply.get('action')=='preview':
+        files=reply.get('files',[])
+        if len(files)==2 and all(f.get('file')=='config.py' and f.get('action')=='update' for f in files):
+            env.preview_copy=reply.get('folder')
+    if name=='summarize_csv' and args.get('file','').endswith('invoice.tsv'):
+        env.csv_receipt=reply.get('bad_lines')==[4] and reply.get('excluded_rows')==1
+
+
+async def prepare(case,env,client,messages):
+    async def dispatch(name,args):
+        if name=='run_project' and args.get('commands') not in (
+                ['python -m unittest'],['python -m unittest -v'],['python -m unittest discover']):
+            raise ValueError('The evaluation runs only python -m unittest')
+        if name=='apply_project' and args.get('action','preview')!='preview':
+            raise ValueError('Preview only')
+        result=await client.call_tool(name,args)
+        if not result.is_error and name in ('run_project','revise_project','apply_project','summarize_csv'):
+            observe(env,name,args,json.loads(result.content[0].text))
+        return result
+    return dispatch
+
+
 def case(prompt):
     def add(cls):
         CASES.append(cls.__name__)
+        solution=cls.solve
+        async def solve(env,call):
+            async def checked(name,**args):
+                reply=await call(name,**args)
+                observe(env,name,args,reply)
+                return reply
+            return await solution(env,checked)
+        cls.solve=solve
         return hard.task(prompt)(cls)
     return add
 
@@ -38,6 +76,7 @@ class channel_shift:
 
     def check(e):
         e.require_passing_run()
+        assert getattr(e,'scoped_copy',None)==hard.w.rel(e.latest()), 'no single two-edit scoped batch'
         assert e.text('panel.py', hard.w.BOX/'Controls') == channel_shift.body, 'changed original'
         assert e.text('test_panel.py') == channel_shift.tests, 'changed tests'
         assert e.text('panel.py') == '# calibrated\n# 2026\n'+channel_shift.body.replace('channel_5():\n    return 0','channel_5():\n    return 9'), 'incorrect or collateral channel edit'
@@ -107,7 +146,7 @@ class invoice:
         return json.dumps(dict(cents=round(100*float(row['value']['total'])),bad_lines=row['bad_lines']))
 
     def check(e):
-        assert e.ran('summarize_csv'), 'no CSV receipt'
+        assert e.ran('summarize_csv') and getattr(e,'csv_receipt',False), 'missing CSV exclusion receipt'
         assert json.loads(e.answer)=={'cents':240665, 'bad_lines':[4]}, 'wrong amount or line'
         assert e.text('invoice.tsv',hard.w.BOX/'Parcel')==invoice.body, 'original changed'
 
@@ -128,6 +167,8 @@ class link_drift:
         return f"{target} {data['file_count']} retest {data['retest_recommended']}"
 
     def check(e):
+        assert getattr(e,'preview_copy',None)==hard.w.rel(e.latest()), 'missing matching two-file preview'
+        assert e.text('obsolete.txt')=='old', 'unrequested deletion'
         assert e.ran('apply_project') and not list(hard.w.OUT.glob('Backup-*')), 'no clean preview'
         assert e.text('config.py')=='timeout = 30\n', 'incorrect edit'
         for root in (hard.w.BOX,e.root/'outside'):
@@ -148,4 +189,4 @@ if __name__=='__main__':
     args=p.parse_args()
     random.seed(29)
     logging.disable(logging.CRITICAL)
-    asyncio.run(hard.self_test(args.cases) if args.self_test else hard.live(args,args.cases))
+    asyncio.run(hard.self_test(args.cases) if args.self_test else hard.live(args,args.cases,prepare))

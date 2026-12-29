@@ -101,6 +101,7 @@ work/restore/private*/
 **/Linked-*.json
 **/.workshop-base.json
 work/run-env/
+work/run-envs/
 work/run-cache/
 Backup-*/
 **/Learning/

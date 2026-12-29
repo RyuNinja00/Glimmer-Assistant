@@ -38,6 +38,31 @@ def stop_run(run_id):
         if r.status_code!=200:raise RuntimeError('Stop request unavailable')
         return r.json().get('requested') is True
 
+def diagnostic(event, error=None):
+    """Log lifecycle metadata only. Never pass a traceback, argument, URL or error message."""
+    from logging import LogRecord, Formatter, ERROR
+    from logging.handlers import RotatingFileHandler
+    try:
+        WORK.mkdir(exist_ok=True,parents=True)
+        path=WORK/'helper.log'
+        if path.resolve()!=path or (path.exists() and path.stat().st_nlink!=1):
+            return
+        handler=RotatingFileHandler(path,maxBytes=32768,backupCount=2,encoding='utf8')
+        try:
+            handler.setFormatter(Formatter('%(asctime)s %(message)s'))
+            code=getattr(error,'winerror',None) or getattr(error,'errno',None)
+            details=f'{event} pid={os.getpid()}'
+            if error is not None:
+                details+=f' exception={type(error).__name__}'
+                if isinstance(code,int):
+                    details+=f' code={code}'
+            handler.emit(LogRecord('helper',ERROR,'',0,details,(),None))
+        finally:
+            handler.close()
+    except OSError:
+        pass
+
+
 def serve():
     import uvicorn
     sys.path.insert(0,str(D))
@@ -72,9 +97,18 @@ def launch():
         time.sleep(.4)
         if probe():return
         if p.poll()!=None:break
-    raise RuntimeError("Could not verify the local Glimmer Workshop process")
+    diagnostic('launch_unverified')
+    raise RuntimeError("Could not verify the local Glimmer Workshop process. Check work/studio-install/helper.log")
 if __name__=='__main__':
-    if sys.argv[1:] == ['serve']:serve()
+    if sys.argv[1:] == ['serve']:
+        diagnostic('starting')
+        try:
+            serve()
+        except BaseException as exc:
+            diagnostic('stopped_with_error',exc)
+            raise
+        else:
+            diagnostic('stopped')
     else:
         launch()
         print('Glimmer Workshop is available on this computer.')

@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 import test_results
+import run_packages
 import workshop_activity
 
 D = Path(__file__).resolve().parent
@@ -37,12 +38,14 @@ KEEP_ENV = {'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC',
 
 def settings():
     # Unsloth Studio gives up on a tool after 300 seconds and would lose the output.
-    cfg = dict(enabled='on', max_seconds=280)
+    cfg = dict(enabled='on', max_seconds=280, python_environment='shared', node_modules_cache='off')
     if SETTINGS.is_file():
         saved = json.loads(SETTINGS.read_bytes())
         cfg.update({k: saved[k] for k in cfg if k in saved})
     if cfg['enabled'] not in ('on', 'off') or type(cfg['max_seconds']) is not int or not 10 <= cfg['max_seconds'] <= 3600:
         raise ValueError('Run settings.json needs enabled on or off and max_seconds from 10 to 3600')
+    if cfg['python_environment'] not in ('shared', 'project') or cfg['node_modules_cache'] not in ('on','off'):
+        raise ValueError('Use shared or project for python_environment and on or off for node_modules_cache')
     return cfg
 
 
@@ -52,17 +55,25 @@ def host_python():
     return str(console if console.is_file() else sys.executable)
 
 
-def project_python():
+def environment_path(project=''):
+    return WORK/'run-envs'/run_packages.key(project) if project else WORK/'run-env'
+
+
+def project_python(project=''):
     """A separate environment, so installing a package never touches Unsloth Studio's own."""
-    folder = WORK/'run-env'
+    folder = environment_path(project)
     exe = folder/('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
     with ENV_LOCK:
         if not exe.is_file():
-            made = subprocess.run([host_python(), '-I', '-m', 'venv', '--clear', str(folder)], stdin=subprocess.DEVNULL,
+            if folder.resolve()!=folder:
+                raise ValueError('Check the project Python directory for links')
+            made = subprocess.run([host_python(), '-I', '-m', 'venv', str(folder)], stdin=subprocess.DEVNULL,
                                   capture_output=True, timeout=180, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             if made.returncode or not exe.is_file():
-                raise ValueError('Could not create the project Python in work/run-env. '
+                raise ValueError('Could not create the project Python environment. '
                                  + made.stderr.decode('utf8', 'replace').strip()[-240:])
+            if project:
+                run_packages.seed_pytest(folder)
     return str(exe)
 
 
@@ -150,18 +161,18 @@ def steps_of(commands, notes=None):
     return out
 
 
-def resolve(args, cwd, w):
+def resolve(args, cwd, w, project=''):
     name = args[0]
     low = name.lower().removesuffix('.exe').removesuffix('.cmd')
     if low in ('python', 'python3', 'py'):
         rest = args[1:]
         while low == 'py' and rest and re.fullmatch(r'-3(\.\d+)?', rest[0]):
             rest = rest[1:]
-        return [project_python(), *rest]
+        return [project_python(project), *rest]
     if low in ('pip', 'pip3'):
-        return [project_python(), '-m', 'pip', *args[1:]]
+        return [project_python(project), '-m', 'pip', *args[1:]]
     if low == 'pytest':
-        return [project_python(), '-m', 'pytest', *args[1:]]
+        return [project_python(project), '-m', 'pytest', *args[1:]]
     node = w.node_exe()
     if low == 'node' and node:
         return [node, *args[1:]]
@@ -174,7 +185,7 @@ def resolve(args, cwd, w):
         if local.is_file():
             return [str(local), *args[1:]]
     # A script created in this project belongs to the project Python environment.
-    beside = Path(project_python()).parent if (WORK/'run-env').is_dir() else None
+    beside = Path(project_python(project)).parent if environment_path(project).is_dir() else None
     for folder in filter(None, (beside,)):
         for suffix in ('.exe', ''):
             if (folder/(name+suffix)).is_file():
@@ -185,13 +196,20 @@ def resolve(args, cwd, w):
     return [found, *args[1:]]
 
 
-def environment(scratch):
+def environment(scratch, project=''):
     env = {k: v for k, v in os.environ.items() if k.upper() in KEEP_ENV}
     home = scratch/'.glimmer-home'
     for folder in (home, home/'tmp', home/'AppData/Roaming', home/'AppData/Local'):
         folder.mkdir(parents=True, exist_ok=True)
     cache = WORK/'run-cache'
-    env.update(HOME=str(home), USERPROFILE=str(home), APPDATA=str(home/'AppData/Roaming'),
+    # Only pass through the toolchain. Package caches live under Workshop, away from personal config.
+    rustup = Path(os.environ.get('RUSTUP_HOME') or Path.home()/'.rustup')
+    if rustup.is_dir():
+        env['RUSTUP_HOME'] = str(rustup)
+    tools = cache/'projects'/run_packages.key(project)
+    env.update(CARGO_HOME=str(tools/'cargo'), GOMODCACHE=str(tools/'go-mod'), GOCACHE=str(tools/'go-build'),
+               NUGET_PACKAGES=str(tools/'nuget'), GRADLE_USER_HOME=str(tools/'gradle'),
+               HOME=str(home), USERPROFILE=str(home), APPDATA=str(home/'AppData/Roaming'),
                LOCALAPPDATA=str(home/'AppData/Local'), TEMP=str(home/'tmp'), TMP=str(home/'tmp'), TMPDIR=str(home/'tmp'),
                PIP_CACHE_DIR=str(cache/'pip'), npm_config_cache=str(cache/'npm'),
                PLAYWRIGHT_BROWSERS_PATH=str(Path.home()/'AppData/Local/ms-playwright'),
@@ -402,14 +420,19 @@ def advice(output, row):
         name = next(x for x in missing[-1] if x).split('.')[0]
         return f'If {name} is a package rather than one of the project files, run "pip install {name}" first. Installed packages stay available.'
     if re.search(r"Cannot find (?:module|package) '(?![./])", output):
-        return 'Put "npm install" before this command in the same call. node_modules is not kept between runs.'
+        return 'Put "npm install" before this command in the same call. Check the project lockfile.'
     return None
 
 
 def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=None):
     """Run the commands in order in one prepared copy. Stops at the first failure."""
     rows = []
-    env = environment(scratch)
+    cfg = settings()
+    identity = w.identity(folder, '')[0]
+    project = identity if cfg['python_environment']=='project' else ''
+    use_cache = cfg['node_modules_cache']=='on' and identity
+    cache_checked = False
+    env = environment(scratch, identity)
     cwd = scratch
     with workshop_activity.project_commands(), log_path.open('w+b') as log:
         for args in plan:
@@ -431,12 +454,19 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
                 continue
             log.write(f'$ {shown}\n'.encode())
             log.flush()
+            npm = args[0].lower().removesuffix('.cmd') == 'npm'
+            installing = npm and len(args)>1 and args[1] in ('install','ci','i')
+            cache_note = None
+            if use_cache and not cache_checked and cwd==scratch and (npm or args[0].lower() in ('node','npx')):
+                cache_checked = True
+                if not installing:
+                    cache_note = run_packages.modules(WORK,identity,scratch,w.node_exe())
             report_file = test_results.report_path(args, cwd, scratch)
             previous = test_results.report_stamp(report_file)
             try:
-                real = resolve(args, cwd, w)
+                real = resolve(args, cwd, w, project)
                 # Scripts that call python or an installed tool find the project's own first.
-                tools = Path(project_python()).parent if (WORK/'run-env').is_dir() else None
+                tools = Path(project_python(project)).parent if environment_path(project).is_dir() else None
                 path = next((k for k in env if k.upper() == 'PATH'), 'PATH')
                 if tools and not env.get(path, '').startswith(str(tools)):
                     env[path] = str(tools)+os.pathsep+env.get(path, '')
@@ -465,6 +495,12 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
             if row['exit_code'] in (0, 5) and (ran_no_tests(args, output, cwd) or
                                                (report and report['total'] == report['skipped'])):
                 row['no_tests_ran'] = True
+            if use_cache and installing and len(args)==2 and not extra and cwd==scratch and row['exit_code']==0:
+                cache_note = run_packages.modules(WORK,identity,scratch,w.node_exe(),save=True)
+            if cache_note:
+                row['dependency_cache'] = cache_note
+            if project and args[0].lower() in ('python','python3','py','pytest','pip','pip3'):
+                row['python_environment'] = 'project'
             row = dict(command=shown, **row, output=output)
             hint = advice(output, row)
             if hint:

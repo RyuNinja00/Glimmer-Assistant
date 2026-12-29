@@ -26,6 +26,15 @@ def stop_local():
                 return
         except (psutil.NoSuchProcess,psutil.AccessDenied):continue
     if bridge.probe():raise RuntimeError('Could not verify the workshop process. No process was stopped.')
+def tool_names():
+    import workshop
+    tools=workshop.server._tool_manager.list_tools()
+    names={tool.name for tool in tools}
+    if not names or len(names)!=len(tools):
+        raise RuntimeError('Workshop tool inventory missing or repeated')
+    return names
+
+
 def toggle(on):
     token=studio._agent_api_key(base,None)
     session=requests.Session()
@@ -49,7 +58,10 @@ def toggle(on):
     if current()['is_enabled']!=on:raise RuntimeError('Unsloth Studio did not confirm the switch')
     if on:
         res=call(root+saved['id']+'/refresh','POST')
-        if not res.get('ok') or res.get('tool_count')!=27:raise RuntimeError('Please check connector status in Unsloth Studio')
+        expected=tool_names()
+        if (not res.get('ok') or res.get('tool_count')!=len(expected)
+                or {t['name'] for t in call(root+saved['id']+'/tools')}!=expected):
+            raise RuntimeError('Please check connector status in Unsloth Studio')
     else:stop_local()
     print('Workshop connected and verified.' if on else 'Workshop connector disabled. Other Unsloth Studio settings and all files retained.')
 if __name__=='__main__':

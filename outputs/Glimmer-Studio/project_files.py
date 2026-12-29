@@ -1,6 +1,12 @@
 """Shared project text and discovery rules. Never use an ignore rule as a privacy boundary."""
 import codecs
 import fnmatch
+from collections import Counter
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
 
 GENERATED = {'build', 'dist', 'target', 'out', 'vendor', 'coverage'}
 DOT_NAMES = {'.gitignore', '.github'}
@@ -92,3 +98,49 @@ def generated_skip(directory, rules, source_extensions, bare_names):
             elif p.suffix.lower() in source_extensions or p.name.lower() in bare_names:
                 return ''
     return 'no source detected'
+
+
+def introduced_names(parsed, originals):
+    """Optional Pyflakes diagnostics via the host's Ruff. No project config, plugins or execution."""
+    ruff = Path(sys.executable).with_name('ruff.exe' if sys.platform=='win32' else 'ruff')
+    if not ruff.is_file():
+        return []
+    deadline = time.monotonic()+3
+    warnings = []
+
+    def check(text):
+        if not text:
+            return []
+        left = deadline-time.monotonic()
+        if left <= 0:
+            raise TimeoutError()
+        proc = subprocess.run([str(ruff),'check','--isolated','--no-cache','--select','F821,F823',
+                               '--output-format','json','--stdin-filename','source.py','-'],
+                              input=text.encode(),capture_output=True,timeout=left,
+                              creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        if proc.returncode not in (0,1):
+            raise ValueError('Ruff check unavailable')
+        return [(item['code'],item['message'],item['location']['row']) for item in json.loads(proc.stdout)
+                if item.get('code') in ('F821','F823')]
+
+    for path,(text,_) in parsed.items():
+        name = path.as_posix()
+        old = originals.get(name)
+        if text==old or path.suffix.lower() not in ('.py','.pyw'):
+            continue
+        try:
+            new = check(text)
+            if not new:
+                continue
+            previous = Counter((code,message) for code,message,_ in check(old))
+            for code,message,line in new:
+                if previous[code,message]:
+                    previous[code,message] -= 1
+                    continue
+                warnings.append(f'{name} line {line} {code} {message}')
+                if len(warnings)>=8:
+                    return warnings
+        except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError):
+            warnings.append('Optional Ruff name check incomplete. Run project tests.')
+            break
+    return warnings
