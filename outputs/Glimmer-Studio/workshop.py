@@ -47,6 +47,9 @@ def compact_schema(value):
     if not isinstance(value,dict):return value
     return {k:compact_schema(v) for k,v in value.items() if k!='title' or not isinstance(v,str)}
 
+def argument_names(extras):
+    return [redact(k) if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,63}',k) else '<field>' for k in extras[:12]]
+
 class WorkshopServer(MCPServer):
     async def list_tools(self):
         tools=await super().list_tools()
@@ -75,6 +78,11 @@ class WorkshopServer(MCPServer):
                       'check_fit':'Use yaw_deg and per-axis tolerance or drift arrays.',
                       'inspect_cad':'For rotation or tolerances pass measured dimensions to check_fit.'}[name]
                 message=f'Unexpected argument for {name}. {hint} Accepted fields: '+', '.join(properties)
+                learning.failed(name,arguments,message)
+                raise Feedback(message)
+            if extra and item and item.annotations.read_only_hint is False:
+                message=(f'Unexpected argument for {name}: '+', '.join(argument_names(extra))+
+                         '. Nothing executed. Accepted fields: '+', '.join(properties))
                 learning.failed(name,arguments,message)
                 raise Feedback(message)
             result=await super().call_tool(name,arguments,context)
@@ -117,8 +125,7 @@ def tool(write=False,online=False,name=None,destructive=False):
                 notice=f'Results contains about {CAPACITY.get()} items of {MAX_RESULTS}. Preview Archive results.cmd before starting more work.'
                 result=js(dict(results_warning=notice,**payload) if isinstance(payload,dict) else dict(results_warning=notice,result=payload))
             if extras:
-                names=[redact(k[:64]) if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,63}',k) else '<field>' for k in extras[:12]]
-                notice=dict(ignored_arguments=names,argument_warning='Ignored these fields. Check the result before relying on it. Do not repeat a write without checking its effect.',
+                notice=dict(ignored_arguments=argument_names(extras),argument_warning='Ignored these fields. Check the result before relying on it.',
                             accepted_arguments=list(defaults))
                 try:
                     payload=json.loads(result)

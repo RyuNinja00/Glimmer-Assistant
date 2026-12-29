@@ -12,6 +12,30 @@ import research_tools
 
 
 class WorkshopFollowup(Workspace):
+    def test_synthetic_review_only(self):
+        import training_examples as examples
+        from types import SimpleNamespace
+        output = self.root/'Training examples'
+        self.project('Private', {'stock.csv': 'private contents'})
+        examples.main([],destination=output)
+        self.assertFalse(output.exists())
+        with patch('builtins.input',side_effect=['', 'SAVE','SAVE']), patch('builtins.print'), \
+             patch.object(examples.secrets, 'randbelow', side_effect=[1, 2, 1151999]):
+            examples.main(['--collect'],destination=output)
+            self.assertFalse(output.exists())
+            for _ in range(2):
+                examples.main(['--collect'],destination=output)
+        rows = [json.loads(p.read_bytes()) for p in output.glob('*.jsonl')]
+        self.assertEqual(len(rows),2)
+        self.assertEqual({row['calls'][0]['tool'] for row in rows}, {'calculate','summarize_csv'})
+        for term in ['private contents',str(self.root),'reasoning','token']:
+            self.assertNotIn(term, str(rows))
+        self.assertEqual(w.BOX, self.root/'Inbox')
+        with patch.object(w.server,'call_tool',return_value=SimpleNamespace(is_error=False,content=[SimpleNamespace(text='{"result":-1}')])), \
+             patch.object(examples.secrets,'randbelow',return_value=1), self.assertRaisesRegex(ValueError,'Synthetic check'):
+            examples.main(['--collect'],destination=output)
+        self.assertEqual(len(list(output.iterdir())), 2)
+
     def test_scripted_parts(self):
         import math
         cases = [
@@ -73,9 +97,19 @@ class WorkshopFollowup(Workspace):
         row = self.ok('read_file', file='Inbox/Test/a.txt', first_line=2, start_line=3)
         self.assertEqual(row['lines'][0], '2: 2')
         self.assertIn('start_line', row['ignored_arguments'])
-        row = self.ok('track_task', project='Test', goal='Plan', extra_field=True)
-        self.assertIn('extra_field', row['ignored_arguments'])
-        self.assertTrue(row['saved'])
+        error = self.fails('track_task', 'extra_field', 'Nothing executed', 'Accepted fields', project='Test', goal='Plan', extra_field='secret-value')
+        self.assertNotIn('secret-value', error)
+        self.assertNotIn('Test', w.tasks.open_names())
+        self.assertTrue(self.ok('track_task', project_name='Test', goal='Plan')['saved'])
+
+    def test_unknown_fields_stop_writes_before_dispatch(self):
+        self.project('Test', {'a.py': 'x=1'})
+        with patch.object(project_run,'run_steps') as run:
+            self.fails('run_project', 'time_limit', cwd='Inbox/Test', command='python --version', time_limit=1)
+            run.assert_not_called()
+        self.fails('stage_code','overwrite',files={'a.py':'x=2'},overwrite=False)
+        self.fails('patch_copy','path',file='Inbox/Test/a.py',path='different',old='1',new='2')
+        self.assertFalse(list(w.OUT.iterdir()))
 
     def test_store_and_directory_aliases(self):
         with patch.object(research_tools, 'discover', return_value={}) as find, \
@@ -120,11 +154,25 @@ class WorkshopFollowup(Workspace):
     def test_public_reference_policy_identifies_local_filter(self):
         for url in ['https://docs.djangoproject.com/en/5.2/ref/contrib/admin/',
                     'https://github.com/actions/checkout','https://docs.stripe.com/checkout/quickstart',
-                    'https://docs.aws.amazon.com/cli/latest/reference/login/index.html',
+                    'https://docs.aws.amazon.com/cli/latest/reference/login/',
+                    'https://docs.aws.amazon.com/cli/latest/reference/login/index.html']:
+            self.assertEqual(research_tools.safe(url), url)
+            for suffix in ['?action=go', '/buy-now', '?q=test']:
+                with self.assertRaises(ValueError):
+                    research_tools.safe(url+suffix)
+        for url in ['https://github.com.other.org/actions/checkout','https://github.com/actions/%63heckout',
+                    'https://docs.stripe.com/checkout/other', 'https://docs.djangoproject.com/en/5.2/admin/',
                     'https://sample.org/login','https://sample.org/checkout']:
             with self.assertRaisesRegex(ValueError, 'Workshop local URL filter'):
                 research_tools.safe(url)
-        for q in ['@tanstack/react-query','name@example.org']:
+        for q in ['@tanstack/react-query', 'install @scope/core-js examples']:
+            self.assertEqual(research_tools.query_ok(q),q)
+        with patch.object(research_tools, 'find', return_value=[]) as search:
+            self.ok('deep_research',topic='@tanstack/react-query')
+            queries = [call.args[0] for call in search.call_args_list]
+            self.assertIn('@tanstack/react-query',queries)
+            self.assertIn('tanstack react query official documentation',queries)
+        for q in ['name@example.org','name@org/pkg','@scope/pkg name@example.org','@scope/pkg token=abc','@org/pkg/more']:
             with self.assertRaisesRegex(ValueError, 'Workshop local search filter'):
                 research_tools.query_ok(q)
         self.assertEqual(research_tools.query_ok('react-query'), 'react-query')

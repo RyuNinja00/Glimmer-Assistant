@@ -12,7 +12,7 @@ Choose the record that fits what you want Glimmer to remember.
 
 ## Personal preferences
 
-Current source supports facts that should follow you across projects. Try “Remember across all projects that my printer is an Example MK2. Use the key printer.” In a new chat ask “What printer did I save in personal memory?” To remove it, ask “Forget my personal printer key.” Verify the list afterward.
+Use Workshop as the preferred place for equipment facts shared across projects. Recall them explicitly. Studio memory stays separate and can hold conflicting information. Try “Remember across all projects that my printer is an Example MK2. Use the key printer.” In a new chat ask “What printer did I save in personal memory?” To remove it, ask “Forget my personal printer key.” Verify the list afterward.
 
 Use `scope="personal"` and omit `project`. A project preference of the same name is independent. Shared facts are stored locally in `outputs/Glimmer-Studio/Memory/about-me.json` as **plain text**. Keep secrets out. There is no automatic migration or background chat import. The assistant is instructed to write or forget only on explicit request. The tool has no separate confirmation dialog. [Tests and limitations](OWNER-UPGRADE.md#personal-memory)
 
@@ -82,3 +82,15 @@ Run from the repository root with the Unsloth Studio interpreter defined in [man
 The [comparison](../work/learning/compare.py) saves its local results under work/learning/comparison followed by the supplied suffix and .json. The [fresh-chat runner](../work/learning/trials.py) uses a randomized practice project and moves its test record into work/learning/trials when finished. Keep those raw logs private. Confirm every printed verification is true and inspect the answers before scoring a new run.
 
 The original 20-to-21-tool migration preserved 102 Inbox and Results files and was reversed and repeated. Its private recovery packs apply only to those builds. For current installations use [the matching restore procedure](OPERATIONS.md#safe-upgrades-and-rollback). A fresh-machine Pi install and long-term durability remain untested.
+
+## Synthetic examples
+
+Collection is **off by default**. The [local recorder](../outputs/Glimmer-Studio/training_examples.py) runs one generated CSV packing or part clearance problem through Workshop tools in a temporary workspace. It compares the result with independent arithmetic. It uses scripted calls and never reads chat history, owner projects or benchmark tasks. It cannot train a model or upload records.
+
+From PowerShell at the source root, run the following command to review one demonstration.
+
+~~~powershell
+& "$HOME\.unsloth\studio\unsloth_studio\Scripts\python.exe" -I -B outputs/Glimmer-Studio/training_examples.py --collect
+~~~
+
+Check the question, tool arguments, verified result fields and final answer. Press Enter to discard or type **SAVE** for one local JSONL file in `outputs/Glimmer-Studio/Training examples`. Delete that file to remove it. Each invocation needs a fresh opt-in. The folder is ignored by Git. Keep demonstrations separate from evaluation.

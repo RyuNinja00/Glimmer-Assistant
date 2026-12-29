@@ -12,9 +12,7 @@ Use **one installation per Windows account**. Already have Glimmer? [Choose the 
 | Windows stable | [1.6.3 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe) | 21 tools, without Qwen setup |
 | Latest source | [main.zip](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) | [Source setup](docs/SETUP.md#install-from-source), 27 tools by default or 22 in compact mode |
 
-**Published source** includes [CAD corrections](docs/CAPABILITIES.md#cad-corrections-after-rc52--december-27-2026), [safer edits, linked folders, test detection and faster search](docs/PROJECT-RELIABILITY.md), plus [personal memory, compact tools, improved documentation reading and GitHub review](docs/OWNER-UPGRADE.md). The published Windows installers predate these changes.
-
-This development checkout also adds [scripted CAD, project search and recovery tools](docs/WORKSHOP-FOLLOWUP.md). Check the [handoff](HANDOFF.md) for what has been published.
+**Current source** includes [safer edits and linked folders](docs/PROJECT-RELIABILITY.md), [personal memory and compact tools](docs/OWNER-UPGRADE.md), [scripted CAD, project search and recovery](docs/WORKSHOP-FOLLOWUP.md). The Windows downloads predate these changes. See the [handoff](HANDOFF.md) for tested versions and known gaps.
 
 ### Try the Windows app
 
@@ -39,3 +37,7 @@ Web searches, shopping, browser requests and GitHub operations can send data out
 - [Install, update or restore](docs/SETUP.md) · [Troubleshoot](docs/OPERATIONS.md#troubleshooting) · [Choose a model](docs/RECOMMENDED.md)
 - [Try everyday tasks](outputs/Glimmer-Studio/Start%20here.md#examples) · [Read images](docs/VISION.md#try-it) · [Work with memory](docs/LEARNING.md)
 - [Documentation index](docs/README.md) · [Developer handoff](HANDOFF.md) · [Test evidence](evidence/README.md) · [Contributor rules](AGENTS.md)
+
+## License
+
+The owner's original Glimmer code is available under the [MIT License](LICENSE). [Scope and third-party components](docs/LICENSING.md) explains what is excluded.

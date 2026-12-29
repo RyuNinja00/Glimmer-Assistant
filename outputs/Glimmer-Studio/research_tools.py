@@ -29,6 +29,15 @@ def domain(s):
     h=s.lower().strip().removeprefix('www.')
     ensure(len(h)<=180 and re.fullmatch(r'(?:[a-z0-9][a-z0-9-]{0,61}[a-z0-9]?\.)+[a-z]{2,20}',h) and not h.endswith(('.local','.internal','.localhost','.home','.onion','.lan','.test','.invalid','.example','.arpa')),'Use a public domain such as amazon.com')
     return h
+# Exact HTTPS references only. Never exempt a host, query or descendant.
+PUBLIC_REFERENCES = {
+    ('docs.djangoproject.com', '/en/5.2/ref/contrib/admin/'),
+    ('github.com', '/actions/checkout'),
+    ('docs.stripe.com', '/checkout/quickstart'),
+    ('docs.aws.amazon.com', '/cli/latest/reference/login/'),  # canonical 301 destination
+    ('docs.aws.amazon.com', '/cli/latest/reference/login/index.html'),
+}
+
 def safe(url):
     ensure(isinstance(url,str) and len(url)<=1300 and not re.search(r'[\s\\\x00-\x1f]',url),'Bad URL')
     u=urlsplit(url);h=(u.hostname or '').lower()
@@ -39,7 +48,8 @@ def safe(url):
     # Public references discuss authentication, sessions and HTTP verbs. An
     # action URL still requires exclusion even when nested below a docs prefix.
     action=r'(?i)(?:^|/)(?:cart|basket|account|logout|login|signin|orders?|checkout|subscribe|add-to-cart|purchase|payment|register|my-account|wishlist|wp-admin|admin|unsubscribe|buy-now|verify)(?:/|$|\.)|[\x00-\x1f\\]|(?:^|/)\.\.(?:/|$)'
-    ensure(not re.search(action,view),'Workshop local URL filter: Skip account or action links. A public reference can match this rule. No request sent to this address.')
+    reference = not u.query and (h,path) in PUBLIC_REFERENCES
+    ensure(reference or not re.search(action,view),'Workshop local URL filter: Skip account or action links. A public reference can match this rule. No request sent to this address.')
     docs=(h.startswith(('docs.','developer.','documentation.','reference.')) or
           re.search(r'(?i)/(?:docs?|guides?|reference|tutorials?|manual|documentation|api-reference)/',view))
     if re.search(r'(?i)(?:^|/)(?:auth|oauth|session|delete)(?:/|$|\.)',view):
@@ -59,8 +69,12 @@ def safe(url):
 # User input and a store domain can each be 180 characters. Budget separately
 # for the harness's own site: prefix, /dp/ path or research suffix.
 GENERATED_LIMIT=180+180+len('site:/dp/ ')
+PACKAGE_NAME = re.compile(r'(?<!\S)@([a-z0-9][a-z0-9._-]*)/([a-z0-9][a-z0-9._-]*)(?!\S)')
 def query_ok(q,*,limit=180):
-    ensure(1<=len(q.strip())<=limit and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',q),'Workshop local search filter: Use short public search terms without private data or file paths. This includes @ in package names.')
+    # Remove only a standalone npm scope marker for the privacy check.
+    # Keep scanning every character of both names and send the original query.
+    checked=PACKAGE_NAME.sub(r'\1/\2',q)
+    ensure(1<=len(q.strip())<=limit and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',checked),'Workshop local search filter: Use short public search terms without private data or file paths.')
     return q.strip()
 def resolve(h):
     addresses=[x[4][0] for x in socket.getaddrinfo(h,443,type=socket.SOCK_STREAM)]
@@ -536,7 +550,10 @@ def discover(topic,urls,stores,questions,shopping,cap,safe_search=''):
     if topic:
         if stores:searches=['site:'+s+('/dp/' if amazon(s) else '')+' '+topic for s in stores]
         elif shopping:searches=[topic+' buy price',topic+' manufacturer specifications']
-        else:searches=[topic]+([query_ok(q) for q in questions] or [topic+' official documentation',topic+' independent tests limitations'])
+        else:
+            # Some search engines return no links for npm punctuation.
+            words=PACKAGE_NAME.sub(lambda m: ' '.join(m.groups()).replace('-', ' '),topic)
+            searches=[topic]+([query_ok(q) for q in questions] or [words+' official documentation',topic+' independent tests limitations'])
     unique={}
     for q in searches:
         q=query_ok(q,limit=GENERATED_LIMIT)
