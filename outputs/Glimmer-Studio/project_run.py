@@ -464,7 +464,7 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
             report_file = test_results.report_path(args, cwd, scratch)
             previous = test_results.report_stamp(report_file)
             try:
-                real = resolve(args, cwd, w, project)
+                real = resolve(args, cwd, w, project=project) if project else resolve(args, cwd, w)
                 # Scripts that call python or an installed tool find the project's own first.
                 tools = Path(project_python(project)).parent if environment_path(project).is_dir() else None
                 path = next((k for k in env if k.upper() == 'PATH'), 'PATH')
