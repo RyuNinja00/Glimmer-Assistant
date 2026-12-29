@@ -169,7 +169,7 @@ def exercise(w, browser):
             found = json.loads(w.project_map(folder))
             assert found["omitted_count"] == 1 and name in found["omitted"][0] and reason in found["omitted"][0]
             path.unlink()
-    assert (w.MAX_TEXT_FILES, w.MAX_IMAGES, w.MAX_DEPTH, w.MAX_TEXT_CHARS) == (400, 120, 12, 4_000_000)
+    assert (w.MAX_TEXT_FILES, w.MAX_IMAGES, w.MAX_DEPTH, w.MAX_TEXT_CHARS) == (1500, 120, 12, 20_000_000)
     pad = src/"data/region0/table000.txt"
     content = pad.read_bytes()
     pad.write_bytes(content + b"x"*10000)

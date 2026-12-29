@@ -70,6 +70,6 @@ For an offline comparison, add a redacted JSON file and ask “Compare Inbox/Off
 | Result storage | Starting at 4,000 items, review **Archive results.cmd**. It can move superseded code to **Result archives** and restore it later. Keep the originals and ZIP together. [Details](../../docs/WORKSHOP-FOLLOWUP.md#recovering-space-in-results) |
 | Code | Up to 1,500 text files, 20 million characters, 120 images totaling 24 MB and 12 relative path components. Individual text files are limited to 2 MB. Review [omissions and encoding](../../docs/PROJECT-RELIABILITY.md#working-on-files). |
 | Web apps | Chromium layout checks run at 360, 390 and 1280 px. Ask explicitly for interaction tests with inputs and expected outputs to exercise JavaScript. |
-| CAD | Inputs up to 25 MB. STL coordinates are treated as millimeters. Bounding boxes and rectangular rotation checks cannot establish strength, print quality or clearance around irregular features. |
+| CAD | [Scripted part examples](../../docs/WORKSHOP-FOLLOWUP.md#scripted-cad) include a spacer and sensor pocket. Inputs up to 25 MB. STL coordinates are treated as millimeters. Bounding boxes and rectangular rotation checks cannot establish strength, print quality or clearance around irregular features. |
 
 [Setup and updates](../../docs/SETUP.md) · [Settings, permissions and recovery](../../docs/OPERATIONS.md) · [All guides](../../docs/README.md)

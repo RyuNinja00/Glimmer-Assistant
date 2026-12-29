@@ -35,6 +35,27 @@ Keep backups of Tasks, Learning, Results and Result archives together. A parked 
 
 To revert this branch in a separate source checkout, return to `0d5ff2f`. Preserve private data separately. Restore any needed archived stages first and rebuild search indexes with the target version. Larger stages may exceed the earlier limits. The [source updater](SETUP.md#update-a-source-installation) has its own restore procedure.
 
+## Scripted CAD
+
+`build_cad` still offers plate, tray and part. For a part, use either existing `ops` or a `script` in `parameters`. For example, ask Workshop to make a plate with two holes and rounded vertical edges using this specification.
+
+~~~json
+{
+  "kind": "part",
+  "parameters": {
+    "script": "w=50\nresult=cq.Workplane(\"XY\").box(w,30,6).edges(\"|Z\").fillet(4).faces(\">Z\").workplane().pushPoints([(-w/4,0),(w/4,0)]).hole(4)",
+    "bed_mm": [45,40,12]
+  }
+}
+~~~
+
+This example intentionally exceeds the specified width by 5 mm. `bed_mm` is optional. It checks the current orientation, without rotating the part or allowing for a brim. The output includes a four-view preview, STEP, STL, 3MF and measurements. STEP is reopened. Both meshes are checked against the solid. Use STEP or STL with `inspect_cad`. 3MF is export only.
+
+- Start with `cq.Workplane("XY")`. Use numeric assignments and arithmetic, followed by one expression or `result =`. A conventional `import cadquery as cq` header is optional and inert. Only the listed geometry operations run in the separate CAD environment with a 110-second timeout.
+- Chain up to 32 operations with positional arguments. Shapes include `box`, `circle`, `rect`, `slot2D` and `extrude`. Select `faces` or `edges` by axis. Use `workplane`, `center`, `fillet`, `chamfer`, `cutBlind` and `cutThruAll`. For drilling, use `hole`, `cboreHole` or `cskHole`, optionally after `pushPoints` with up to 32 XY pairs.
+- To try a spacer, use `cq.Workplane("XY").circle(10).extrude(12).faces(">Z").workplane().hole(8)`. For a recessed pocket, use `cq.Workplane("XY").box(40,25,8).edges("|Z").chamfer(1).faces(">Z").workplane().rect(30,15).cutBlind(-3)`.
+- Downward surface area above the bed is a geometric warning. It cannot identify all support needs or check wall thickness. Verify dimensions, print orientation and any remaining clearances in a slicer. No physical print or slicer import was checked.
+
 ## Evidence
 
 [Regression tests](../tests/workshop_followup.py) run through local Workshop with disposable data. [Provider compatibility](../tests/harness_regression.py) and [sampling options](../tests/harness_hard.py) are independent checks. The model benchmark uses historical development tasks only. A passing reference patch establishes that a task is solvable. Credit for the model requires its own staged patch to pass the hidden test.

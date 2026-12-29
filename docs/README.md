@@ -17,6 +17,7 @@
 
 These features are in [current source](SETUP.md#install-from-source). The latest Windows preview is [RC5.2](RC5.md). It has its own [validation report and checksums](RC5-VALIDATION.md).
 
+- [Workshop follow-up](WORKSHOP-FOLLOWUP.md) covers argument repair, stage archiving, task recovery, lesson reuse and scripted CAD examples.
 - [CAD calculations](CAPABILITIES.md#cad-corrections-after-rc52--december-27-2026) cover coordinate batches, rotation through a sweep and transformed plate drilling.
 - [Editing and testing](PROJECT-RELIABILITY.md) covers original line positions, linked-folder conflicts, encodings, test evidence, dependency settings and warm search measurements.
 - [The source feature guide](OWNER-UPGRADE.md) covers personal memory, the optional 22-tool list, public documentation access and interactive GitHub review.

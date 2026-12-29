@@ -575,6 +575,8 @@ def check_fit(part_mm:list[float],space_mm:list[float],clearance_per_side_mm:flo
 def cad(mode,source,dest=None):
     exe=dep('Glimmer-Lab/cad.py')
     cmd=[str(CAD),'-B','-I',str(exe),mode,str(source)]
+    if mode=='script':
+        cmd=[str(CAD),'-B','-I',str(dep('Glimmer-Studio/scripted_cad.py')),str(source)]
     if dest:cmd.append(str(dest))
     p=subprocess.run(cmd,cwd=ROOT,stdin=subprocess.DEVNULL,capture_output=True,timeout=110,creationflags=NO_WINDOW)
     if p.returncode:
@@ -699,7 +701,7 @@ def tray_report()->str:
     return js(dict(source='DryBox-Tray/checks.json',assembled=d['assembled'],parameters=d['parameters'],units=d['units']))
 @tool(write=True)
 def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str='',preview:bool=False,vision_question:str='',vision_detail:str='')->str:
-    """STEP/STL in Results, mm. Plate needs width,depth,height,radius,holes [[x,y,diameter],...] from center. Optional parameters.hole_transform applies flip_x/flip_y (bool), rotate_deg CCW or cos_sin=[c,s], translate_mm=[x,y], inverse process_matrix=[[a,b],[c,d]] (CAD to finished), diameter_add_mm. Tray uses DryBox defaults or width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part needs ops [[add or cut,box or cylX/Y/Z,centerX,centerY,centerZ,sizeX,sizeY,sizeZ],...] (cyl sizes diameter,length,0). Keep one solid. preview=true saves 4-view PNGs, vision_question checks them."""
+    """STEP/STL, mm. Plate: width,depth,height,radius,holes [[x,y,diameter],...] centered. Optional parameters.hole_transform: flip_x/flip_y,rotate_deg CCW or cos_sin=[c,s],translate_mm,inverse process_matrix=[[a,b],[c,d]] (CAD to finished),diameter_add_mm. Tray: DryBox or width,depth,height,wall,floor,radius,cover,skirt,clearance,slots,slot_width,slot_length. Part: ops [[add or cut,box or cylX/Y/Z,centerX,centerY,centerZ,sizeX,sizeY,sizeZ],...] (cyl diameter,length,0) or script='cq.Workplane("XY").box(40,30,5).edges("|Z").fillet(3)' (subset,3MF). One solid. preview=true: four views. vision_question checks them."""
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     vision_generation=vision_worker.request_generation() if vision_question else None
     check(len(js(parameters))<11000,'Too many parameters')
@@ -720,12 +722,13 @@ def build_cad(kind:Literal['plate','tray','part'],parameters:dict,project:str=''
             if missing:message+=' Missing '+', '.join(sorted(missing))+'.'
             if extra:message+=' Remove extra fields. Put only drilling corrections in parameters.hole_transform.'
             raise Feedback(message)
-    want_preview=bool(preview or vision_question)
+    script = kind=='part' and 'script' in parameters
+    want_preview=bool(preview or vision_question or script)
     prewarmed=vision_worker.prewarm_async(request_generation=vision_generation) if vision_question else False
     with pending('CAD') as (tmp,out):
         if original is not None:(tmp/'source-spec.json').write_text(js(original),encoding='utf8')
         src=tmp/'spec.json';src.write_text(js(parameters),encoding='utf8')
-        data=cad(kind,src,tmp/'parts')
+        data=cad('script' if script else kind,src,tmp/'parts')
         for name,sha in data['sha256'].items():
             check(digest((tmp/'parts'/name).read_bytes())==sha,'File hash mismatch')
         key=track(tmp,project or ('DryBox' if kind=='tray' else kind),'','parts/checks.json','CAD')
@@ -1718,7 +1721,7 @@ def latest_summary(root,rec):
             summary['files']=[]
             for name,sha in checks['sha256'].items():
                 path=rel(root)+'/parts/'+clean(name)
-                check(digest(locate(path,SHAPES).read_bytes())==sha,'Changed geometry')
+                check(digest(locate(path,SHAPES|{'.3mf'}).read_bytes())==sha,'Changed geometry')
                 summary['files'].append(path)
             summary['design_report']=rel(p)
         summary['integrity']='recorded files match'

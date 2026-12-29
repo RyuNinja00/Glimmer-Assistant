@@ -12,6 +12,40 @@ import research_tools
 
 
 class WorkshopFollowup(Workspace):
+    def test_scripted_parts(self):
+        import math
+        cases = [
+            ('w=50\nresult=cq.Workplane("XY").box(w,30,6).edges("|Z").fillet(4).faces(">Z").workplane().pushPoints([(-w/4,0),(w/4,0)]).hole(4)',
+             [50,30,6], (50*30-(4-math.pi)*16-2*math.pi*4)*6),
+            ('cq.Workplane("XY").circle(10).extrude(12).faces(">Z").workplane().hole(8)',
+             [20,20,12], math.pi*84*12),
+            ('cq.Workplane("XY").box(40,25,8).edges("|Z").chamfer(1).faces(">Z").workplane().rect(30,15).cutBlind(-3)',
+             [40,25,8], (40*25-2)*8-30*15*3)]
+        for script, ext, volume in cases:
+            result = self.ok('build_cad',kind='part',parameters=dict(script=script,bed_mm=[45,40,12]))
+            report = result['verified']['part']
+            self.assertEqual(report['step']['extents'],ext)
+            self.assertAlmostEqual(report['step']['volume'],volume,delta=.02)
+            for fmt in ('stl','3mf'):
+                self.assertTrue(report[fmt]['watertight'])
+                self.assertAlmostEqual(report[fmt]['volume'],volume,delta=volume*.002)
+            self.assertEqual(report['bed']['fits_as_oriented'],ext[0]<=45)
+            self.assertTrue((self.root/result['preview_images'][0]).is_file())
+            model = Path(result['folder'])/'part.3mf'
+            self.assertTrue(model.is_file())
+            def integrity():
+                return self.ok('resume_project',project=result['project'])['latest']['integrity']
+            self.assertEqual(integrity(),'recorded files match')
+        model.write_bytes(b'changed')
+        self.assertIn('changed',integrity())
+        for script, why in [
+            ('cq.Workplane("XY").box(4,4,4).val()', 'Unsupported operation'),
+            ('cq.Workplane("XY").box(5,5,2).faces(">Z").workplane().pushPoints([(0,0),(10,0)]).hole(1)','missed the part'),
+            ('import os\nresult=cq.Workplane("XY").box(3,3,3)','numeric dimensions'),
+            ('cq.Workplane("XY").box(3,3,3).edges("|Z").fillet(20)','Step 3 fillet')]:
+            self.fails('build_cad',why,kind='part',parameters=dict(script=script))
+        self.assertEqual(len(list(w.OUT.iterdir())),3)
+
     def test_alias_and_notice_before_result(self):
         self.project('Test', {'a.txt': ''.join(f'{n}\n' for n in range(1, 206))})
         row = self.ok('read_file', file='Inbox/Test/a.txt', start_line=200, end_line=200, colour='secret-value')
@@ -91,6 +125,19 @@ class WorkshopFollowup(Workspace):
         self.assertEqual(len(list((src/'src').glob('*.txt'))), 410)
         self.ok('apply_project', project='Wide', action='undo')
         self.assertEqual((src/'src/f409.txt').read_text(), '409')
+
+    def test_project_limit_and_four_digit_cursor(self):
+        folder='Inbox/Limit'
+        src = self.project('Limit',{f'f{i:04d}.txt':str(i) for i in range(1500)})
+        row = self.ok('project_map',folder=folder)
+        self.assertEqual(row['file_count'],1500)
+        stamp = row['next_cursor'].split(':')[0]
+        end = self.ok('project_map',folder=folder,cursor=stamp+':1499')
+        self.assertEqual(len(end['files']),1)
+        self.assertIsNone(end['next_cursor'])
+        (src/'over.txt').write_text('extra')
+        self.fails('project_map','1500 text files',folder=folder)
+        self.assertFalse(list(w.OUT.iterdir()))
 
     def test_archive_keeps_references_and_verifies_restore(self):
         import result_archive as a
