@@ -1,8 +1,8 @@
 # Project reliability and model trials
 
-December 28, 2026 · Local development branch `dev/project-reliability` · Source baseline `6a2be65` · Tested runtime `d5d2552`
+December 28, 2026 · Source baseline `6a2be65` · Tested runtime `d5d2552`
 
-The owner asked for independent development from the December 28 improvement plan. This work fixes reproducible problems and keeps larger permission and product decisions open. The installed copy, model profile, private history and published releases remain untouched. The [capability record](CAPABILITIES.md) covers related releases.
+These fixes are in [current source](SETUP.md#install-from-source). The [next update](OWNER-UPGRADE.md) added personal preferences, compact tool discovery, expanded web reading and a desktop GitHub workflow. For the complete test history see [Validation](#validation).
 
 ## Working on files
 
@@ -46,17 +46,17 @@ The npm option can save an ordinary root `npm ci` or `npm install` and restore a
 
 - Search reuses section statistics and file relationships within a bounded scope, checks content changes and reduces repeated SQLite work. File-level Python import relationships can appear beyond the first map preview. They do not establish which functions were executed. Embedding work is saved in batches. Failed batches give a fallback warning. Worker shutdown checks for exit and retains a handle if cleanup fails.
 - A newly learned repair can survive a README-only edit. The failing test identity, command plan, target and every other tracked text file must still match. The suggestion names the match, asks for a requirements check and requires retesting. It never edits automatically. Older repair records still need an exact match. Learning management exposes reuse counters.
-- Explicit project notes can include local paths, ordinary reference URLs and quantities with an at-sign. Credential screening still applies. Project briefs can include excerpts from AGENTS.md, CLAUDE.md and HANDOFF.md as untrusted context. There is no cross-project personal memory.
+- Explicit project notes can include local paths, ordinary reference URLs and quantities with an at-sign. Credential screening still applies. Project briefs can include excerpts from AGENTS.md, CLAUDE.md and HANDOFF.md as untrusted context. The later [personal scope](LEARNING.md#personal-preferences) stores shared preferences separately.
 - CSV and TSV analysis recognizes common delimiters and reports excluded wrong-width rows with line numbers. Review exclusions before relying on a partial total. Word extraction keeps table rows and headers. Spreadsheet extraction handles common date and percent formats. It does not reproduce every Excel display rule.
-- Eligible web pages retain code examples and table cells. `read_file` can page through saved cleaned text in numbered Results files. Truncation is flagged. Content is untrusted. Existing network, URL, site-policy and provider choices remain. Extraction was exercised offline. No live provider rankings were measured.
+- Eligible web pages retain code examples and table cells. `read_file` can page through saved cleaned text in numbered Results files. Truncation is flagged. Content is untrusted. This stage tested extraction offline. [Later live checks](OWNER-UPGRADE.md#public-documentation) covered documentation URLs and policy handling. Provider ranking remains unmeasured.
 
 ## Further work
 
-The owner decisions are in [the handoff](../HANDOFF.md). Other open work includes broader repair matching and semantic task retrieval, a symbol-level call and test index, passage ranking across saved pages, cancellable background jobs with multiple trial fixes, CAD feature expansion and 3MF support. Automatic workflows, full module separation and a larger held-out evaluation also remain open. Some helpers now live in project_files.py and run_packages.py. The general prompt and model settings are unchanged from the source baseline.
+The [handoff](../HANDOFF.md#next-in-order) lists the next tests. Open work includes broader repair matching, semantic task retrieval, symbol-level call and test relationships, passage ranking across saved pages, cancellable multi-attempt jobs, additional CAD features and 3MF support. Full module separation and a held-out model evaluation remain open.
 
 ## Recovery
 
-Use the [source update and restore procedure](SETUP.md#update-a-source-installation) with a verified backup and all helpers stopped. Install the complete source together. The prior public RC5.2 release predates both this branch and the December 27 CAD fixes. In a development checkout, `6a2be65` is the reference for comparing or reverting these changes on a separate branch. Undo a project apply or refresh with its own backup, separately from a source update. Preserve private data and settings when recovering.
+Use the [source updater and restore steps](SETUP.md#update-a-source-installation) for an installed copy. The Windows preview predates these changes. Use `6a2be65` as the development comparison point. Undo project applies and refreshes through their own backups.
 
 ## Validation
 
@@ -79,7 +79,7 @@ The [machine-readable record](../evidence/project-reliability.json) lists task r
 
 **Search.** Each comparison created 350 Python files containing 8,750 sections, warmed the index once and timed five queries. Results, citations, ranking signals, scores and related files matched exactly on this corpus. The comparison disabled embedding model resolution. Initial indexing and the speed of live embeddings are outside the warm median. Other workloads were running on the machine.
 
-**Windows.** The complete 36-suite offline inventory passed on `d5d2552` with 24 project regression tests. The first pass ran in three concurrent groups using the Studio Python environment and local CAD and Chromium dependencies. It passed 35/36. The learning write test averaged 30.49 ms over 1,500 calls with the model and other suites active, above its 25 ms ceiling. The complete RC4 suite passed unchanged when run alone. Performance under concurrent use remains a risk. Historical failures included offline tool enumeration opening an event loop and an extra argument breaking a shared-environment recovery hook. Both were corrected and rerun. A separate real Studio registration refreshed 27 tools twice and verified authenticated Activity access before removing the temporary profile.
+**Windows.** The 36 suites available at this stage passed on `d5d2552` with 24 project regression tests. The first pass ran in three concurrent groups using the Studio Python environment and local CAD and Chromium dependencies. It passed 35/36. The learning write test averaged 30.49 ms over 1,500 calls with the model and other suites active, above its 25 ms ceiling. The complete RC4 suite passed unchanged when run alone. Performance under concurrent use remains a risk. Historical failures included offline tool enumeration opening an event loop and an extra argument breaking a shared-environment recovery hook. Both were corrected and rerun. A separate real Studio registration refreshed 27 tools twice and verified authenticated Activity access before removing the temporary profile.
 
 **Test runners.** Python unittest, pytest, Node and npm ran locally. The installed .NET SDK lacked a ready-made Core test host for the sample. A local .NET Framework adapter and assertion ran through `dotnet vstest` 16.7.1 and the Workshop execution path. The first parser missed its multiline format. After correction the pass, deliberate failure and empty run received distinct outcomes. Jest, Vitest, Mocha, Cargo and Go recognition used recorded-format samples. Their full toolchains were not exercised. Native C# checks and automated browser tests do not establish that every desktop interaction works.
 
@@ -87,7 +87,7 @@ The [machine-readable record](../evidence/project-reliability.json) lists task r
 
 ### Reproduce with the project interpreter
 
-Run from the checkout root using the Studio Python interpreter with the documented test dependencies. The model run needs a loaded local Studio instance. Keep the two benchmark paths outside the source checkout.
+Run from the checkout root with [the test dependencies](MANUAL.md#3-install-browser-and-cad-dependencies). Substitute your Studio Python executable for `python`. The model run needs a loaded local Studio instance. Keep the two benchmark paths outside the source checkout.
 
 ```text
 python -I -B tests/run_all.py

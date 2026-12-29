@@ -6,7 +6,7 @@
 
 **[RC5.2 Windows app](SETUP.md).** Leave **Include on-demand Qwen vision** checked. Choose **Set up Glimmer** for a fresh installation or **Update Glimmer** for the supported signed 1.6.3 upgrade. Clear the box if you prefer to skip vision. When upgrading from the original RC5, the box starts clear. Leave it clear to keep your setup or select it to add Qwen. A chat model that is already loaded still takes priority.
 
-**RC5 source.** Accept the Qwen offer in **Install Glimmer.cmd** or **Update Glimmer.cmd**. Starting your usual Workshop does not initiate a download.
+**Source installation.** Accept the Qwen offer in **Install Glimmer.cmd** or **Update Glimmer.cmd**. Starting your usual Workshop does not initiate a download.
 
 Setup downloads the model and its matching image projector from Qwen on Hugging Face. Allow about 1.93 GB of data and 2.2 GB of free space in addition to the chat model and tools. Setup checks the size and SHA-256 of each file before placing the verified pair in **Models → Vision**. No account, manual file selection or chat model change is required.
 

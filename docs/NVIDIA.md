@@ -1,6 +1,6 @@
 # Choosing a model for an NVIDIA GPU
 
-The [Windows app](SETUP.md) offers these chat models. RC5 also offers [Qwen for image reading](VISION.md) on the CPU. That separate download adds 1.93 GB. The [source installation](SETUP.md#install-rc5-from-source) uses a model you load yourself.
+The [Windows app](SETUP.md) offers these chat models. RC5.2 also offers [Qwen for image reading](VISION.md) on the CPU. That separate download adds 1.93 GB. The [source installation](SETUP.md#install-from-source) uses a model you load yourself.
 
 **Desktop RTX 5070 Ti** — the app suggests **IQ4_XS** in [Glimmer for Windows](SETUP.md#2-run-the-installer). If Unsloth Studio already has a model running, unload it first to try this one. For a first try, IQ3_XXS has the smaller download and completed the sample question on the Windows CPU test machine. No manual layer count is needed.
 

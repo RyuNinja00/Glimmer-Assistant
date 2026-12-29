@@ -1,10 +1,11 @@
 # Install Glimmer Workshop on Windows
 
-**[Download RC5.2 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5.2/Glimmer.exe)** for the Windows x64 preview with 27 tools and optional image reading. For the stable version with 21 tools and no Qwen setup, [download 1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe). Choose one.
+Use one installation per Windows account. **Already installed?** [Find your update path](#already-using-glimmer). If setup failed, [start here](#if-setup-stops).
 
-**First installation?** Follow the three steps below. If you already use Glimmer, [choose your update path](#already-using-glimmer). [Setup stopped?](#if-setup-stops)
+- **Windows app** — [Download RC5.2 preview](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v2.0.0-rc.5.2/Glimmer.exe) for 27 tools and optional Qwen image reading, or [download stable 1.6.3](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe) for 21 tools. Follow steps 1–3 below.
+- **Latest source** — [Install from source](#install-from-source) for the newer project fixes, personal memory and compact tools. This uses command files and a model you load in Studio.
 
-You need internet access and about 30 GB free on the Windows drive for Unsloth Studio, Glimmer and one chat model. Allow another 2.2 GB for Qwen. Setup can take several minutes plus download time.
+Allow about 30 GB on the Windows drive for Studio, Workshop and one chat model, plus 2.2 GB for Qwen. Setup needs Windows x64 and internet access.
 
 ## 1. Open Unsloth Studio
 
@@ -84,6 +85,17 @@ A fresh installation has no previous app to restore. After an upgrade, restore o
 
 Use the release page for **your version**. Each installer is named Glimmer.exe. [RC5.2 and its checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2) · [Stable 1.6.3 and its checksum](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3)
 
+In PowerShell, open the folder containing your download and run the following command. Compare the hash with the one for your version. A mismatch means you should stop and check the file.
+
+~~~powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\Glimmer.exe'
+~~~
+
+| Windows executable | SHA-256 |
+| --- | --- |
+| RC5.2 | `a910f4f07529d37816df9acd4fa44e1efc626f3995f842bd84588c7bdc68c61b` |
+| 1.6.3 | `36fd152fc579b07fc7ad366c6c73dce1c0b641a1e3ba934181b6f332d2025652` |
+
 Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glimmer Workshop (Self-Signed) → Details → View Certificate → Details**. Compare the thumbprint with one obtained independently from the sender. Windows can show an untrusted root for this self-signed certificate. Keep protections enabled and leave the certificate uninstalled. If unsure, stop and ask the sender. [About SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 
 ## If setup stops
@@ -103,15 +115,15 @@ Right-click **Glimmer.exe → Properties → Digital Signatures**. Select **Glim
 | No favorite or no tool call | Close the welcome screen and reopen **More → Assistants**. Choose Glimmer Workshop, start a new chat and retry the sample. A model must support tools. |
 | Existing installation, disabled helper, busy port, incompatible files or CAD errors | Keep your current folder. See [recovery](OPERATIONS.md#troubleshooting). Avoid deleting records or starting a second copy. |
 
-## Install RC5 from source
+<a id="install-rc5-from-source"></a>
 
-The source ZIP tracks development and may include changes since the release. For the signed RC5.2 app, use the download at the top of this guide. Keep these installations separate.
+## Install from source
 
-**Advanced alternative for a PC without Glimmer.** Most people should use [Glimmer.exe](#2-run-the-installer). A full first installation from source still needs a clean PC test.
+Use this path on a PC without Glimmer. The [current source](../HANDOFF.md) has been tested as an upgrade. A full first installation of this revision on a clean PC is still unverified. Keep an existing Windows app on its [own update path](#upgrade-the-windows-app).
 
 1. Set up Unsloth Studio as in [section 1](#1-open-unsloth-studio).
-2. Load a local GGUF model with tool support in Unsloth Studio. Source setup expects your chat model to be loaded. It can download the optional image model separately. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. Below about 36,000, Unsloth Studio makes the model search for each tool, which is slower and less reliable.
-3. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
+2. Load a local GGUF model with tool support in Unsloth Studio. Source setup expects your chat model to be loaded. It can download the optional image model separately. [Model choices](NVIDIA.md) · [settings for a 12 GB card](RECOMMENDED.md). Use 49,152 tokens of context if it fits. At smaller context sizes, Studio may switch to on-demand tool search.
+3. [Download the main source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) and extract all of it into a private folder you will keep. Glimmer runs from that folder, so do not move it later.
 4. Double-click **Install Glimmer.cmd**. It asks before installing missing Node.js or Python 3.12, then downloads the browser and CAD tools. This can take several minutes.
 5. After **Workshop is ready**, type **Y** at the Qwen prompt to download the optional image model, or press Enter to skip. Start a new chat and type the [sample question](#3-try-it-once).
 
@@ -119,19 +131,17 @@ After each Windows restart, double-click **Start Glimmer.cmd** in that folder. T
 
 ## Update a source installation
 
-Finish any open Workshop tasks first. Leave Unsloth Studio open. The new updater keeps a disabled connector disabled. If you change the favorite during an update, it keeps your changes and saves the proposed instructions separately.
+**For Start Glimmer.cmd users only.** Back up your installation and favorite privately. The source updater cannot update an app installation. A Git pull alone leaves the running helper and saved favorite unchanged.
 
-**For Start Glimmer.cmd users only.** The source updater cannot update an app installation.
-
-1. [Download the RC5 source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/codex/rc5-validation.zip) and extract it into a **new** folder. Always use the updater from the new download.
+1. [Download the main source ZIP](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) and extract it into a **new** folder. Always use the updater from the new download.
 2. Open Unsloth Studio and let active chats finish.
 3. In the new folder, double-click **Update Glimmer.cmd** and choose your current Glimmer folder. It is the one that contains **Start Glimmer.cmd** and **work**.
 4. Type `y` to start. If you edited a file that the update also changes, it asks whether to replace yours. Press Enter to keep yours. Then it offers to update the favorite’s instructions. Check the proposed text if you have customized the favorite. The previous text and the proposal are saved in **work/studio-install** when a change is offered.
-5. When offered Qwen, type **Y** for image reading or press Enter to skip. Run **Start Glimmer.cmd** in your usual folder and start a new chat. **Check Workshop.cmd** in **outputs/Glimmer-Studio** should report 27 tools.
+5. When offered Qwen, type **Y** for image reading or press Enter to skip. Run **Start Glimmer.cmd** in your usual folder. If the connector was disabled, it stays disabled. Once enabled, run **Check Workshop.cmd** in **outputs/Glimmer-Studio**. Expect 27 tools by default or 22 in [compact mode](OWNER-UPGRADE.md#compact-tools). Start a fresh chat and [try the sample](#3-try-it-once).
 
-[Optional checks for developers](RC5.md#optional-developer-trials) use synthetic projects.
+If the favorite changed during the update, compare the saved proposal with the live instructions. Keep your customizations. [Developer checks](MANUAL.md#3-install-browser-and-cad-dependencies) use a separate checkout.
 
-**What it keeps.** Your settings, projects, results, memory, learning and models are left alone. Every replaced file goes into one `Backup-source-...zip` in your Glimmer folder. Files you edited stay when the release did not change them. An old folder without a `SHA256SUMS` list cannot show which files were edited, so there they are replaced and backed up.
+**What it keeps.** Your settings, projects, results, memory, learning and models are left alone. Every replaced file goes into one `Backup-source-...zip` in your Glimmer folder. Files you edited stay when the release did not change them. If an older installation has no `SHA256SUMS` list, the updater backs up and replaces files because it cannot identify local edits.
 
 **To go back,** keep the new download, open PowerShell in it and run the line below. Choose your Glimmer folder again. It undoes the most recent update. If you accepted new instructions, paste the older `prompt-....txt` from **work/studio-install** back into the favorite.
 
@@ -139,12 +149,12 @@ Finish any open Workshop tasks first. Leave Unsloth Studio open. The new updater
 & '.\Update Glimmer.cmd' --restore
 ~~~
 
-It stops without changing anything if you edited an updated file since then.
+Restore stops if an updated file has changed since the update. Preserve those edits before resolving the conflict. Recheck the connector, favorite and sample after restoring.
 
 ## Stop or remove Glimmer
 
 Closing the launcher leaves the local helper available. To stop using Workshop, disable its connector in Unsloth Studio and sign out of Windows to stop the helper. Glimmer adds no automatic sign-in task.
 
-Before removing anything, save copies of **Inbox**, **Results**, **Memory**, **Tasks** and **Learning** if present. To remove Workshop completely, remove only the Glimmer Workshop favorite and its matching connector in Unsloth Studio. After signing out and back in, remove its desktop shortcut and the private installation folder (**GlimmerWorkshop** for the app, or your own folder for a source installation) only if you no longer need its contents, including the model files. Unsloth Studio, chats, shared browser downloads, Python and Node.js are separate. Other apps may depend on them.
+Before removing anything, make a private backup of your installation, including **Inbox**, **Results**, **Memory**, **Tasks**, **Learning**, local settings and link records if present. To remove Workshop completely, remove only the Glimmer Workshop favorite and its matching connector in Unsloth Studio. After signing out and back in, remove its desktop shortcut and the private installation folder (**GlimmerWorkshop** for the app, or your own folder for a source installation) only if you no longer need its contents, including the model files. Unsloth Studio, chats, shared browser downloads, Python and Node.js are separate. Other apps may depend on them.
 
 [Privacy](OPERATIONS.md#data-and-permissions) · [Advanced source installation](MANUAL.md) · [Recovery](OPERATIONS.md)

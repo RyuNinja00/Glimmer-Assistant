@@ -18,12 +18,13 @@ A previous guide was referenced as `Glimmer-1.5-4070-Ti.html`. The original HTML
 | Research and browser | Distinguish indexed leads, fetched passages, structured product offers and user-supplied snapshots. Test citations and navigation through the model. | [Research checks](../outputs/Glimmer-Studio/Research%20checks.md) · [browser runs](../evidence/browser-runs.json) |
 | Project memory | Keep explicit corrections under stable project keys and use verified output history for CAD and test reminders. Compare with recent handoffs alone. | [Memory and Pi](LEARNING.md) · [recall evidence](../evidence/learning.json) |
 | Work loop and learning | Run the project, fix, apply with undo and keep a plan. Then learn from tool outcomes and prove new tests. | [RC3](RC3.md) · [RC4](RC4.md) |
+| Post-RC5.2 source | Preserve original edit positions, reconcile linked files, reuse search work and offer a shorter tool list. | [Project fixes](PROJECT-RELIABILITY.md) · [Profiles and owner controls](OWNER-UPGRADE.md) |
 
 ## Execution path
 
-The Unsloth Studio assistant loads [instructions](../outputs/Glimmer-Studio/Instructions.txt) and a connector ID created on the local machine. [bridge.py](../outputs/Glimmer-Studio/bridge.py) runs a loopback MCP endpoint with a per-user Windows-protected key. The helper verifies the client address, host, origin and authorization. It has a challenge-response health check. Never expose it through a public tunnel.
+Registration copies [the instructions](../outputs/Glimmer-Studio/Instructions.txt) into the Studio favorite and binds it to a connector ID created on the local machine. Studio uses the saved copy in chat. [bridge.py](../outputs/Glimmer-Studio/bridge.py) runs a loopback MCP endpoint with a per-user Windows-protected key. The helper verifies the client address, host, origin and authorization. It has a challenge-response health check. Never expose it through a public tunnel.
 
-Unsloth Studio discovers 27 tools on one connector. [workshop.py](../outputs/Glimmer-Studio/workshop.py) defines 17 of them and loads the rest from the modules listed in the [code map](../HANDOFF.md#code-map).
+One connector advertises the 27 tools below in classic mode. In [compact mode](OWNER-UPGRADE.md#compact-tools) it lists 22 and accepts direct calls to all 27. [workshop.py](../outputs/Glimmer-Studio/workshop.py) registers the tools with the modules in the [code map](../HANDOFF.md#code-map). [GitHub.cmd](OWNER-UPGRADE.md#github-review-on-windows) is a separate interactive program.
 
 | Purpose | Tools |
 | --- | --- |
@@ -36,7 +37,7 @@ Unsloth Studio discovers 27 tools on one connector. [workshop.py](../outputs/Gli
 
 [Call repair](../outputs/Glimmer-Studio/call_repair.py) fixes small argument mistakes before a tool runs. [Learning](../outputs/Glimmer-Studio/learning.py) records tool outcomes on the PC and adds hints to later tool results. Neither changes the prompt, the tool list or the model.
 
-When a user names a project, resume_project and project_map can retrieve preferences and evidence from that project. The memory module stores explicit preferences in a private JSON file per project. It derives test hints and CAD inputs from checked records in Results. Progress handoffs stay separate. The [optional Pi advisor](../outputs/Glimmer-Studio/pi_advice.py) supplies selected context through a [Pi extension](../outputs/Glimmer-Studio/pi-memory.mjs) in a temporary process. Pi uses the local Unsloth Studio endpoint and has no Workshop tool access in this mode.
+When a user names a project, resume_project and project_map can retrieve preferences and evidence from that project. The [memory module](LEARNING.md) stores explicit preferences in a private JSON file per project. Personal preferences use a separate local file shared across projects. It derives test hints and CAD inputs from checked records in Results. Progress handoffs stay separate. The [optional Pi advisor](../outputs/Glimmer-Studio/pi_advice.py) supplies selected context through a [Pi extension](../outputs/Glimmer-Studio/pi-memory.mjs) in a temporary process. Pi uses the local Unsloth Studio endpoint and has no Workshop tool access in this mode.
 
 The CAD worker uses an isolated CadQuery environment. Reference files are protected by [dependency hashes](../outputs/Glimmer-Studio/dependencies.json). STEP solid checks and STL mesh checks do not prove physical strength, fit or print quality. The optional Fusion import script is separate.
 

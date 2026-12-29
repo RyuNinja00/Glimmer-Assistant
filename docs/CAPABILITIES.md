@@ -1,10 +1,21 @@
 # Workshop capability changes and verification
 
-Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
+This is a dated engineering record. For setup, use the [documentation index](README.md). For what runs today, see the [handoff](../HANDOFF.md). Older tool counts, local paths, unshipped changes and open decisions describe their own dates.
+
+[Project reliability](#project-reliability--december-28-2026) · [CAD](#cad-corrections-after-rc52--december-27-2026) · [Windows preview](#rc52-release-candidate--december-27-2026) · [Installed profile history](#installed-profile-verification)
+
+## Source publication and search settings · December 28, 2026
+
+The owner requested publication to `main` and a documentation review. The [current guides](README.md) separate source, installed features and signed downloads. They replace the older branch ZIP links in source setup and distinguish project undo from installer recovery. The authorized publication covers source, tests, documentation and sanitized evidence. The signed installers and model settings stay unchanged. Account data and private benchmark cases stay outside Git.
+
+- The owner installation moved from RC5.2 source to `8f9d879` and then `a2357ba` with compact discovery and updated favorite instructions. A first verification attempt rolled back after a helper startup appended a log line. The retry verified the specific append and preserved customizations and protected data. See [update and restore](SETUP.md#update-a-source-installation).
+- Checking the documented `project_rag.py --status` command exposed an import failure under Python `-I`. The MCP process already had the Workshop directory on its path. The standalone script imported `project_files` too early. At `a33c84e` the script adds its own directory first, preserving isolated execution, search behavior and settings. The [regression test](../tests/harness_rag.py) failed before the fix and passed afterward. The real **RAG settings.cmd** accepted unchanged defaults in a disposable copy. The installed copy still needs this source update for the standalone launcher.
+- A clean export of `a33c84e` passed all 38 offline Windows suites without skips. The parallel runner selected one recovery variant in two groups. Both runs passed. An initial count check expected one run per suite, so the logs were checked by distinct suite name against [the inventory](../tests/run_all.py). The learning timing check ran separately. Live model trials belong to the earlier runtime below.
+- Reverting the launcher fix restores the startup failure on affected builds. Use the source updater’s backup for recovery. New Windows builds still require separate versioning and validation.
 
 ## Owner upgrade · December 28, 2026
 
-The owner approved all six pending decisions in the earlier handoff. See [usage, test limits and recovery](OWNER-UPGRADE.md) and [results](../evidence/owner-upgrade.json) for the follow-up to source `8f9d879`. This is a local update. The earlier status and decisions below describe their original dates.
+The owner approved all six pending decisions in the earlier handoff. See [usage, test limits and recovery](OWNER-UPGRADE.md) and [results](../evidence/owner-upgrade.json) for the follow-up to source `8f9d879`. These results predate the installation and publication checks above.
 
 - Compact discovery merges five pairs while retaining direct calls by earlier names. Classic mode remains available. The final compact model comparison tied at 8/8 and used fewer calls. First-pass compact instructions used extra turns and were revised.
 - Personal memory stores only explicit cross-project facts under a separate local key space. Existing project preferences remain scoped. No personal notes were seeded into the owner's installation. GitHub.cmd provides checkout and branch operations, with a fresh interactive decision for every push and draft PR.
@@ -13,7 +24,7 @@ The owner approved all six pending decisions in the earlier handoff. See [usage,
 
 ## Project reliability · December 28, 2026
 
-The owner requested independent improvements using the December 28 plan. Development was local on `dev/project-reliability` from `6a2be65`. The [change guide](PROJECT-RELIABILITY.md) covers behavior, configuration, exceptions, test scope and rollback. See the [measurements](../evidence/project-reliability.json) and [pending decisions](../HANDOFF.md#next-in-order).
+The owner requested independent improvements using the December 28 plan. Development was local on `dev/project-reliability` from `6a2be65`. The [change guide](PROJECT-RELIABILITY.md) covers behavior, configuration, exceptions, test scope and rollback. See the [measurements](../evidence/project-reliability.json) and [subsequent decisions](OWNER-UPGRADE.md).
 
 - An earlier insertion could silently retarget an edit. Changes now use original positions. Overlaps and ambiguous whole-file combinations require separate revisions. Damaged staged copies cannot silently turn a missing tracked file into a requested deletion.
 - A linked deletion used to block unrelated work. Apply now preserves drift, recommends retesting and stops on a conflicting destination. Refresh supports tracked deletions with backup and undo. Pre-existing links need confirmed pairs before deletion inference.
@@ -32,6 +43,9 @@ Available in the source on `main`. The [signed RC5.2 preview](https://github.com
 MCP could silently ignore an extra argument, including a misplaced plate transform. For plates, Workshop can now move a single top-level `hole_transform` under `parameters` and recognize `thickness` as `height` and `corner_radius` as `radius`. Duplicated forms and unrecognized top-level fields in `build_cad`, `check_fit` and `inspect_cad` give correction guidance before a result is reported. If an older caller sent unused metadata, remove those fields and retry.
 
 The stock Engineering and CAD instructions now recommend these options. The CAD tool descriptions and short evaluation catalog also changed. All 27 tools remain available. No change to permissions, model selection, content settings or the saved favorite. [Regression tests](../tests/harness_cad_math.py) call Workshop through MCP and independently measure both faces of an exported STEP plate and check the STL mesh.
+
+<details>
+<summary>December 27 · Windows releases, Qwen and RC5 deployment checks</summary>
 
 ## RC5.2 release candidate · December 27, 2026
 
@@ -152,6 +166,11 @@ The owner requested continued RC5 development, comparisons with the current unce
 - The optional speed comparison records the reported speculation mode. An unavailable or unconfirmed drafter does not qualify for a DFlash speed result. The ordinary model, search behavior, assistant instructions, tool inventory and permission choices remain unchanged in this round. Streaming measurement, effort selection and the additional documented-command fixture are developer tests.
 
 To undo the update, close the helper and use the backup from the matching source or app updater. Retain project folders and the earlier installer. To undo just a speed trial, restore the saved model configuration and verify the loaded settings. There is no new draft download or persistent session cache in the release payload.
+
+</details>
+
+<details>
+<summary>December 26 · CSV, RC5 validation, vision and learning</summary>
 
 ## Grouped CSV calculations · December 26, 2026
 
@@ -318,6 +337,11 @@ The [changing-rule build](https://github.com/RyuNinja00/Glimmer-Assistant/action
 
 The runner reads recognized summaries. Logs can imitate those formats, and custom or truncated output can hide outcomes. A candidate is advice about an earlier test, never authority to change files. Review ambiguous arguments, paths and suggested code. The paired live benchmark executes real programs with account permissions and can take hours. See [the trial guide](RC5.md) for results, limits and recovery.
 
+</details>
+
+<details>
+<summary>December 23–26 · RC4 test evidence, learning, search and updates</summary>
+
 ## RC4 run history and test evidence · December 26, 2026
 
 The owner requested a harness review and continued development. The review compared `c1f81de` with `main` at `9e87c77`. The development branch `codex/rc4-run-evidence` includes the prior search and CSV audit at `0877d4b`. The following changes leave the prompt, tool signatures, search choices, execution permissions and saved model settings alone.
@@ -390,6 +414,11 @@ A separate local probe exercised 12 synthetic topics through `read_file`, `deep_
 - **Side effects.** Failed calls can carry one extra sentence. Finished plans can carry up to two earlier examples. A learned hint can be wrong and costs a few tokens until it is retired.
 - **Permissions.** `run_project` with `edits` stages a copy and runs it under the approval `run_project` already asks for. `revise_project` still never runs anything.
 - **Reverse it.** Switch learning off or delete it in **Learning.cmd**. Remove the Learning folder to erase all of it. `Update Glimmer.cmd --restore` returns to the version you updated from.
+
+</details>
+
+<details>
+<summary>December 22 · RC3, Windows performance, vision and local search</summary>
 
 ## RC3 competence tools and visible errors · December 22, 2026
 
@@ -489,6 +518,11 @@ The follow-up produced 25 saved image blocks. Two were the same fully transparen
 
 The next test should retain explicit access to small graphics while avoiding placeholders in photo results. Check duplicate handling across calls, selection by metadata, failure explanations and the final response against actual returned files. See [acceptance checks](HARNESS-DEVELOPMENT.md#next-engineering-work). The catalog trial below is a separate, successful control.
 
+</details>
+
+<details>
+<summary>Earlier browser, search defaults and project context</summary>
+
 ## Browser images and search recovery
 
 The owner requested fixes for blocked web pictures, repeated calls and slow interactive browsing. At `3870c8d`, Workshop returned text and links. The tested Unsloth Studio chat blocked remote Markdown images. A browser panel waiting for permission could also look like a slow page. These observations alone do not establish a source-site denial.
@@ -545,6 +579,11 @@ The owner requested this integration, explicit alternative searches, credential 
 - Reddit access defaults off. A configured read sends app credentials only to the official token endpoint and uses a bearer token only at the official API. No arbitrary URLs or credential-bearing redirects. Remove locally saved access in the launcher. Public-only and offline browsing continue without credentials.
 - CAD messages, project warnings, numerical operations, exact-key memory, note summaries and shopping totals change tool responses. Tool descriptions and schemas cost additional context. Static instructions, model defaults, approval boundaries, tool count, user projects, search preference and server address are preserved. No automatic model tuning, login, registration takeover or trust-store modification.
 - The 1.6.3 installer declined every different build. The new launcher explicitly offers an offline, checked backup and switch for the exact signed release. Existing edits and linked or unrelated targets stop the switch. Use the same download to restore. Check the saved tool list after either switch.
+
+</details>
+
+<details>
+<summary>Earlier Windows installs, editing checks and tool loading</summary>
 
 ## Windows first run
 
@@ -614,6 +653,11 @@ The extracted ZIP passed dependency setup on Windows with existing Unsloth Studi
 
 For recovery, keep the matching folder and Unsloth Studio data. See [interrupted setup](OPERATIONS.md#interrupted-setup). The original [manual commands](MANUAL.md) remain available. Disable Workshop to disconnect a completed installation. This leaves the local packages and private files in place.
 
+</details>
+
+<details>
+<summary>First memory release and earlier 20-tool build</summary>
+
 ## Project memory update
 
 The owner requested investigation and improvements to learning using Pi or other add-ons. The [learning report](LEARNING.md) describes the new project_memory tool, automatic recall, privacy, evidence, remaining limits and rollback. This brings the current total to 21 tools. The current [release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f) passed the 20 → 21 → 20 → 21 tool migration with all 102 previous Inbox and Results files unchanged. The [seven fresh-chat checks](../evidence/learning.json) covered saving, correcting, recalling, resuming, isolating and forgetting a preference, followed by a lookup after deletion. The original release figures below remain historical.
@@ -641,7 +685,7 @@ The owner requested investigation and improvements to learning using Pi or other
 - The public copy passed the core, Chromium, synthetic access, preference and document checks using installed dependencies. The previous tests that required local Amazon refusal were replaced with explicit allow and deny policies. Closed and open dialogs are tested separately. An initially mis-escaped policy fixture was corrected and the suite rerun.
 - The earlier local build switched to the previous build and back. Each had 20 tools and eight starters. The final health check found one assistant and one connector. All 99 prior Inbox and Results files were preserved. The 49,152-token model, q8_0 cache, 53 GPU layers, one slot and Auto speculation settings were unchanged. No new 64K, tuning, driver or hardware test is claimed.
 
-## Reproduce and recover the current Workshop
+## Reproduce and recover the earlier Workshop
 
 Follow [Windows setup](SETUP.md). With the Unsloth Studio Python interpreter defined in [manual setup](MANUAL.md) and the documented dependencies installed, run these from the repository root.
 
@@ -667,3 +711,5 @@ Use **Workshop settings.cmd** to change individual preferences. Start a fresh ch
 Public browser sessions are disposable, HTTPS only, with a single optional navigation, up to 28 same-origin resource requests, 9 MB of resource data and a 39-second session budget. Some requests may fail and some pages may be incomplete. No authenticated profile, arbitrary POST, cross-origin embeds, downloads, checkout, messaging or unrestricted desktop control. Robots decisions are cached for 15 minutes. The parser, content heuristics and sensitive-data checks can be conservative. Saved copies contain only what was supplied. No authenticated marketplace or Reddit API is bundled.
 
 Project tools operate on supported files and copies. Hidden and generated trees, interpreter startup files, unsupported formats, oversized projects and private values can still be omitted or rejected. Unsloth Studio code tools have their own permissions. The optional native full-report workflow, terminal execution, new-machine registration, an external account session, every provider's filter enforcement and every possible site or project were not validated. Historical reports describe their original versions. The final resume limit change was checked by the portable suite and installed health and recovery checks. The model trials preceded that isolated correction.
+
+</details>

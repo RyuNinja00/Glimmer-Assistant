@@ -6,9 +6,13 @@ Use a trusted copy in a named Inbox folder. Start with one change that you can v
 
 **If the listing stops early**, compare what you can see with `file_count` and `image_count`. Use `project_map` with a distinctive literal query to bring hits to the top, or page through `list_files` in the relevant subfolder. Check `omitted_count`. For a long line or source file follow `read_file`’s `next` position. If the revision response cuts off, use its Results path to inspect the copy and `verification.json`. A partial listing alone is no reason to submit the edit twice.
 
-RC3 raised these limits to 400 text files, 4,000,000 characters, 120 images totaling 24 MB, 12 folder levels and 6,000 entries. The figures below describe the tested earlier version. One bundle allows up to 120 supported text files totaling **less than 1,200,000 characters**, 32 supported images totaling at most 8,000,000 bytes, four relative path components and 600 visited entries. For a larger repository, copy a coherent component with its dependencies, assets and relevant tests. Recheck integration in the wider project before adopting the changes.
+**Current project limits** — 400 text files, 4,000,000 decoded characters, 120 images totaling 24 MB, 12 relative path components and 6,000 visited entries. Check the omission list. Current source inspects ambiguous folders such as `build` for real code. Map a specific subfolder when needed. For larger repositories, work on a coherent component with its dependencies, assets and tests. Recheck integration in the wider project before adopting changes.
+
+[Search a large project](RAG.md) · [Editing and partial coverage](PROJECT-RELIABILITY.md#working-on-files)
 
 ## What the installed assistant did
+
+The earlier test build allowed up to 120 text files, under 1.2 million characters, 32 images totaling 8 MB, four relative path components and 600 entries.
 
 These [observations](../evidence/scale.json) used the [recommended profile](RECOMMENDED.md), the existing favorite's instructions and its 21 registered tools. Each row represents one fresh API conversation. Times include tool calls and confirmation handling. Independent verification followed each conversation.
 

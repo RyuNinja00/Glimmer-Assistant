@@ -12,10 +12,10 @@ RC5.2 is a preview. It upgrades the original 1.6.3 and RC5 Windows apps, improve
 
 ## Optional developer trials
 
-For a scripted comparison, use a prepared [source installation](SETUP.md#install-rc5-from-source). If you already use **Start Glimmer.cmd**, [update your existing folder](SETUP.md#update-a-source-installation). Keep the app and source installation methods separate.
+These steps describe [the RC5.2 source revision](https://github.com/RyuNinja00/Glimmer-Assistant/tree/a297d187182cea0fb7cc6312bd542a8ca78145f2). Use a separate test installation for historical comparisons. [Current source](SETUP.md#install-from-source) includes later prompt, tool and repair changes.
 
-1. Start Glimmer in your usual folder and check for 27 tools with **outputs/Glimmer-Studio/Check Workshop.cmd**. Start a new chat. The tool list, instructions, model and sampling defaults are unchanged from audited RC4. Earlier builds can have different instructions.
-2. Open **Try RC5.cmd** in the updated folder. The scripted check uses temporary projects, Python and Node. It needs the Unsloth Studio Python environment and project execution enabled. It does not require a loaded model. Expect two recovered fixes, zero stale suggestions, three correct calls with new values and one matched procedure.
+1. Start Glimmer in the test installation and check for 27 tools with **outputs/Glimmer-Studio/Check Workshop.cmd**. Start a new chat.
+2. Open **Try RC5.cmd** in that folder. The scripted check uses temporary projects, Python and Node. It needs the Unsloth Studio Python environment and project execution enabled. It does not require a loaded model. Expect two recovered fixes, zero stale suggestions, three correct calls with new values and one matched procedure.
 3. Press **N** to finish. To compare live performance, load your usual local model in Unsloth Studio first and choose **T** for the shorter changing-rule trial or **F** for the original hard benchmark.
 
 **Live runs execute model-written programs as your Windows account.** The benchmark blocks the named online tools and uses disposable projects. A process launched by a tool can still read other files or reach the internet. Use an isolated test account or disposable machine. The trials do not need your real Inbox or learning history. Close unrelated chats before timing.

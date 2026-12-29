@@ -1,66 +1,49 @@
-# Evidence map
+# Test evidence
 
-[Owner upgrade results](owner-upgrade.json) include three tool profiles, explicit personal memory, public documentation and offline tests. [Read the methods and limits](../docs/OWNER-UPGRADE.md).
+[Current handoff](../HANDOFF.md) · [Run the Windows suites](../docs/MANUAL.md#3-install-browser-and-cad-dependencies) · [Benchmark methods](../docs/METHODOLOGY.md)
 
-The [December 28 local measurements](project-reliability.json) include targeted model trials, their misses, warm search comparisons and Windows checks. See [method and limits](../docs/PROJECT-RELIABILITY.md#validation).
+## Source since RC5.2
 
-For the public Windows preview, see the [RC5.2 desktop and download checks](../docs/RC5-VALIDATION.md#desktop-upgrade-and-published-download) and [release checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2). The [clean Windows results](../docs/WINDOWS-TEST.md) cover 1.6.3. See the [RC5.2 validation report](../docs/RC5-VALIDATION.md) for fresh hosted Windows installs and signed file switching. [RC5.2 results](rc52-validation.json) cover the exact Windows build. [Earlier comparisons](rc51-validation.json) cover the original [RC5 app](../docs/RC5-INSTALLER.md), an intermediate recovery build and RC5.1. These measurements exclude prompts, replies, credentials and personal paths.
-
-[On-demand Qwen vision](qwen-vision.json) records the exact upstream model revision, two file digests, individual request timings and the observed process exit on the installed RC5 connector. See [setup and test conditions](../docs/VISION.md#installed-windows-results). The published evidence omits personal paths, machine identifiers and chat content.
-
-[Prompt reuse and turns](windows-prompt-reuse.json) records six eight-task Windows trials, two explicit instruction controls and two series of duplicate requests. The [protocol and limitations](../docs/WINDOWS-PROMPT-REUSE.md) explain the intermediate revisions and timing differences. A null seed denotes omission, a trailing ! denotes a failed tool call, and initial cached tokens are included in the overall cached count.
-
-[Windows visual measurements](windows-visual-validation.json) cover eight common tasks, default and streaming API usage, and Qwen3-VL 2B CPU trials before and after correction. `initial_prompt` counts the first request within each task, already included in `prompt`. A trailing ! marks a failed call. See the [validation report](../docs/WINDOWS-VISUAL-VALIDATION.md) for desktop rendering, Chromium, CAD and limitations.
-
-[Windows comparison](windows-audit.json) records two consecutive nine-task runs on the same updated Unsloth Studio installation. See the [test protocol and limitations](../docs/WINDOWS-AUDIT.md). An exclamation mark denotes a tool error. Missing token counters are unknown. No chat text or user paths are included.
-
-[Browser follow-up](browser-follow-up.json) records aggregate metrics for three desktop replies on the post-RC2 installation. The [analysis and reproduction plan](../docs/HARNESS-DEVELOPMENT.md#what-the-owner-retest-exposed) explain why an attachment count can overstate useful pictures. This is a retrospective observation, separate from the public catalog test and the API benchmarks. The data omits chat text, private links, identifiers and image bytes.
-
-[Project context measurements](project-context.json) compare RC1 and the later source branch using synthetic local-model trials. See [method, caveats and results](../docs/PROJECT-CONTEXT.md). Only aggregate usage and tool events are retained here.
-
-[Harness V2 trial metrics](harness-v2.json) include the eight matched tasks and separate follow-ups. Each call ending in ! returned an error. Character counts precede client clipping. Read the [protocol and limitations](../docs/HARNESS-V2.md#model-comparison) before interpreting totals. The file excludes prompts, answers, local paths and private logs.
-
-The numbers in this repository are observations from one Windows workstation. Preserve the date, test conditions and model identifiers when reusing them. The [methodology](../docs/METHODOLOGY.md) defines a qualifying run.
-
-See the [recommended profile](../docs/RECOMMENDED.md) and [installed verification](../docs/CAPABILITIES.md#installed-profile-verification) for the deployment decision.
-
-| Evidence | What it contains |
+| Record | What it establishes |
 | --- | --- |
-| [RC4 measurements](../docs/RC4.md#rc4-against-rc3--december-23-2026) | RC3 against RC4, the speed test and the CSV and test-writing tasks. Summaries only. The raw runs are kept privately. |
-| [Windows installation tests](../docs/WINDOWS-TEST.md) | GitHub downloads, both installation choices, prerequisite consent, first-run checks and limits. |
-| [Large projects](scale.json) | Five installed conversations, clipping, model reads and independent checks. See [fixtures and limitations](../docs/LARGE-PROJECTS.md). |
-| [Tool loading](tool-loading.json) | Isolated real-model trials, answer checks, initial tool lists, cache counters and 42 ranking probes. See [method and limitations](../docs/TOOL-LOADING.md). |
-| [Tool loading follow-up](tool-followup.json) | Temporary Unsloth Studio registration, timing, confirmation and answer checks, longer direct conversations, revised descriptions and simulated connector counts. See [validation and limitations](../docs/TOOL-VALIDATION.md). |
-| [Registered workflows](tool-workflows.json) | Reconstructed history, pre-tool text and approvals, dual-server tasks, CAD and copy checks, offline comparisons and edit retries. See [the decision and scoring rules](../docs/TOOL-WORKFLOWS.md). |
-| [Global instruction trials](edit-checks.json) and [project map trials](map-checks.json) | Paired source reads, paginated files, unchanged-copy and missing-file controls, exact replies, denial and a CAD regression. The global prompt change was withdrawn. See [source verification](../docs/EDIT-CHECKS.md). |
-| [Project memory trials](learning.json) | Matched local recall tests, negative controls, format failures and independent chat results. See [the learning report](../docs/LEARNING.md). |
-| [Reference environment](workshop-environment.json), December 21 | Recorded for the 21-tool release. Observed Desktop, API, Python, Node and Playwright versions, selected model settings and Workshop defaults. See [installation](../docs/SETUP.md) and [handoff](../HANDOFF.md). |
-| [Workshop capability trials](workshop-capabilities.json) | Live tool choices, elapsed seconds, successful research actions, denied Reddit retrieval and unverified Amazon results. See the [capability record](../docs/CAPABILITIES.md). |
-| [Baseline](../outputs/glimmer-baseline.md) · [agent trials](../outputs/agent-trials.csv) | Early control, effort and runner comparisons. A single successful trial is weak evidence. |
-| [Context](../outputs/context-trials.csv) · [Auto speed](../outputs/auto-speed.csv) · [64K agent comparison](../outputs/comparison-agents.csv) | Window sizes, measured prompt counts, timings and task-level outcomes. |
-| [Qwen context](../outputs/qwen-context.csv) · [28 project runs](../outputs/Qwen-vs-Glimmer.csv) | Equal-text and approximately equal-token retrieval, paired trials, tuning trials and censored failures. |
-| [Harness comparison](../outputs/DryBox-harness.csv) | Added source map and memory conditions, component results, sampled energy and regression failures. |
-| [Checker snapshots](checkpoints.json) · [final verifiers](final-verifiers.json) | Consecutive scores, failing check names, app hashes, timings and independent verifier outcomes where recorded. Some failed runs have no final record. |
-| [Telemetry](gpu) | 11,928 agent GPU samples combined by run, plus baseline captures and Qwen GPU, free RAM and remaining commit samples. Compressed files use ordinary gzip. |
-| [Selected applications](examples) | Three agent-generated HTML artifacts with original hashes. Treat generated code as untrusted. Inspect in an isolated environment. |
-| [Continuity](continuity-runs.json) · [research](research-runs.json) · [browser](browser-runs.json) | Selected prompt, routing and timing records. Network-dependent results can change. |
-| [Unsloth Studio history](../outputs/Glimmer-Studio) | Validation, Workshop 2, merge verification, continuity and research reports. The counts describe different releases. |
+| [Owner upgrade](owner-upgrade.json) · [method](../docs/OWNER-UPGRADE.md) | Windows suites at `7af78a1`, three eight-task model runs, four personal-memory checks, compact discovery, public documentation retrieval and simulated GitHub writes. The release flag describes the time of testing. |
+| [Project reliability](project-reliability.json) · [method and misses](../docs/PROJECT-RELIABILITY.md#validation) | Five-task comparisons, repetitions, separate linked-folder previews, warm search timings and earlier Windows results. |
+| [Search launcher test](../tests/harness_rag.py) · [change record](../docs/CAPABILITIES.md#source-publication-and-search-settings--december-28-2026) | All 38 Windows suites passed on the export of `a33c84e`. Isolated Python startup failed before the import-order correction. |
+
+The private benchmark totals count 45 reproduced defects and 45 passing reference fixes. The model has no score on those tasks. Cases, raw runs, personal projects, chat databases, credentials and recovery packs stay outside this repository.
+
+## Windows downloads and vision
+
+| Build | Evidence |
+| --- | --- |
+| RC5.2 preview | [Windows validation](rc52-validation.json) · [Fresh installs, upgrade and restore](../docs/RC5-VALIDATION.md) · [Signed downloads and hashes](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2) |
+| Earlier RC5 builds | [Comparison](rc51-validation.json) · [Original installer](../docs/RC5-INSTALLER.md) |
+| 1.6.3 stable | [Clean Windows checks](../docs/WINDOWS-TEST.md) · [Release](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v1.6.3) |
+| Qwen on CPU | [Model revision, hashes, timing and exit](qwen-vision.json) · [Installed results](../docs/VISION.md#installed-windows-results) |
+
+## Earlier Workshop measurements
+
+Use each report’s model, settings and sample size when interpreting the data. In call lists, a trailing `!` indicates a failed tool call. Missing counters are unknown. Initial prompt and cached token counts are included in their corresponding totals.
+
+| Question | Data and interpretation |
+| --- | --- |
+| How did the Windows runs compare? | [Audit](windows-audit.json) · [Visual checks](windows-visual-validation.json) · [Prompt reuse](windows-prompt-reuse.json) · [RC3 and RC4 comparison](../docs/RC4.md#rc4-against-rc3--december-23-2026) |
+| How did the assistant use tools? | [V2 trials](harness-v2.json) · [Project context](project-context.json) · [Large projects](scale.json) · [Capability tests](workshop-capabilities.json) |
+| What changed with tool loading? | [Ranking probes](tool-loading.json) · [Follow-up](tool-followup.json) · [Registered workflows](tool-workflows.json) · [Scoring rules](../docs/TOOL-WORKFLOWS.md) |
+| Did the model read the target before editing? | [Prompt trials](edit-checks.json) · [Project map](map-checks.json) · [Controls and regressions](../docs/EDIT-CHECKS.md) |
+| What happened in chat? | [Continuity](continuity-runs.json) · [Research](research-runs.json) · [Browser](browser-runs.json) · [Image follow-up](browser-follow-up.json) |
+| Which environment was measured? | [December 21 snapshot](workshop-environment.json) covers the earlier 21-tool build. [Recommended settings](../docs/RECOMMENDED.md) describe the later workstation. |
 
 ## Reading the project memory results
 
-The [runtime snapshot](workshop-environment.json) describes the [21-tool release](https://github.com/RyuNinja00/Glimmer-Assistant/commit/4d803b803793b4a27d4fe4adcd419515ada1d84f). The [learning archive](learning.json) contains 40 synthetic comparison observations and seven separate live requests. The [methodology](../docs/METHODOLOGY.md) explains the missing-value control, failure handling and different reasoning settings.
+The [project memory archive](learning.json) covers synthetic project recall and seven separate requests. In `rounds.initial` both memory paths missed a pack count. `rounds.partial` stopped at a fixture assertion and is excluded from final medians. In `rounds.final` compare `fact_match` for accuracy, `passed` for formatting and `seconds` for elapsed time. `fresh_chats` records the actual tool selections. [Study and limitations](../docs/LEARNING.md#earlier-project-memory-experiment)
 
-| Record | How to interpret it |
-| --- | --- |
-| rounds.initial | First complete comparison. Both memory paths missed the pack count. |
-| rounds.partial | Eight observations before a filename assertion stopped the run. Excluded from the final medians. |
-| rounds.final | Four observations per condition. Compare passed for formatting, fact_match for factual accuracy and seconds for elapsed time. |
-| fresh_chats | Actual Unsloth Studio tool selections, timings and outcomes for saving, correcting, recalling, resuming, isolation, deletion and checking after deletion. |
+## Earlier model and agent experiments
 
-The 99-file preservation check belongs to the previous browser release. The project memory upgrade verified 102 pre-existing Inbox and Results files and the 20 → 21 → 20 → 21 recovery sequence. The [handoff](../HANDOFF.md) documents the remaining integration tests.
+- [Baseline](../outputs/glimmer-baseline.md) · [Agent trials](../outputs/agent-trials.csv) · [Context](../outputs/context-trials.csv) · [Speculation](../outputs/auto-speed.csv)
+- [64K agents](../outputs/comparison-agents.csv) · [Qwen context](../outputs/qwen-context.csv) · [Paired project runs](../outputs/Qwen-vs-Glimmer.csv) · [DryBox harness](../outputs/DryBox-harness.csv)
+- [Checkpoints](checkpoints.json) · [Final verifiers](final-verifiers.json) · [GPU samples](gpu) · [Generated examples](examples). Treat generated code as untrusted. Some interrupted runs have no final verifier record.
 
 ## Publication checks
 
-The publication copy was checked with the existing local Windows environment. The core suite validated CAD hashes, the selected paired score, 64K median, telemetry readability, arithmetic, isolated staging and project resolution. The Chromium suite ran at three widths, rejected stale evidence and exercised a saved discussion with nested replies and paging. The research tests included private-network rejection, robots checks, mocked age prompts, offline unit costs and PDF text. The document probe exercised generated PDF, DOCX and XLSX files, invalid copies and project continuity.
-
-The current release is a curated snapshot. Original raw chat databases, full event logs, assistant credentials, private backups and signed-in web data are excluded. Raw web snapshots and copied pages are unnecessary to replay these tests. Historic documents can mention artifacts held only on the original test PC. Sample prompts, behavior, guardrails, test scripts, selected outputs and sanitized results carry the project context forward.
+Use [the verifier](../tests/verify_release.py) on an unmodified checkout to compare tracked files against [SHA256SUMS](../SHA256SUMS), the paired rules and portable defaults. For a configured installation use **Check Workshop.cmd** and the [sample chat](../docs/SETUP.md#3-try-it-once). Local settings can legitimately differ from the public defaults.

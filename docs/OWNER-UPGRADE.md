@@ -1,16 +1,14 @@
-# Glimmer Workshop owner upgrade
+# Personal memory, compact tools and GitHub review
 
 December 28, 2026 · Source baseline `8f9d879` · Runtime `7af78a1`
 
-This update builds on the [project reliability changes](PROJECT-RELIABILITY.md). The owner approved six items covering public documentation, a smaller tool list, a private evaluation set, personal memory, GitHub review and installation with rollback. Source, evidence and instructions ship together. The [run record](../evidence/owner-upgrade.json) contains aggregate and synthetic results only.
+These features ship in [current source](SETUP.md#install-from-source) after [the project fixes](PROJECT-RELIABILITY.md). The Windows RC5.2 and 1.6.3 downloads predate them. [Compact mappings](#compact-tools) · [Public documentation](#public-documentation) · [GitHub steps](#github-review-on-windows) · [Run record](../evidence/owner-upgrade.json)
 
 ## Personal memory
 
-Try “Remember across all my projects that my printer is an Example MK2.” Later ask “Which printer do I use?” To review or remove a preference, ask “List my personal preference keys” or “Forget my personal printer preference.” A project note stays in its own project, even when the project is named About me.
+For facts that should follow you between projects, use `project_memory` with `scope="personal"` and no project. The default scope still requires a project. A project named About me stays separate. See [examples, corrections and deletion](LEARNING.md#personal-preferences). The model is instructed to wait for an explicit request. The tool itself trusts the caller.
 
-The tool is `project_memory`. By default it requires a project name. For shared facts, omit the project and set `scope` to `personal`. The actions are `remember`, `list`, `recall` and `forget`. The same key replaces a previous value. Ask for a specific key or a short query. The model is instructed to write or forget only on explicit request. The tool trusts the caller on that judgment. This is a model instruction, without a separate confirmation dialog. There is no automatic migration, collection from chats, or copying of project preferences into personal memory.
-
-Personal facts live in the installation's local `outputs/Glimmer-Studio/Memory/about-me.json`. Treat it as private plain text. For commercial or sensitive details consider who else can access the Windows account. Keep credentials out. The existing sensitive-value checks still apply. Forget removes the active key. Backups can contain older copies. Four disposable local model trials passed. They tested an explicit save, cross-project recall with a conflicting project note, deletion of one named preference, and a calculation with an explicit instruction to leave memory unchanged. Model judgment can still vary on other prompts.
+Four disposable local model trials passed. They tested an explicit save, cross-project recall with a conflicting project note, deletion of one named preference, and a calculation with an explicit instruction to leave memory unchanged. Model judgment can still vary on other prompts.
 
 ## Compact tools
 
@@ -24,7 +22,7 @@ The tested compact profile advertises 22 tools. All 27 handlers still accept dir
 | `tray_report` | `inspect_cad` with `file="tray_report"` for the design values |
 | `github_snapshot` | `import_github` with `snapshot=true` for public metadata without an import |
 
-For a source installation, the mode is selected at helper startup. Disable Workshop while idle. Create or edit `work/studio-install/compact-tools.json` with `{"compact":true}` to use the smaller list or `{"compact":false}` to return to classic. Re-enable Workshop to refresh discovery. A fresh checkout without that private setting uses classic. The model, reasoning profile and context settings have not been changed.
+For a source installation, the mode is selected at helper startup. With Studio open and work finished, run **Disable Workshop.cmd** in `outputs/Glimmer-Studio`. From the installation root, create or edit `work/studio-install/compact-tools.json` with `{"compact":true}` to use the smaller list or `{"compact":false}` to return to classic. Run **Enable Workshop.cmd**, then **Check Workshop.cmd** and start a new chat. A fresh checkout without that private setting uses classic. The model, reasoning profile and context settings have not been changed.
 
 ### Comparison on the local model
 
@@ -48,7 +46,7 @@ A live temporary MCP session retrieved [Django](https://docs.djangoproject.com/e
 
 ## GitHub review on Windows
 
-Open [GitHub.cmd](../outputs/Glimmer-Studio/GitHub.cmd) in the Workshop folder. This is an interactive owner utility. The model has no remote write tool. Use Git for Windows and the GitHub CLI, signed in on your PC. Do not paste tokens into Glimmer. Private repository access uses your existing GitHub CLI account.
+Open [GitHub.cmd](../outputs/Glimmer-Studio/GitHub.cmd) in the Workshop folder. This is an interactive owner utility. The model has no remote write tool. Install Git for Windows and GitHub CLI. Check `gh auth status` in your own terminal and use `gh auth login` there if needed. Do not paste tokens into Glimmer. Private repositories require access through your signed-in account. Git operations also need working Git credentials.
 
 1. Use `clone` for a new local checkout, or `update` for a clean branch that can fast-forward. Select a trusted checkout with a single GitHub origin. An Inbox ZIP import has no Git history.
 2. Use `branch` to create and switch to a new `glimmer/` branch. Use Link project.cmd to work on the local checkout in Workshop. Preview and approve any project apply separately.
@@ -60,6 +58,8 @@ Use only a trusted checkout and a trusted Git configuration. The helper does not
 
 ## Validation and recovery
 
-All 38 Windows suites passed on the final runtime, including the unchanged learning-speed test and the original classic tool-size ceiling. The first run found a malformed escaped newline in the robots fixture and a classic tool description budget overrun. The fixture and the text of three compatibility descriptions were corrected. The original denial check and token ceiling remain. Compact registration also succeeded twice in a temporary Studio profile. The project benchmark and owner backups stay outside the public source.
+All 38 Windows suites passed on `7af78a1`, including the unchanged learning-speed test and the original classic tool-size ceiling. The first run found a malformed escaped newline in the robots fixture and a classic tool description budget overrun. The fixture and the text of three compatibility descriptions were corrected. The original denial check and token ceiling remain. Compact registration also succeeded twice in a temporary Studio profile. The project benchmark and owner backups stay outside the public source.
 
-Use the [source updater and restore procedure](SETUP.md#update-a-source-installation). Keep both source backups and the private encrypted snapshots until the installation has been accepted. Restore the latest update first. Check the saved favorite's instructions separately. Source restore does not automatically rewind a manually edited favorite. Keep the old prompt backups under `work/studio-install`. An older runtime without the compact flag will ignore it. This is a tested source build, without a new signed installer.
+The private historical benchmark contains 45 cases drawn from 18 fixes. All 45 reproduced the original failures and passed with their reference patches. One replay initially lacked a required CommonJS file. The corrected replay includes both file types. The split reserves 15 cases by revision and leaves 30 for development. Model performance on those tasks is still unknown.
+
+Keep the backup ZIP and previous favorite instructions. [Restore one source update at a time](SETUP.md#update-a-source-installation). Verify the live favorite separately. Earlier versions ignore the compact setting. This is a tested source build, without a new signed installer.

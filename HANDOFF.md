@@ -1,21 +1,43 @@
 # Glimmer Workshop development handoff
 
-December 28, 2026 · Read [AGENTS.md](AGENTS.md) first. [Earlier development notes](docs/HANDOFF-HISTORY.md) and [the capability record](docs/CAPABILITIES.md) cover previous releases.
+December 28, 2026 · [Contributor rules](AGENTS.md) · [Documentation](docs/README.md) · [Earlier handoffs](docs/HANDOFF-HISTORY.md)
 
 ## Current state
 
-The owner approved all six follow-up decisions. Branch `dev/project-reliability` now builds on the [reliability release](docs/PROJECT-RELIABILITY.md) at `8f9d879`. The [owner upgrade guide](docs/OWNER-UPGRADE.md) describes the new features and recovery. Runtime `7af78a1` and the [test record](evidence/owner-upgrade.json) cover the current source changes. Public RC5.2 predates both updates. This is a local source build without a new signed installer.
+| Where | What to expect |
+| --- | --- |
+| GitHub `main` | Runtime `a33c84e` includes the owner upgrade and a fix for the standalone search settings launcher. A fresh source install advertises 27 tools. Compact mode advertises 22, with all 27 handlers still callable. |
+| Owner’s Windows installation | Source updated through `8f9d879` to `a2357ba`. Compact mode enabled, favorite updated, registration checked. This installation predates the launcher fix. In-chat search still works. Use the next source update to pick up the [settings fix](docs/RAG.md#optional-embeddings-on-windows) and new guides. |
+| Published downloads | Windows preview RC5.2 (`a297d18`, 27 tools) and stable 1.6.3 (21 tools). Neither installer contains the later CAD, project or owner updates. |
 
-- The compact profile exposes 22 tools and retains direct calls to all 27 handlers. The same eight tasks passed on both profiles. Revised compact instructions took 21 calls and 144.4 seconds versus 24 calls and 153.2 seconds on the previous build. This small result does not establish general superiority.
-- Public documentation examples from Django, Firebase, SQLAlchemy and MDN were retrieved and reopened with the actual Workshop tools.
-- Personal memory is an explicit scope of `project_memory`. Keep it separate from similarly named project notes. GitHub.cmd is an interactive desktop workflow with a new confirmation for every push and a separate decision for each draft pull request. No remote changes were made during these checks.
-- The historical benchmark lives privately outside Git. It contains 45 independently tested bug scenarios from 18 revisions with 15 cases reserved by revision. Do not publish its cases or include them in the source archive. Reference-patch validation is separate from model performance.
-- All 38 Windows suites passed on the final runtime, including the unchanged learning-speed test and the original classic tool-size ceiling. GitHub writes were simulated. The Windows checkout, full Studio registration and model trials were exercised separately.
+All six follow-up decisions were approved and implemented. See [project behavior and caveats](docs/PROJECT-RELIABILITY.md), [compact mappings, personal memory and GitHub controls](docs/OWNER-UPGRADE.md) and [the change record](docs/CAPABILITIES.md). Each future push or pull request requires its own authorization.
 
-## Code map
+## What was verified
 
-[Workshop tools](outputs/Glimmer-Studio/workshop.py) handle compact discovery, reports and edit entry points. See [memory](outputs/Glimmer-Studio/project_memory.py), [web](outputs/Glimmer-Studio/research_tools.py), [GitHub review](outputs/Glimmer-Studio/github_owner.py), [apply and undo](outputs/Glimmer-Studio/project_apply.py), [running tests](outputs/Glimmer-Studio/project_run.py), [search](outputs/Glimmer-Studio/project_rag.py) and [learning](outputs/Glimmer-Studio/learning.py). The [new offline checks](tests/owner_features.py), [model comparison](tests/profile_tasks.py) and [complete suite](tests/run_all.py) are independent of private projects.
+- The isolated search settings command failed on `a2357ba`. The new regression test and Windows launcher passed after the import fix at `a33c84e`. The interactive check used disposable settings. All 38 offline Windows suites passed on that exported runtime without skips.
+- The [earlier run record](evidence/owner-upgrade.json) covers `7af78a1`. Studio registration, live model tasks, public web reading and source update/restore were separate checks. See [earlier failures and remaining test gaps](docs/PROJECT-RELIABILITY.md#validation).
+- The same eight synthetic tasks passed with both profiles. Classic took 24 calls and 153.2 s. The first compact prompt took 33 and 191.1 s, the revised one 21 and 144.4 s. One pass cannot establish a general speedup. Four synthetic personal-memory trials passed.
+- Four public documentation pages were saved and reopened. Search ranking remains unmeasured. GitHub.cmd ran local Git operations with simulated remote writes. Publishing this repository via Git does not exercise its approval dialogs.
+- The private benchmark has 45 cases from 18 fixes. All failed on their parent and passed with the reference fix. The model has yet to run it. Keep cases, prompts and raw results outside Git.
 
 ## Next in order
 
-Keep the owner profile and settings intact during updates. Use the [source updater](docs/SETUP.md#update-a-source-installation) to back up and restore changes. Check the favorite text, connector state and inventory after switching builds. No standing approval exists for an external push or PR. The longer roadmap includes multi-attempt jobs, richer code relationships and CAD feature work. Use the private development split before considering a held-out model evaluation.
+1. Establish a model baseline on the 30 private development cases. Freeze the grader and settings before using the 15 cases held out by revision. Track exact edits, test evidence, task completion, errors and elapsed time.
+2. Exercise remaining integration gaps on disposable systems. Priorities are a clean Windows source install, the Activity restart button and the GitHub helper with separately authorized test writes. Check under concurrent load and at 32K context before recommending a smaller window.
+3. Before a new Windows release, build and validate a separate candidate. Test fresh install, upgrade, restore and the first real chat. Keep existing download links until matching signed artifacts and checksums are available.
+
+Longer-term work includes symbol-level code and test relationships, cancellable multi-attempt jobs and additional CAD features. [Full limits and backlog](docs/PROJECT-RELIABILITY.md#further-work)
+
+## Code map
+
+| Work | Entry points |
+| --- | --- |
+| Tool discovery and prompts | [workshop.py](outputs/Glimmer-Studio/workshop.py), [Instructions.txt](outputs/Glimmer-Studio/Instructions.txt), [defaults.json](outputs/Glimmer-Studio/defaults.json) |
+| Stage, test and apply | [Project files](outputs/Glimmer-Studio/project_files.py), [runner](outputs/Glimmer-Studio/project_run.py), [apply and undo](outputs/Glimmer-Studio/project_apply.py) |
+| Context | [Search](outputs/Glimmer-Studio/project_rag.py), [learning](outputs/Glimmer-Studio/learning.py), [memory](outputs/Glimmer-Studio/project_memory.py) |
+| External access | [Research](outputs/Glimmer-Studio/research_tools.py), [interactive GitHub utility](outputs/Glimmer-Studio/github_owner.py) |
+| Validation | [Developer setup](docs/MANUAL.md), [offline suites](tests/run_all.py), [project tasks](tests/field_tasks.py), [profile trials](tests/profile_tasks.py) |
+
+## Updating safely
+
+Keep the installed copy separate from development. Use the [source updater](docs/SETUP.md#update-a-source-installation) with private backups. Preserve local edits, the compact setting, live favorite and connector state. One upgrade attempt rolled back when a helper startup log changed during verification. The retry verified the append and preserved the remaining protected state. Restore one update at a time and check the favorite separately. Run **Check Workshop.cmd**, then the [new-chat lid test](docs/SETUP.md#3-try-it-once).

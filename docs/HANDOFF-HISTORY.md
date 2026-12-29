@@ -2,6 +2,9 @@
 
 > Earlier handoffs through December 28, 2026. Status, future work and tool counts refer to the date of each entry. For the current version read [the development handoff](../HANDOFF.md).
 
+<details>
+<summary>December 28 · Project fixes and the six decisions later approved</summary>
+
 ## Original reliability handoff · December 28, 2026
 
 The decisions listed here have since been approved.
@@ -23,7 +26,7 @@ Start with [staging and MCP](../outputs/Glimmer-Studio/workshop.py), [project fi
 
 Use the [source update and restore procedure](SETUP.md#update-a-source-installation) after owner approval. Keep a complete backup. Updating individual Python files would omit new dependencies. Run the [offline suites](../tests/run_all.py) with the Studio Python environment and the required CAD and browser dependencies. For release decisions, keep the synthetic regressions and add unfamiliar tasks once the owner picks the benchmark scope.
 
-The following decisions are open. Each accepts yes or no independently.
+All six questions below were answered yes. See the [implementation and checks](OWNER-UPGRADE.md).
 
 1. Revise the web reader's public documentation URL and robots handling while keeping protection for credentials and real actions?
 2. Merge overlapping tools with compatibility for old calls, then keep the change only if model results hold?
@@ -31,6 +34,11 @@ The following decisions are open. Each accepts yes or no independently.
 4. Add cross-project personal memory saved only by explicit request, with view and delete controls?
 5. Add GitHub branch and pull request support with separate approval for every push?
 6. Apply this development build to the personal installation after a verified backup and rollback check?
+
+</details>
+
+<details>
+<summary>December 27 · CAD corrections and Windows preview releases</summary>
 
 ## CAD fixes on main after RC5.2 · December 27
 
@@ -100,6 +108,11 @@ The Windows test app now offers Qwen on the first screen and during a supported 
 
 The installer baseline is `5e78a09`. Keep the previous test packages and the public 1.6.3 release. RC5 builds share the same Windows version, so verify the executable hash and use the matching download for rollback. Earlier signed RC5 editions cannot be upgraded in place by the 1.6.3 file switch. Repeat the [installed connector checks](VISION.md#verify-worker-shutdown-in-unsloth-studio) on clean Windows systems and on the 16 GB profile before stable promotion.
 
+</details>
+
+<details>
+<summary>December 27 · Vision, desktop and project verification trials</summary>
+
 ## On-demand Qwen vision · December 27
 
 The installed RC5 connector at `30ec4bf` detected the Qwen3-VL-2B-Instruct Q4_K_M model and matching F16 projector without a restart or profile change. The [Windows guide](VISION.md#set-up-qwen-on-windows) links the tested files. [Measurements and hashes](../evidence/qwen-vision.json) cover the real CPU worker and its five-minute idle shutdown. Keep GGUF files, local settings and chat logs out of releases.
@@ -157,6 +170,11 @@ Use [the Windows report](RC5-WINDOWS.md) for the earlier release checks, failure
 Keep the owner's local uncensored target, automatic speculation, 49,152 context, one slot and existing reasoning preference. DFlash-2 worked on the original target via a standalone backend but cost more time on the 12 GB machine. Do not put a draft file next to the normal model for routine tests. Check the actual mode independently of the requested mode. There is no 16 GB result.
 
 Prioritize a repeatable test of mixed command outcomes on one staged copy. Preserve independent checks of the delivered manifest, modified tests and stale results. Use the documented and original challenges separately. Keep approval decisions in Unsloth Studio and verify new registrations with a fresh chat. The Activity window cannot infer the reason for idle time.
+
+</details>
+
+<details>
+<summary>December 26 · CSV, vision lifecycle and recovery</summary>
 
 ## CSV follow-up · December 26
 
@@ -217,6 +235,11 @@ The [capability record](CAPABILITIES.md) covers the changes and reversal. RC5 ke
 The [first full 27-suite Windows pass](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/51968244321) preceded the journal optimization and terminal color fix. See the [latest Windows runs](https://github.com/RyuNinja00/Glimmer-Assistant/actions/workflows/source-checks.yml?query=branch%3Acodex%2Frc5) for the selected revision. Check the Studio job separately, including the temporary profile removal. The standalone registration job lacks CAD. The suites job includes it.
 
 Use **Try RC5.cmd** in a prepared source folder. The quick check is scripted. The optional live trials run programs with user permissions. Use an isolated test account. Before promoting RC5, check the owner's actual model, favorite, project workflow, learning retention and errors. The source archive contains no signed executable.
+
+</details>
+
+<details>
+<summary>December 25–26 · RC4 audits, test evidence and release planning</summary>
 
 ## RC4 run evidence branch · December 26
 
@@ -312,6 +335,11 @@ Suggested to the owner and not approved: a harder benchmark based on their own p
 
 Results behind each claim are in the [evidence index](../evidence/README.md).
 
+</details>
+
+<details>
+<summary>December 22 · RC3 and the earlier harness</summary>
+
 ## RC3 · December 22, 2026
 
 RC4 is built on **2.0.0-rc.3**. Read [AGENTS.md](../AGENTS.md), then [the RC3 record](RC3.md). It lists every change, limit and untested path. The signed stable download is still 1.6.3. The owner's installed copy has not been updated.
@@ -343,6 +371,11 @@ The latest [Windows timing and vision study](WINDOWS-PROMPT-REUSE.md) follows th
 The baseline for this pass was `29538b4`. In eight matched streaming tasks the revised source needed 26 model turns, down from 28. The seeded runs went from 237.21 to 205.04 seconds. Repeating the revised tasks without the fixed seed took 111.81 seconds with 94.4% reported prompt reuse. Omitting the seed changes sampling. Never enable this by silently changing an installed profile. Explicitly benchmark with `--unseeded` where appropriate. The hard-coded arithmetic example remains ambiguous and task ordering still varies. Retain failed cases in the evidence.
 
 Next, measure real desktop cache behavior with disposable profiles and repeat in reverse order. Investigate unnecessary project lookups and test varied image labels. Preserve the visual worker's actual verdict alongside deterministic panel evidence. Before deploying, back up the installed helper, settings and favorite and rehearse upgrade and rollback on a separate profile. Stable 1.6.3 and RC2 remain unchanged. Keep the Windows workflow manual.
+
+</details>
+
+<details>
+<summary>December 21 and earlier · Browser, installation and tool experiments</summary>
 
 ## Earlier handoff · December 21, 2026
 
@@ -505,3 +538,5 @@ For a future release, review the Git index for private paths and local IDs. Stag
 4. **Long context.** Measure a repeated multi-turn 64K soak, cold and warm latency, VRAM headroom and correctness against retrieved context. Avoid inferring sustained full speed from short prompts.
 
 The original Glimmer-1.5-4070-Ti.html guide was not recovered. The [baseline](../outputs/glimmer-baseline.md) and subsequent measurements are the available reconstruction. The public repository excludes private chat history, protected credentials, model weights, personal projects, original recovery snapshots, generated archives and downloaded environments. Keep private backups separately.
+
+</details>

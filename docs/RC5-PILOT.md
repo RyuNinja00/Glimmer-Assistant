@@ -1,6 +1,6 @@
 # RC5 Windows pilot decision · December 27, 2026
 
-**Invite a small group of Windows testers with matching 12 GB hardware. Keep 1.6.3 stable.** The main gains here were a shorter path back to saved work and correct file accounting after large edits. Small edits still varied. This pilot used a local test build. The later [public RC5 installer](RC5-INSTALLER.md) has a different checksum. Follow [Windows setup](SETUP.md) for the current preview.
+**Historical pilot.** The recommendation at this stage was limited testing on matching 12 GB hardware, keeping 1.6.3 stable. The main gains here were a shorter path back to saved work and correct file accounting after large edits. Small edits still varied. This pilot used a local test build. The later [public RC5 installer](RC5-INSTALLER.md) has a different checksum. Follow [Windows setup](SETUP.md) for the current preview.
 
 The executable, installed source update and live RC5 comparison used [41ad89d](https://github.com/RyuNinja00/Glimmer-Assistant/tree/41ad89d75c59b75596a0c7adbf0a86cbbb4a3f60). The report and its links came later. The [earlier deployment](RC5-DEPLOYMENT.md) used a different executable with the same version label. The Workshop handlers and instructions match that round. The new code changes Windows setup, restore, discovery and test cleanup. It leaves model selection, content access, prompts, permission defaults and the 27 tools unchanged.
 

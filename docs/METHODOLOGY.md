@@ -1,5 +1,11 @@
 # Benchmark methodology
 
+## Current Workshop checks
+
+Start with [offline Windows checks](MANUAL.md#3-install-browser-and-cad-dependencies). The [project trials](PROJECT-RELIABILITY.md#validation) score exact edits, test evidence, preservation of originals and requested answer fields. The [profile comparison](OWNER-UPGRADE.md#comparison-on-the-local-model) records calls, errors and elapsed time. Each uses temporary projects. Keep scripted checks, model attempts and actual deployment results separate.
+
+For the private historical tasks, 45/45 describes reproduction of each failure and success with its reference fix. No model score is available. Use the revision-separated development set first and reserve held-out cases until the grader, prompt, runtime and model settings are frozen. Keep cases and raw logs outside Git.
+
 ## Reproduce the question before comparing numbers
 
 Use a spare local Unsloth Studio session and record the model build, file integrity, tokenizer, context, cache, GPU placement, slots, batch settings, speculation, reasoning, output budget, prompt and verifier hashes, background load and available system memory. Store private snapshots outside Git. The original runs used Windows, an RTX 4070 Ti with 12,282 MiB, driver 621.47 and local Unsloth Studio APIs. Model weights and environment-specific preflight state must be supplied locally.
@@ -42,7 +48,7 @@ Use the [learning guide](LEARNING.md) for commands, [comparison script](../work/
 
 Use unused project names, changed values, delayed restarts and similar project names for the next evaluation. No real user records are needed. The historical reach of a retrieval test depends on which evidence the control received.
 
-## Reproduction commands
+## Earlier OpenCode reproduction commands
 
 Start with the [offline checks](MANUAL.md#1-prepare-the-workstation). Only the following optional experiments change the active model or create agent workspaces. Run from the root with Unsloth Studio open, no competing work, a private rollback plan and a verified 49,152 Auto Glimmer session. Do not proceed on a failed assertion. The research scripts expect the historical configuration and use internal Unsloth Studio APIs. Use new output names. Do not overwrite previous evidence.
 

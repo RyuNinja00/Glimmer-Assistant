@@ -6,13 +6,19 @@
 
 ## Candidate testing
 
-The [manual Windows workflow](../.github/workflows/windows-first-run.yml) now has three targets. Use **public-rc5** for the exact published installer, **source** for a new unsigned build of the selected ref, or **stable** for the two original 1.6.3 jobs. RC5 runs one selected profile on a disposable Windows Server 2025 host. **chat** checks installation of missing prerequisites and chooses IQ4_XS. **full** chooses IQ3_XXS. Both check the Qwen default and download, shortcut restart, 27 registered tools, tray measurement and real CPU image verification. A shortcut restart does not reboot Windows. The desktop check finds the favorite and tries pasting the sample without sending it. Keep physical GPU testing and user-facing desktop permissions separate.
+The [manual workflow](../.github/workflows/windows-first-run.yml) now has five targets. The results below apply only to the named historical downloads.
 
-The dated results below only apply to the releases named there.
+| Target | Build tested |
+| --- | --- |
+| `stable` | Signed 1.6.3 with both installation profiles |
+| `public-rc5` | Original signed RC5, file version 2.0.0.5 |
+| `source` | Unsigned build of the selected source revision |
+| `candidate` | Unsigned build from the pinned RC5.2 source |
+| `upgrade` | Original signed RC5 followed by the pinned RC5.2 build, restart and restore |
 
-See the [2.0.0-rc.1 checks](HARNESS-V2.md). These are separate from the hosted 1.6.3 runs. The manual workflow still targets the stable release.
+The RC5 jobs run one profile on a disposable Windows Server 2025 host. The desktop check locates the favorite and tries pasting the sample without sending it. Restarting a shortcut leaves reboot behavior untested. See [RC5.2 validation](RC5-VALIDATION.md) for the later download and desktop checks.
 
-## Current download
+## Stable 1.6.3 download
 
 **[Both 1.6.3 installation tests passed](https://github.com/RyuNinja00/Glimmer-Assistant/actions/runs/50893592999)** on separate disposable Windows Server 2025 x64 machines with no Glimmer or Unsloth Studio installation. Each used the signed download linked from the tag README. The anonymous download matched the local signed build. The certificate, signature, timestamp countersignature, original image digest and tamper control passed. The 279 embedded files matched the release tree.
 

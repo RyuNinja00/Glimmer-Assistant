@@ -1,100 +1,73 @@
 # Workshop operations and recovery
 
-Start with [Windows setup](SETUP.md) on a fresh PC. The commands here assume PowerShell at the repository root, under the Windows account that created the registration. A second checkout can exercise fixtures without connecting to Unsloth Studio. Keep one installed Workshop per Unsloth Studio instance.
-
-~~~powershell
-$studioPython = Join-Path $env:USERPROFILE '.unsloth\studio\unsloth_studio\Scripts\python.exe'
-$workshop = Join-Path (Get-Location).Path 'outputs\Glimmer-Studio'
-~~~
+[Install or update](SETUP.md) · [Try a task](../outputs/Glimmer-Studio/Start%20here.md) · [Troubleshooting](#troubleshooting)
 
 ## Daily controls
 
-**Windows app** — use your Glimmer Workshop shortcut or open `Glimmer.exe` in `%LOCALAPPDATA%\GlimmerWorkshop`. Click **Start Glimmer**. You can use **Add files** and **View results** after the check. The app preserves a loaded model. If none is loaded it can load the selected download. [First-run help](SETUP.md)
+After signing in to Windows, start Workshop once. Leave the original installation in place.
 
-**Source installations** — Open [the Workshop folder](../outputs/Glimmer-Studio). Use **Start Glimmer.cmd** after each Windows sign-in, because the helper does not start by itself. Select the existing favorite and the local model in Unsloth Studio. Start a fresh conversation after a prompt, model or assistant setting changes.
+- **Windows app** — Open the Glimmer Workshop shortcut or `%LOCALAPPDATA%\GlimmerWorkshop\Glimmer.exe`. Click **Start Glimmer**. The app keeps an already loaded model.
+- **Source installation** — Open **Start Glimmer.cmd** at the installation root. Load a tool-capable model in Studio. The script checks the helper and opens Studio. It leaves model selection to you.
 
-| File | What it does |
+In Studio choose **More → Assistants → Glimmer Workshop**. Start a new chat after changing the model, prompt or connector. For source installations the following controls are in [outputs/Glimmer-Studio](../outputs/Glimmer-Studio). Older downloads have fewer controls.
+
+| To do this | Open |
 | --- | --- |
-| Start Glimmer.cmd | Starts or verifies the background helper, opens Unsloth Studio and checks the installation. It does not load or tune the model. |
-| Check Workshop.cmd | Checks the registered helper, tool names, card linkage, settings and dependencies. Read any prompt-difference notice. It does not run inference. |
-| Workshop settings.cmd | Shows the current filter and Unsloth Studio switches. Enter keeps the current choice. Unsloth Studio must be open for interactive changes. |
-| Add files.cmd | Copies up to 25 selected files into Inbox. For a whole project, put a trusted copy in a named Inbox subfolder. |
-| Pi project advice.cmd | Optional. Ask a single question about one named project using the same local model. See [Pi setup](LEARNING.md) for the separate dependency. |
-| Disable Workshop.cmd | Disconnects this connector and stops its verified helper. Use while Unsloth Studio is idle. |
-| Enable Workshop.cmd | Starts the helper, enables the saved connector and refreshes the tools (21 in 1.6.3, 27 since RC3). |
-| Link project.cmd | Since RC3. Connects a real project folder. Glimmer works on a copy and updates the folder only when you ask it to apply a change. |
-| Run settings.json | Since RC3. Turns `run_project` on or off and sets its longest allowed run. |
-| Learning.cmd | Since RC4. Shows what Glimmer learned from tool results and the failure rate by week. Delete entries or switch learning off here. |
-| Speed test.cmd | Since RC4. Measures load settings on your graphics card and asks before keeping a faster one. See [how to use it](RC4.md#use-it). |
-| Vision settings.cmd | Advanced [vision settings](VISION.md#existing-configurations). For automatic setup use the Qwen checkbox in the RC5 app. |
-| RAG settings.cmd | Optional. Sets up better [project search](RAG.md) by meaning. |
-
-The [source verification update](EDIT-CHECKS.md) adds editing guidance to `project_map` in `workshop.py`. It takes effect when the helper starts with that version. An existing favorite needs no prompt update. This change does not restart a running helper. Keep a backup of the previous helper source and any local changes before deployment. To undo this specific update, restore the prior `workshop.py` and restart the helper when idle. Leave the registration and projects intact.
-
-On the original workstation only, and only for the 21-tool build of December 21, the private pre-update snapshot is under `work/recovery-snapshots/pre-map-20261221` in the installed folder. To undo only the larger-project changes, use the adjacent `pre-scale-20261221` snapshot instead. With Unsloth Studio idle, use **Disable Workshop.cmd**. Restore the snapshot's `Glimmer-Studio/workshop.py` to the installed Workshop and its `learning/new/workshop.py` and `learning/new.json` to the same relative locations under `work/learning`. Verify both helper copies against the previous SHA-256 in the restored manifest. Use **Enable Workshop.cmd**, then **Check Workshop.cmd** and the [lid test](SETUP.md#3-try-it-once). The added root launcher can be set aside independently. The older 20-tool rollback changes capabilities and is unnecessary for this update. To return to the initial idle state, unload the model and close the helper after testing. Keep private backups out of Git.
-
-[Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt) supplies the assistant prompt at registration. Unsloth Studio stores its own copy. Editing the file or pulling Git changes alone does not update an existing card. [defaults.json](../outputs/Glimmer-Studio/defaults.json) is a portable template. The saved card remains authoritative after the owner changes preferences. The current installed export is a snapshot and can become stale. [Research settings.json](../outputs/Glimmer-Studio/Research%20settings.json) supplies the Workshop search preference. A per-call `safe_search` overrides it. Native Unsloth Studio search is independent.
-
-~~~powershell
-& $studioPython -I -B "$workshop\preferences.py"
-& $studioPython -I -B "$workshop\health.py"
-& $studioPython -I -B work/workshop_inventory.py
-~~~
-
-These commands display status on a registered instance. To change settings use the launcher or invoke `preferences.py` with only the desired options. Accepted flags are `--filter on|moderate|off` and `--webSearch`, `--webFetch`, `--codeTools` and `--deepResearch` with on or off. Native full-report research can change how ordinary factual questions are routed. Workshop deep_research is independently available. The release checksums describe pristine public defaults. A changed search preference is an expected local difference.
+| Check the registered assistant, helper, tools, dependencies and sample files | **Check Workshop.cmd**. Check inference separately with the [lid test](SETUP.md#3-try-it-once). |
+| Inspect activity or restart an unavailable helper | **Workshop activity.cmd**. Check the last result before retrying an interrupted action. |
+| Copy individual files or connect a real project | **Add files.cmd** or **Link project.cmd**. Review the [apply workflow](../outputs/Glimmer-Studio/Start%20here.md#change-a-project) before writing back. |
+| Change search filtering or native Studio tools | **Workshop settings.cmd** with Studio open. Press Enter to keep a choice. |
+| Disconnect or reconnect tools | **Disable Workshop.cmd** stops the verified helper. **Enable Workshop.cmd** refreshes discovery. Wait for active work to finish first. |
+| Review learned fixes or change automatic learning | **Learning.cmd**. [Explicit preferences](LEARNING.md) are separate. |
+| Control program execution | **Run settings.json**. The source defaults to execution enabled with a 280-second maximum. See [dependency options](PROJECT-RELIABILITY.md#optional-dependency-settings). |
+| Configure optional tools | **Vision settings.cmd** for [images](VISION.md), **RAG settings.cmd** for [project search](RAG.md), **Speed test.cmd** for [model tuning](RC4.md#use-it) or **Pi project advice.cmd** for [local advice](LEARNING.md#optional-pi-path). |
+| Review a Git branch, commit, push or draft PR | [GitHub.cmd](OWNER-UPGRADE.md#github-review-on-windows). This is an interactive utility separate from chat. |
 
 ## Data and permissions
 
-[Project memory](LEARNING.md) is stored in the private Memory directory beside Inbox. Back it up with the Workshop. A rollback leaves saved preferences in place. The optional Pi project advice launcher uses a temporary session and the local Unsloth Studio endpoint.
+Use trusted projects and a trusted model. Commands run with your Windows permissions. Tests, package installation and build scripts can affect files and services outside the temporary copy. Other Studio chats with MCP enabled may have access to the connector.
 
-- Copies go in `outputs/Glimmer-Studio/Inbox`. Results, revisions, checks and handoffs go into separate folders under `outputs/Glimmer-Studio/Results`. Keep hidden receipts and manifests with each result. Resume uses these records to distinguish a newer revision from a previously tested copy.
-- Keep stable project conventions in `Inbox/ProjectName/WORKSHOP.md` using the [template](../outputs/Glimmer-Studio/Project%20notes%20template.md). Ask Glimmer to save decisions, blockers and next steps under the project name. Use “Resume ProjectName” in the next chat.
-- File copies are limited to 2 MB for ordinary text, 16 MB for supported documents and 25 MB for supported CAD. In RC3 project bundles allow 400 text files up to 4,000,000 combined characters, 120 image assets totaling up to 24 MB and 12 folder levels. Earlier versions allowed 120, 1,200,000, 32, 8 MB and four. Read the omission list. See [daily examples](../outputs/Glimmer-Studio/Start%20here.md). See [large project guidance](LARGE-PROJECTS.md) if the chat cuts off the listing.
-- The candidate stores optional Reddit app credentials under the current Windows account in <code>work/studio-install/reddit.bin</code>. Use the [optional settings dialog](HARNESS-V2.md#optional-reddit-access) to remove them. Keep local backups private.
-- Local inference can still invoke online tools. Public research queries, web requests, repository lookups and shopping terms can leave the PC. Keep private project contents out of searches. A connector may be visible to other MCP-enabled chats. Review Unsloth Studio approvals and use trusted local models. The testing allowlists live in test harnesses.
-- The loopback helper uses a Windows-protected key. Keep `work/studio-install`, Unsloth Studio data, the exported card, local projects, raw trials and recovery packs private. Do not expose the helper port or share its credentials.
+| Location | What to keep private |
+| --- | --- |
+| `outputs/Glimmer-Studio/Inbox` and `Results` | Working files, handoffs, reports, hidden receipts and manifests. Keep each result folder together so Workshop can verify it. |
+| `Memory`, `Learning`, `Tasks` and `Index` beside Inbox | Preferences, repair history, plans and searchable text. Shared preferences live in `Memory/about-me.json` as plain text. Forgetting a value leaves earlier backups and chats intact. |
+| `work/studio-install` | Registration, protected keys, local profile settings, helper log and [optional Reddit credentials](HARNESS-V2.md#optional-reddit-access). Keep Windows account data and all recovery packs private. |
+
+The helper listens on loopback port 18871. Keep it local. Public queries, URLs, shopping terms, image requests and GitHub operations can leave the PC. Omit private project data. Workshop requests SafeSearch off by default. A per-call `safe_search` setting overrides [Research settings.json](../outputs/Glimmer-Studio/Research%20settings.json). Studio’s own search uses separate settings.
 
 ## Safe upgrades and rollback
 
-**Windows app.** Use the [signed 1.6.3 upgrade](SETUP.md#upgrade-the-163-app) to move to RC5. Keep the RC5 download for [rollback](SETUP.md#restoring-the-signed-test-app). Earlier test builds and modified program files are unsupported. If you see an existing installation warning, keep that folder and use its original launcher.
+Back up the installation and Studio favorite privately. Finish open tasks. Use the same Windows account and choose the procedure matching your launcher.
 
-**Source installation.** Follow the [source update steps](SETUP.md#update-a-source-installation). The updater creates a backup and can undo its own changes.
+| What changed | How to recover |
+| --- | --- |
+| Windows app | Follow the [signed app upgrade](SETUP.md#upgrade-the-windows-app) or [restore the previous app](SETUP.md#restoring-the-signed-test-app) using the matching download and backup. |
+| Source installation | Follow [Update Glimmer.cmd and restore](SETUP.md#update-a-source-installation). Keep the complete backup ZIP. Restore one update at a time. Avoid replacing individual helper modules or using pre-RC3 recovery scripts. |
+| Linked project | Review the last apply or refresh and use its own undo. Stop on conflicts and compare both files before trying again. |
+| Favorite or tool list | Studio keeps a copy of [Instructions.txt](../outputs/Glimmer-Studio/Instructions.txt) and local settings. Compare the saved prompt with the live favorite. Preserve the connector ID and customizations. Check [compact mode](OWNER-UPGRADE.md#compact-tools) separately. |
 
-Keep a private backup of your installed folder and Unsloth Studio records before making changes. See [stop or remove Glimmer](SETUP.md#stop-or-remove-glimmer) for removal.
-
-The steps below are for maintainers and for changes made without the updater.
-
-1. Record the current revision and profile. Save a private export of the actual Unsloth Studio favorite and back up the Workshop folder, Inbox, Results, `work/studio-install` and any `work/restore` packs. For a full-machine recovery also preserve the matching Unsloth Studio state while the app is closed. Keep these backups outside Git. The profile baseline alone cannot recreate an Unsloth Studio database.
-2. Validate the candidate in another directory with [the offline tests](MANUAL.md). Compare instructions, owner changes, browser settings and [the capability record](CAPABILITIES.md). Never register the candidate against the existing instance during review.
-3. For documentation-only changes, leave the active helper and card alone. For a runtime upgrade, use a matching migration or review a targeted file update. Disable the connector before manually replacing helper code. Preserve public templates separately from the live card. Merge prompt updates into the existing Unsloth Studio favorite, keeping its connector ID and owner settings. A code update alone will not refresh the prompt. Enable the connector and run health, inventory and a new-chat acceptance check.
-4. On the original installation, **Recovery/Restore previous build.cmd** and **Recovery/Return to unified Workshop.cmd** switched between the 20-tool and 21-tool builds from before RC3. After an update to RC3 or later they stop with “Unexpected Workshop build” and change nothing. Use the updater’s restore instead. On the 21-tool build, run them with Unsloth Studio idle and Workshop enabled. The adapter validates the saved build, prompt, starters and connector before switching. If a mismatch appears, keep the changed files and compare with your backup. Recheck profile, preferences and tool count after switching.
-5. A fresh clone lacks the private packs. `work/learning/deploy.py --check` only reports manifest presence. It does not validate the contents or install a release. The current [learning adapter](../work/learning/deploy.py) checks the 20-to-21-tool upgrade. The earlier work/restore and work/browser adapters target different builds. Legacy CAD and research test scripts under work/restore still work independently of the migration. Restore the matching code and state together on the original account, or register afresh on a separate new installation. Git cannot regenerate an original account's protected key or recover private projects.
+After recovery, recheck the assistant, connector state, expected inventory and [a new chat](SETUP.md#3-try-it-once). Source restore cannot undo a GitHub action or recover private data from Git. [Stop or remove Workshop](SETUP.md#stop-or-remove-glimmer)
 
 ## Interrupted setup
 
-If you stopped before registration, reopen **Glimmer.exe** or, for source installs, run **Install Glimmer.cmd** again from the same folder. If only the connector was saved, setup checks the stored identity and refreshes its tools before creating the favorite. If both entries exist, setup checks the saved installation and preserves edits. For a disabled connector, use **Enable Workshop.cmd** only if you want it active again.
+Reopen **Glimmer.exe** or run **Install Glimmer.cmd** again in the same source folder. Setup checks existing records before continuing. If you deliberately disabled Workshop, leave it disabled until you want it active.
 
-If Unsloth Studio shows an entry without its matching local record, keep the original folder, protected key and Unsloth Studio data. Compare the saved IDs in `work/studio-install` with Unsloth Studio before making changes. Recover matching backups together. A second installation cannot take over an existing registration. To disconnect a completed setup, use **Disable Workshop.cmd** in **outputs/Glimmer-Studio**. This retains the favorite and project files.
+If Studio shows an entry without its matching local record, preserve the original folder, protected key and Studio data. Compare stored IDs in `work/studio-install` against Studio. Recover matching backups together. Registering a second checkout can conflict with the first.
 
 ## Troubleshooting
 
-| Symptom | Check |
+| Symptom | First check |
 | --- | --- |
-| Missing Python or desktop executable | Confirm the installed user and paths in [manual setup](MANUAL.md). If Unsloth Studio is installed elsewhere, open it manually. Verify both Unsloth Studio Python executables and the CLI imports. |
-| Port 8888 unavailable | Confirm the desktop backend is ready under the expected account. A different port requires consistent changes in the local Unsloth Studio adapter and controls. |
-| Port 18871 busy or identity mismatch | Check for a second checkout or user session. Inspect the registered URL and saved connector ID. Avoid killing unknown processes or replacing bridge.bin. |
-| Missing or disabled tools | Check the saved assistant's MCP selection and disabled tools. Use Enable Workshop.cmd on the correct installation, then Check Workshop.cmd. |
-| Missing Chromium or CAD | Run the [manual dependency checks](MANUAL.md#3-install-browser-and-cad-dependencies) under the same user. Check Node path, headless shell, CAD interpreter and the sample hashes. Restore changed originals from the matching revision. |
-| A page returns no evidence | Inspect the status and navigation trace. A search hit is a lead. A denied request, an interactive challenge and a local time limit require different remedies. Use a supplied redacted copy or an authorized integration when appropriate. |
-| Saved preference is missing or outdated | Check the project name, list keys and recall the exact key. Correct it under that same key. If project_memory is missing, run **Check Workshop.cmd**. The oldest 20-tool version did not have it. |
-| Pi is unavailable | Verify the optional package version, Node path and active Glimmer model. Unsloth Studio memory works without Pi. |
-| Wrong resume result | Use the exact project name and inspect the matching Results folder, source hashes and receipts. A stale successful test cannot verify a later revision. |
-| Settings appear unchanged | Check the active favorite, the exact local script path and a fresh chat. Compare the live Unsloth Studio switches to the Workshop search preference separately. |
+| Studio unavailable on port 8888 | Open Studio under the original Windows account. Wait for chat. Check [paths and prerequisites](MANUAL.md#1-prepare-the-workstation). |
+| Port 18871 busy or identity mismatch | Check for another installation or user session. Compare the connector URL and saved ID. Leave unknown processes and `bridge.bin` untouched. |
+| Tools missing or disabled | Check the favorite’s MCP selection and individual disabled tools. If you want the connector active, run **Enable Workshop.cmd**, then **Check Workshop.cmd**. Expect 21 tools on stable, 27 on RC5.2 or classic source, 22 on compact source. |
+| Helper stopped mid-task | On current source check **Workshop activity.cmd** and `work/studio-install/helper.log`. Restarting the helper does not resume an interrupted command. |
+| Browser or CAD missing | Run the [dependency checks](MANUAL.md#3-install-browser-and-cad-dependencies) under the same account. Check Chromium, the CAD interpreter and sample hashes. |
+| A public page yields no evidence | Check for a site rule, HTTP response, interactive challenge or local timeout. Use another source or a redacted copy when appropriate. |
+| Preference missing | Check [personal versus project scope](LEARNING.md). List keys and recall the exact key. |
+| Wrong copy resumed | Use the exact project name and compare the Results path, hashes and test receipts. A previous passing copy may be older than the latest revision. |
+| Settings unchanged | Check the live favorite in a fresh chat. Git edits alone leave saved Studio settings unchanged. |
 
 ## Separate research tools
 
-The assistant requires neither OpenCode nor the older Desk UI. [Glimmer Lab](../outputs/Glimmer-Lab/README.md) and [Desk](../outputs/Glimmer%20Desk%20-%20Start%20Here.md) remain available as earlier workflows. The [Fusion import helper](../outputs/Glimmer-Lab/FusionImport) is separate from CAD generation.
-
-The hyphenated `outputs/Start-Glimmer.cmd` and `outputs/Start-Glimmer-64K.cmd` are OpenCode launchers. They require the Unsloth Studio CLI under `%USERPROFILE%\.unsloth\studio\bin`, an independent OpenCode installation and a trusted working-copy directory. Set `GLIMMER_MODEL` to the actual GGUF path and `GLIMMER_AGENT_BIN` to the directory containing opencode.cmd. The browser package does not install OpenCode. Both launchers request Auto speculation and 8,128 output tokens. `Start-DryBox-64K.cmd` additionally loads diagnostics for a trusted DryBox copy with verify.cjs. These workflows can change the resident model. Record the current profile and follow the [benchmark methodology](METHODOLOGY.md). Keep fixture permissions scoped to their fixtures.
-
-For optional live trials see [the capability ledger](CAPABILITIES.md). Use a new run label for each group. Verify the resulting events and source evidence. Process exit alone cannot establish a successful answer.
+[Lab](../outputs/Glimmer-Lab/README.md), [Desk](../outputs/Glimmer%20Desk%20-%20Start%20Here.md) and [Fusion import](../outputs/Glimmer-Lab/FusionImport) are separate workflows. The hyphenated `outputs/Start-Glimmer.cmd` and `outputs/Start-Glimmer-64K.cmd` launch older OpenCode experiments and can change the resident model. Use the [benchmark methodology](METHODOLOGY.md) for those experiments.
