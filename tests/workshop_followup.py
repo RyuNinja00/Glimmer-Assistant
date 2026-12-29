@@ -46,6 +46,23 @@ class WorkshopFollowup(Workspace):
             self.fails('build_cad',why,kind='part',parameters=dict(script=script))
         self.assertEqual(len(list(w.OUT.iterdir())),3)
 
+    def test_missing_screenshot_keeps_page_evidence_separate(self):
+        from types import SimpleNamespace
+        row = self.ok('stage_code',files={'index.html':'<!doctype html><html><head><title>Shot</title></head><body>Hello</body></html>'})
+        screens = [dict(width=n,passed=True) for n in (360,390,1280)]
+        screens[1]['screenshot_error']='Screenshot timed out'
+        screens[2]['_screenshot_b64']='bad base64'
+        fake = SimpleNamespace(returncode=0,stdout=json.dumps(screens).encode(),stderr=b'')
+        with patch.object(w.subprocess, 'run',return_value=fake):
+            result = self.ok('test_page',file=row['relative_folder']+'/index.html',screenshots=True)
+        self.assertTrue(result['passed'])
+        self.assertFalse(result['screenshots_complete'])
+        self.assertEqual(result['missing_screenshot_widths'],[390,1280])
+        self.assertEqual(result['screenshots'],[])
+        self.assertIn('timed out',result['screens'][1]['screenshot_error'])
+        self.assertIn('PNG',result['screens'][2]['screenshot_error'])
+        self.assertEqual(result['visually_verified_count'],0)
+
     def test_alias_and_notice_before_result(self):
         self.project('Test', {'a.txt': ''.join(f'{n}\n' for n in range(1, 206))})
         row = self.ok('read_file', file='Inbox/Test/a.txt', start_line=200, end_line=200, colour='secret-value')

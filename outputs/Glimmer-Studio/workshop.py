@@ -1577,13 +1577,18 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
     for row in rows:
         labelled=row.pop('_fields_labelled',False)
         b64=row.pop('_screenshot_b64',None)
-        if not (capture and isinstance(b64,str) and b64):continue
+        if not capture or row['width'] not in (390,1280):continue
+        if not (isinstance(b64,str) and b64):
+            row.setdefault('screenshot_error','Browser did not return a screenshot')
+            continue
+        row['screenshot_error']='Invalid or oversized screenshot PNG'
         try:raw_png=base64.b64decode(b64,validate=True)
         except ValueError:continue
         if not raw_png.startswith(b'\x89PNG\r\n\x1a\n') or len(raw_png)>1_500_000:continue
         shot_path=check_dir/f"screen-{row['width']}.png"
         shot_path.write_bytes(raw_png)
         shot_rel=rel(shot_path)
+        row.pop('screenshot_error',None)
         row['screenshot']=shot_rel
         saved_shots.append(shot_rel)
         if vision_question:
@@ -1602,6 +1607,11 @@ def test_page(file:str,interactive:bool=False,steps:list[list[str]]=[],screensho
                 omitted=skipped[:12],scope='Layout and listed steps only. No remote assets. Browser script execution '+('enabled' if interactive else 'disabled'))
     if capture:
         report['screenshots']=saved_shots
+        missing=[r['width'] for r in rows if r['width'] in (390,1280) and not r.get('screenshot')]
+        report['screenshots_complete']=not missing
+        if missing:
+            report['missing_screenshot_widths']=missing
+            report['screenshot_warning']='Page checks and image capture are separate. Retry to obtain the missing screenshots.'
         report['visually_verified_count']=visually_verified
     if vision_question:
         report['vision_prewarmed']=prewarmed

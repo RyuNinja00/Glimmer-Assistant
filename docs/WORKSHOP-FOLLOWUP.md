@@ -56,6 +56,12 @@ This example intentionally exceeds the specified width by 5 mm. `bed_mm` is opti
 - To try a spacer, use `cq.Workplane("XY").circle(10).extrude(12).faces(">Z").workplane().hole(8)`. For a recessed pocket, use `cq.Workplane("XY").box(40,25,8).edges("|Z").chamfer(1).faces(">Z").workplane().rect(30,15).cutBlind(-3)`.
 - Downward surface area above the bed is a geometric warning. It cannot identify all support needs or check wall thickness. Verify dimensions, print orientation and any remaining clearances in a slicer. No physical print or slicer import was checked.
 
+## Browser capture and Windows builds
+
+`test_page` still reports layout and step outcomes under `passed`. For requested images, check `screenshots_complete` too. A failed or oversized capture identifies the affected width and records the error separately. The old helper silently dropped those errors. PNG capture has its own five-second timeout. Other interaction limits stay in place.
+
+This checkout builds as `2.0.0-rc.6-dev`. It uses a separate backup filename and recognizes an unmodified Windows RC5.2 installation using both the published executable hash and its embedded manifest hash. Older supported upgrade paths remain. The existing [download instructions](SETUP.md) refer to published builds only. Keep the exact installer that created a backup for restore. A development executable is unsigned and intended for isolated testing.
+
 ## Evidence
 
 [Regression tests](../tests/workshop_followup.py) run through local Workshop with disposable data. [Provider compatibility](../tests/harness_regression.py) and [sampling options](../tests/harness_hard.py) are independent checks. The model benchmark uses historical development tasks only. A passing reference patch establishes that a task is solvable. Credit for the model requires its own staged patch to pass the hidden test.

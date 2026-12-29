@@ -14,15 +14,15 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Glimmer Workshop")]
 [assembly: AssemblyProduct("Glimmer Workshop")]
-[assembly: AssemblyVersion("2.0.0.7")]
-[assembly: AssemblyFileVersion("2.0.0.7")]
-[assembly: AssemblyInformationalVersion("2.0.0-rc.5.2")]
+[assembly: AssemblyVersion("2.0.0.8")]
+[assembly: AssemblyFileVersion("2.0.0.8")]
+[assembly: AssemblyInformationalVersion("2.0.0-rc.6-dev")]
 
 internal sealed class Glimmer : Form {
     const string Github = "https://github.com/RyuNinja00/Glimmer-Assistant";
-    const string Guide = Github + "/blob/codex/rc5-validation/docs/SETUP.md";
+    const string Guide = Github + "/blob/main/docs/SETUP.md";
     const string StableHash = "36FD152FC579B07FC7AD366C6C73DCE1C0B641A1E3BA934181B6F332D2025652";
-    internal const string Backup = "Backup-before-2.0.0-rc.5.2.zip";
+    internal const string Backup = "Backup-before-2.0.0-rc.6-dev.zip";
     const string DesktopUrl = "https://unsloth.ai/download/windows";
     const string ModelUrl = "https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF";
     const string Sample = "Use inspect_cad to measure the original tray lid height in Z. Give the answer in millimeters.";
@@ -78,7 +78,7 @@ internal sealed class Glimmer : Form {
         external = Registered && File.Exists(Installed) &&
             !String.Equals(Path.GetFullPath(Installed),Application.ExecutablePath,StringComparison.OrdinalIgnoreCase);
         upgrade = external && Hash(Installed) != Hash(Application.ExecutablePath);
-        Text = "Glimmer Workshop 2.0.0-rc.5.2";
+        Text = "Glimmer Workshop 2.0.0-rc.6-dev";
         Font = new Font("Segoe UI",10F);
         BackColor = Color.White;
         ForeColor = Color.FromArgb(25,47,65);
@@ -163,7 +163,7 @@ internal sealed class Glimmer : Form {
         restore.Click += async delegate { await SwitchBuild(true); };
         if (upgrade) {
             go.Text = "Update Glimmer";
-            detail.Text = "Update the original 1.6.3 or public RC5 app. Glimmer checks and backs up changed files. Your projects, settings and models stay in place.";
+            detail.Text = "Update the original 1.6.3, RC5 or RC5.2 app. Glimmer checks and backs up changed files. Your projects, settings and models stay in place.";
             model.Enabled = shortcut.Enabled = false;
             status.Text = refreshRestored ?
                 "After a restore, open Unsloth Studio and refresh tools if needed. To retry an interrupted update, close Workshop and choose Update Glimmer." :
@@ -294,7 +294,7 @@ internal sealed class Glimmer : Form {
         bool refreshPending = false;
         string message = refresh ? "Check the restored installation and refresh its tools in Unsloth Studio?" :
             undo ? "Restore the previous app from the local backup? If Unsloth Studio is open, Glimmer will check the restored tools." :
-            "Install 2.0.0-rc.5.2 here? Glimmer saves changed files in "+Backup+". Keep this download to restore them.";
+            "Install 2.0.0-rc.6-dev here? Glimmer saves changed files in "+Backup+". Keep this download to restore them.";
         if (MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
         busy = true;

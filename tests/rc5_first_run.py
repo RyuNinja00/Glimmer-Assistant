@@ -277,7 +277,7 @@ def switch_dialog(exe, undo):
     win = wait_window(proc)
     check_toggle(win, "Set up or check Qwen vision", 0)
     button(win, "Restore previous" if undo else "Update Glimmer")
-    question = "Restore the previous app" if undo else "Install 2.0.0-rc.5.2 here?"
+    question = "Restore the previous app" if undo else "Install 2.0.0-rc.6-dev here?"
     answer = "Previous app and tools verified." if undo else "Update verified."
     for expected, choice in [(question, "Yes"), (answer, "OK")]:
         until = time.monotonic()+150
@@ -338,7 +338,7 @@ def upgrade():
         subprocess.run([*tools, "--stop-idle"], check=True, timeout=60)
         switch_dialog(exe.resolve(), undo)
         assert installed.read_bytes() == (old if undo else exe.read_bytes())
-        assert (app/"Backup-before-2.0.0-rc.5.2.zip").is_file()
+        assert (app/"Backup-before-2.0.0-rc.6-dev.zip").is_file()
         again()
         if not undo:
             assert (app/"SHA256SUMS").read_bytes() == (source/"SHA256SUMS").read_bytes()

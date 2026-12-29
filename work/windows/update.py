@@ -17,9 +17,11 @@ BASE_EXE = "36fd152fc579b07fc7ad366c6c73dce1c0b641a1e3ba934181b6f332d2025652"
 BASE_SUM = "9c3dd86b25d69190a1ce40232bf5fe31ede408d0e7f851cbe272d607ce9a0216"
 RC5_EXE = "5ea58503057367ff2fa7b072d82c4a57f820dfdc974f7bf966f83b39b2a714e3"
 RC5_SUM = "48858706f2e7f1d3873a1f0bf49af06d712d25d177d4bb941fc8bb56f366b81a"
+RC52_EXE = "a910f4f07529d37816df9acd4fa44e1efc626f3995f842bd84588c7bdc68c61b"
+RC52_SUM = "bd622ce70e0fa644e9a8f5de08d1262fccc26ff654378d5b654a03ddec231fe2"
 # One immutable predecessor list per build. Add a pair only after verifying
 # both files against a published signed payload. Never infer a version by name.
-BUILD = "2.0.0-rc.5.2"
+BUILD = "2.0.0-rc.6-dev"
 BACKUP = "Backup-before-" + BUILD + ".zip"
 DESTINATION = "target.json"
 NEW_SETTINGS = {f"outputs/Glimmer-Studio/{feature} settings.json" for feature in ("Learning", "RAG", "Run", "Vision")}
@@ -29,7 +31,8 @@ STABLE_TOOLS = set("list_files read_file summarize_csv calculate check_fit inspe
                    "stage_code patch_copy save_handoff find_handoffs github_snapshot project_map revise_project "
                    "test_page resume_project deep_research shop_compare browser_read project_memory".split())
 RC5_TOOLS = STABLE_TOOLS | {"inspect_image", "search_project", "run_project", "apply_project", "track_task", "import_github"}
-RELEASES = {BASE_EXE: (BASE_SUM, STABLE_TOOLS), RC5_EXE: (RC5_SUM, RC5_TOOLS)}
+RELEASES = {BASE_EXE: (BASE_SUM, STABLE_TOOLS), RC5_EXE: (RC5_SUM, RC5_TOOLS),
+            RC52_EXE: (RC52_SUM, RC5_TOOLS)}
 
 
 def require(ok, message):

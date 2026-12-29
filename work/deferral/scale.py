@@ -200,7 +200,7 @@ def exercise(w, browser):
     print("PASS two-file revision, unchanged copy, all 152 hashes, tamper detection and restoration")
     if browser:
         report = json.loads(w.test_page(entry, True, STEPS))
-        assert report["passed"] and [s["width"] for s in report["screens"]] == [360, 390, 1280]
+        assert report["passed"] and [s["width"] for s in report["screens"]] == [360, 390, 1280], report["screens"]
         print("PASS interactive quote at 360, 390 and 1280 px")
     source, target = packing(w.BOX/"Packing")
     listing = json.loads(w.project_map("Inbox/Packing", "CRATE_MINIMUM"))

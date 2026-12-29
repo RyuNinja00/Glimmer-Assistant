@@ -123,8 +123,14 @@ const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; script-src
      }).catch(()=>[]);
      extraRow._fields_labelled=input.ocr_fields.every(f=>labels.some(label=>label===f||label.endsWith(' '+f)));
     }
-    const shot=await page.screenshot({type:'png',fullPage:false}).catch(()=>null);
-    if(shot&&shot.length<=1500000)extraRow._screenshot_b64=shot.toString('base64');
+    // A busy GPU can take longer than the 1.4 s interaction budget to capture a frame.
+    try {
+     const shot=await page.screenshot({type:'png',fullPage:false,timeout:5000});
+     if(shot.length<=1500000)extraRow._screenshot_b64=shot.toString('base64');
+     else extraRow.screenshot_error='Screenshot exceeded 1,500,000 bytes';
+    } catch(err) {
+     extraRow.screenshot_error=err.name==='TimeoutError'?'Screenshot timed out':'Browser could not capture the screenshot';
+    }
    }
    await context.close();
    rows.push({width,passed:!errors.size,overflow_px:overflow,visible_chars:textLength,stepsDone,observed,errors:[...errors],...extraRow});

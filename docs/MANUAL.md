@@ -1,6 +1,6 @@
 # Manual Windows setup and developer checks
 
-**Most users can follow [the guided installation](SETUP.md) and skip this page.** This page covers current source on `main`. Use these commands to inspect individual steps, reproduce tests or install manually. Pick one registration path. If you already completed setup with Glimmer.exe or Install Glimmer.cmd, skip section 4. For testing a separate copy, use sections 1 and 3 only. The [handoff](../HANDOFF.md) records the current release and remaining work.
+**Most users can follow [the guided installation](SETUP.md) and skip this page.** This page covers a source checkout. Check the [handoff](../HANDOFF.md) for differences between branches and published builds. Use these commands to inspect individual steps, reproduce tests or install manually. Pick one registration path. If you already completed setup with Glimmer.exe or Install Glimmer.cmd, skip section 4. For testing a separate copy, use sections 1 and 3 only. The [handoff](../HANDOFF.md) records the current release and remaining work.
 
 | Starting point | Action |
 | --- | --- |
@@ -88,6 +88,8 @@ Run the offline suites from the repository root. For a subset, add part of a sui
 ~~~powershell
 & $studioPython -I -B tests/run_all.py
 ~~~
+
+[Portable checks](../.github/workflows/portable.yml) run the release verifier and four standard-library tests on pushes and pull requests when the workflow is present. Run them locally with `python -I -B tests/portable_checks.py` and `python -I -B tests/verify_release.py`. The Windows workflows still require a manual start. They cover browser, CAD, installer and integration paths that the fast job omits.
 
 For a publication, stage only reviewed files. Run `& $studioPython -I -B tests/verify_release.py --refresh-from-index`, review and stage `SHA256SUMS`, then rerun the verifier without the flag. Verify the exported archive and compare the remote commit and tree after an authorized push. [Test evidence](../evidence/README.md)
 

@@ -62,7 +62,8 @@ async def exercise(client, root, live_vision):
                       steps=[["click", "run"], ["expect", "status", "Connected"]])
     assert page["passed"] and [s["width"] for s in page["screens"]] == [360, 390, 1280]
     assert all(s["observed"][0]["actual"] == "Connected" and not s["overflow_px"] for s in page["screens"])
-    assert len(page["screenshots"]) == 2
+    assert len(page["screenshots"]) == 2, page["screens"]
+    assert page["screenshots_complete"]
     if live_vision:
         # The original page has no field labels. A heading is not a channel.
         # Repeat with explicit field labels to test positive attribution too.
