@@ -518,8 +518,11 @@ def register(w):
                              **w.tasks.follow(record['project'], f'Applied {len(changes)} changes from {folder}', applied_backup=w.rel(saved))))
 
     @w.tool(write=True, online=True)
-    def import_github(repository: str, ref: str = '', project: str = '') -> str:
-        """Download a PUBLIC GitHub owner/repo named by the user into Inbox to map, edit or run. Optional branch, tag or commit ref."""
+    def import_github(repository: str, ref: str = '', project: str = '', snapshot: bool = False) -> str:
+        """Read a named public owner/repo. snapshot=true returns metadata, commits and issues only. Otherwise download ref to Inbox."""
+        if snapshot:
+            w.check(not ref and not project,'Use repository only for a snapshot')
+            return w.github_snapshot(repository)
         repository = re.sub(r'^https?://github\.com/|\.git$|/$', '', repository.strip())
         w.check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}', repository) and '..' not in repository, 'Use owner/repo')
         w.check(not ref or re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_./-]{0,120}', ref) and '..' not in ref, 'Use a branch, tag or commit name')

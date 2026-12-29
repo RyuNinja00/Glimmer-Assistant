@@ -22,7 +22,28 @@ NODE=Path('C:/Program Files/nodejs/node.exe')
 NO_WINDOW=getattr(subprocess,'CREATE_NO_WINDOW',0)
 MANIFEST=json.loads((ROOT/'dependencies.json').read_bytes())
 REPAIRED=ContextVar('repaired',default=0)
+COMPAT_NAMES={'patch_copy','stage_code','find_handoffs','github_snapshot','tray_report'}
+def compact_tools():
+    profile=ROOT.parent.parent/'work/studio-install/compact-tools.json'
+    if not profile.is_file():return False
+    return json.loads(profile.read_bytes()).get('compact') is True
+COMPACT_TOOLS=compact_tools()
+
+def advertised(name):
+    return not COMPACT_TOOLS or name not in COMPAT_NAMES
+
+def compact_schema(value):
+    if isinstance(value,list):return [compact_schema(v) for v in value]
+    if not isinstance(value,dict):return value
+    return {k:compact_schema(v) for k,v in value.items() if k!='title' or not isinstance(v,str)}
+
 class WorkshopServer(MCPServer):
+    async def list_tools(self):
+        tools=await super().list_tools()
+        if not COMPACT_TOOLS:return tools
+        # Keep all legacy handlers registered for existing clients and saved calls.
+        return [t.model_copy(update={'input_schema':compact_schema(t.input_schema)}) for t in tools if advertised(t.name)]
+
     async def call_tool(self,name,arguments,context=None):
         """Correct obvious argument variants, and explain the rest in one line."""
         item=next((t for t in self._tool_manager.list_tools() if t.name==name),None)
@@ -599,7 +620,10 @@ def _cad_vision(png,meta,question,detail,request_generation=None):
 
 @tool()
 def inspect_cad(file:str,space_mm:list[float]|None=None,clearance_per_side_mm:float=0,vision_question:str='',vision_detail:str='')->str:
-    """Measure STL/STEP XYZ (height), volume in mm. Inbox/Results or bracket, plate, tray_body, tray_lid (DryBox comparison), tray_assembly. Aligned fit via space_mm. vision_question checks 4 STL views (vision_detail fast/balanced/high)."""
+    """Measure STL/STEP XYZ (height), volume in mm. Inbox/Results or bracket, plate, tray_body, tray_lid (DryBox comparison), tray_assembly. Use file=tray_report for assembly design. Aligned fit via space_mm. vision_question checks 4 STL views (vision_detail fast/balanced/high)."""
+    if file=='tray_report':
+        check(space_mm is None and not clearance_per_side_mm and not vision_question and not vision_detail,'Use a measured part for fit or vision')
+        return tray_report()
     vision_question,vision_detail=_vision_args(vision_question,vision_detail)
     vision_generation=vision_worker.request_generation() if vision_question else None
     samples={'bracket':'Bracket/part.stl','plate':'Plate/plate.stl','tray_body':'DryBox-Tray/body.stl','tray_lid':'DryBox-Tray/lid.stl','tray_assembly':'DryBox-Tray/assembled.step'}
@@ -1432,7 +1456,15 @@ def edited(folder,files,assets,edits):
 
 @tool(write=True,name='revise_project')
 def chat_revision(folder:str,edits:list[dict[str,Any]],project:str='',full:bool=False)->str:
-    """Stage a NEW Results copy with local images. Read targets first. edits: {file,old,new} with relative path and exact unique text (optional start_line, end_line), {file,content} to create or rewrite, {file,delete:true}, or [] to copy. Test it with run_project. full=true adds hashes."""
+    """Stage a new Results copy. Project folder edits use {file,old,new} (unique, optional start_line/end_line), {file,content}, {file,delete:true} or [] to copy. folder=new with {file,content} creates files. For a lone file set folder to its path and send one {old,new}. full adds hashes."""
+    if folder=='new':
+        check(edits and all(set(e)=={'file','content'} and isinstance(e['file'],str) and isinstance(e['content'],str) for e in edits),'Use a list of {file,content} for new files')
+        check(len({e['file'].casefold() for e in edits})==len(edits),'Duplicate filename')
+        return stage_code({e['file']:e['content'] for e in edits},project)
+    if len(edits)==1 and 'file' not in edits[0] and {'old','new'}<=edits[0].keys() and folder.startswith(('Inbox/','Results/')):
+        e=edits[0]
+        check(not e.keys()-{'old','new','start_line','end_line'},'Use old,new and optional start_line/end_line for a single file')
+        return patch_copy(folder,e['old'],e['new'],project,e.get('start_line',0),e.get('end_line',0))
     raw=revise_project(folder,edits,project)
     if full:return raw
     if len(raw)<=6000:return small_receipt(raw)
@@ -1642,8 +1674,9 @@ def latest_summary(root,rec):
     return summary
 
 @tool()
-def resume_project(project:str='')->str:
-    """Read-only status by name or list recent projects. Check latest copy, tests, task, memory, notes and blockers before retrying."""
+def resume_project(project:str='',handoffs_only:bool=False)->str:
+    """Read-only project status, tests, task and memory. Omit name to list recent projects. handoffs_only returns saved notes."""
+    if handoffs_only:return find_handoffs(project)
     query=project.strip().rstrip('/\\')
     if query.lower().startswith(('inbox/','inbox\\')):query=parts(query)[1]
     if query:clean(query)

@@ -29,6 +29,7 @@ def stop_local():
 def tool_names():
     import workshop
     tools=workshop.server._tool_manager.list_tools()
+    tools=[t for t in tools if workshop.advertised(t.name)]
     names={tool.name for tool in tools}
     if not names or len(names)!=len(tools):
         raise RuntimeError('Workshop tool inventory missing or repeated')

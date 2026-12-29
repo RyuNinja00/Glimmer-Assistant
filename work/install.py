@@ -197,7 +197,10 @@ def current_project_tools(tools):
     """Check cached map, read, patch, receipt, CAD, page, browser, vision and RAG descriptors before reusing a connector."""
     schemas = {t["name"]: (t.get("inputSchema") or {}).get("properties", {}) for t in tools}
     return ("files" in schemas.get("read_file", {})
-              and {"start_line", "end_line"} <= schemas.get("patch_copy", {}).keys()
+              and ({"start_line", "end_line"} <= schemas.get("patch_copy", {}).keys()
+                   or ("patch_copy" not in schemas and "snapshot" in schemas.get("import_github", {})
+                       and "handoffs_only" in schemas.get("resume_project", {})
+                       and "scope" in schemas.get("project_memory", {}) and len(schemas)==22))
               and {"any_of", "cursor", "full"} <= schemas.get("project_map", {}).keys()
               and "full" in schemas.get("revise_project", {})
               and {"screenshots", "vision_question"} <= schemas.get("test_page", {}).keys()

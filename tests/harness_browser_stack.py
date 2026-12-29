@@ -392,11 +392,14 @@ class BrowserStackTests(unittest.TestCase):
             run_get({"/start": (302, "text/plain", b"", "/start")})
         self.assertEqual(ctx.exception.status, "redirect_loop")
 
+        for code in (401,403,404,410):
+            self.assertEqual(run_get({"/robots.txt":(code,"text/plain",b"",""),
+                                     "/start":(200,"text/html",b"ok","")})[-1],b"ok")
         # robots.txt policy lookup failures stay distinct as robots_unavailable
         for rob_resp, expected_sub in (
-            ((403, "text/plain", b"", ""), "robots.txt HTTP 403"),
+            ((503, "text/plain", b"", ""), "robots.txt HTTP 503"),
             ((307, "text/plain", b"", ""), "redirect missing Location"),
-            ((302, "text/plain", b"", "https://other.org/robots.txt"), "cross-site redirect"),
+            ((302, "text/plain", b"", "http://other.org/robots.txt"), "disallowed destination"),
             ((200, "text/html", b"<!doctype html><html>Blocked</html>", ""), "returned HTML"),
         ):
             with self.assertRaises(self.r.AccessError) as ctx:

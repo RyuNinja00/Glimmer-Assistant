@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from decimal import Decimal,InvalidOperation
 from pathlib import Path
 from urllib.parse import urlsplit,urlunsplit,urljoin,parse_qsl,urlencode,unquote,quote_plus
-from urllib import robotparser
+from urllib.parse import quote
 from lxml import html as lh
 import certifi,urllib3
 
@@ -36,7 +36,15 @@ def safe(url):
     domain(h)
     path=u.path or '/'
     view=unquote(path)
-    ensure(not re.search(r'(?i)(?:^|/)(?:cart|basket|account|logout|login|signin|orders?|checkout|subscribe|add-to-cart|purchase|payment|register|my-account|wishlist|wp-admin|admin|unsubscribe|delete|buy-now|oauth|auth|session|verify)(?:/|$|\.)|[\x00-\x1f\\]|(?:^|/)\.\.(?:/|$)',view),'Skip account or action links')
+    # Public references discuss authentication, sessions and HTTP verbs. An
+    # action URL still requires exclusion even when nested below a docs prefix.
+    action=r'(?i)(?:^|/)(?:cart|basket|account|logout|login|signin|orders?|checkout|subscribe|add-to-cart|purchase|payment|register|my-account|wishlist|wp-admin|admin|unsubscribe|buy-now|verify)(?:/|$|\.)|[\x00-\x1f\\]|(?:^|/)\.\.(?:/|$)'
+    ensure(not re.search(action,view),'Skip account or action links')
+    docs=(h.startswith(('docs.','developer.','documentation.','reference.')) or
+          re.search(r'(?i)/(?:docs?|guides?|reference|tutorials?|manual|documentation|api-reference)/',view))
+    if re.search(r'(?i)(?:^|/)(?:auth|oauth|session|delete)(?:/|$|\.)',view):
+        ensure(docs and not re.search(r'(?i)/(?:delete/[^/]|(?:oauth|auth)/(?:callback|authorize|token|revoke|signout|signin|redirect|login)(?:/|$))',view),
+               'Skip account or action links')
     pairs=[]
     for key,value in parse_qsl(u.query,keep_blank_values=True,max_num_fields=22):
         ensure(not re.search(r'(?i)(?:^|[_-])(?:pass(?:word)?|auth|token|session|email|cookie|secret|signature|key|credential|action|add.to.cart|checkout|returnurl|redirect|callback|code_verifier|nonce|csrf)(?:$|[_-])|password|auth(?:orization|token)|sessionid|accesskey|apikey|accesstoken|clientsecret',key),'No private or action URLs')
@@ -142,10 +150,54 @@ def pace(h,delay,deadline,minimum=1.2):
         ensure(start+1<deadline,'Host rate limit')
         SCHEDULE[h]=start+max(minimum,delay)
     if start>now:time.sleep(start-now)
+def robots_path(value):
+    # Normalize unreserved percent escapes only. Encoded reserved separators
+    # such as %2F are distinct from a slash separating two path components.
+    def escape(m):
+        c=chr(int(m[1],16))
+        return c if c.isascii() and (c.isalnum() or c in '-._~') else '%'+m[1].upper()
+    return re.sub(r'%([A-Fa-f0-9]{2})',escape,quote(value,safe="/?=:&!$'()*+,;@%~-._"))
+
+def robots_rules(text):
+    agents=[]
+    wildcard=[]
+    specific=[]
+    named=False
+    started=False
+    for line in text.splitlines():
+        key,sep,val=line.partition('#')[0].partition(':')
+        if not sep:continue
+        key=key.strip().casefold()
+        val=val.strip()
+        if key=='user-agent':
+            if started:agents=[]
+            agents.append(val.casefold())
+            named |= val.casefold()==UA.casefold()
+            started=False
+        elif key in ('allow','disallow','crawl-delay','request-rate'):
+            started=True
+            if not val:continue
+            for group,agent in ((specific,UA.casefold()),(wildcard,'*')):
+                if agent in agents:group.append((key,val))
+    selected=specific if named else wildcard
+    policy=[]
+    delay=0
+    for field,value in selected:
+        if field in ('allow','disallow') and value.startswith(('/','*')):
+            rule=robots_path(value)
+            length=len(re.sub('%[0-9A-F]{2}','_',rule.removesuffix('$').replace('*','')))
+            policy.append((length,field=='allow',rule))
+        if field=='crawl-delay' and re.fullmatch(r'[0-9]{1,9}(?:\.[0-9]{1,6})?',value):
+            delay=max(delay,float(value))
+        if field=='request-rate' and re.fullmatch(r'[0-9]{1,9}/[0-9]{1,9}',value):
+            count,seconds=map(int,value.split('/'))
+            delay=max(delay,seconds/max(1,count))
+    return sorted(policy,reverse=True),delay
+
 def matches_rule(path,rule):
     """Match literal segments and wildcards without regex backtracking."""
     anchored=rule.endswith('$')
-    parts=[unquote(s) for s in (rule[:-1] if anchored else rule).split('*')]
+    parts=(rule[:-1] if anchored else rule).split('*')
     if not path.startswith(parts[0]):return False
     if len(parts)==1:return not anchored or path==parts[0]
     cursor=len(parts[0])
@@ -159,10 +211,10 @@ def matches_rule(path,rule):
 def allowed(url,deadline):
     base='https://'+urlsplit(url).hostname
     with LOCK:cached=ROBOTS.get(base)
-    if cached and cached[0]>time.monotonic():parser,patterns=cached[1:]
+    if cached and cached[0]>time.monotonic():policy,delay=cached[1:]
     else:
         target=base+'/robots.txt'
-        for hop in range(4):
+        for hop in range(11):
             pace(host(target),1.2,deadline)
             code,kind,data,redir=raw(target,deadline,512000)
             if code not in (301,302,303,307,308):break
@@ -172,38 +224,33 @@ def allowed(url,deadline):
                 target=safe(urljoin(target,redir))
             except ValueError as exc:
                 raise AccessError('robots_unavailable',f'robots.txt HTTP {code} redirect to disallowed destination') from exc
-            if host(target)!=host(base):
-                raise AccessError('robots_unavailable',f'robots.txt HTTP {code} cross-site redirect')
+            # A public robots policy may be hosted elsewhere. Each hop still
+            # passes safe(), public DNS validation and TLS checks in raw().
+            # Cache only against the original authority.
         else:
             raise AccessError('robots_unavailable','robots.txt too many redirects')
-        if code not in (200,404,410):raise AccessError('robots_unavailable','robots.txt HTTP '+str(code))
-        txt=data.decode('utf8','replace').lstrip('\ufeff') if code==200 else ''
+        if not (200<=code<300 or 400<=code<500):
+            raise AccessError('robots_unavailable','robots.txt HTTP '+str(code))
+        txt=data.decode('utf8','replace').lstrip('\ufeff') if 200<=code<300 else ''
         if re.search(r'(?i)<(?:!doctype|html|body)',txt[:1024]):
-            raise AccessError('robots_unavailable','robots.txt returned HTML instead of policy')
-        parser=robotparser.RobotFileParser()
-        parser.parse(txt.splitlines())
-        # Also honor wildcard disallows that the standard library may miss.
-        patterns=[];agents=[];rules=False
-        for line in txt.splitlines():
-            key,sep,val=line.split('#')[0].partition(':')
-            key=key.lower().strip();val=val.strip()
-            if not sep:continue
-            if key=='user-agent':
-                if rules:agents=[]
-                agents.append(val.lower());rules=False
-            elif key in ('allow','disallow','crawl-delay','request-rate'):
-                rules=True
-                if key=='disallow' and val and ('*' in agents or UA.lower() in agents) and ('*' in val or '$' in val):
-                    patterns.append(val)
-        with LOCK:ROBOTS[base]=(time.monotonic()+900,parser,patterns)
-    if not parser.can_fetch(UA,url):raise AccessError('robots_denied','Disallowed by robots.txt')
-    u_parts=urlsplit(url)
-    part=unquote((u_parts.path or '/')+('?'+u_parts.query if u_parts.query else ''))
-    for rule in patterns:
-        if matches_rule(part,rule):
+            # A public documentation server can redirect missing pages to a soft
+            # 404. RFC 9309 permits treating a chain beyond five as unavailable.
+            # Keep ordinary HTML, denials, redirects to login and errors distinct.
+            missing=(hop>5 and re.search(r'(?i)/(?:404|notfound|not-found)(?:\.html?)?/?$',urlsplit(target).path)
+                     and re.search(r'(?is)<(?:h1|title)\b[^>]*>\s*(?:404\s*[-:]?\s*)?page not found\b',txt)
+                     and not re.search(r'(?im)^\s*(?:disallow|user-agent):|access denied|forbidden|verify you are human',txt))
+            if not missing:
+                raise AccessError('robots_unavailable','robots.txt returned HTML instead of policy')
+            txt=''
+        policy,delay=robots_rules(txt)
+        with LOCK:ROBOTS[base]=(time.monotonic()+900,policy,delay)
+    page=urlsplit(url)
+    path=robots_path((page.path or '/')+('?'+page.query if page.query else ''))
+    for _,permit,rule in policy:
+        if matches_rule(path,rule):
+            if permit:break
             raise AccessError('robots_denied','Disallowed by robots.txt')
-    rate=parser.request_rate(UA)
-    return max(parser.crawl_delay(UA) or 0,rate.seconds/max(1,rate.requests) if rate else 0)
+    return delay
 def get(url,deadline):
     for _ in range(4):
         url=safe(url)
@@ -258,7 +305,10 @@ def find(q,safe_search='',attempts=None,accept=None):
                    DDGS(timeout=6,verify=True).text(query,max_results=10,backend=backend,safesearch=mode))
             for item in found:
                 try:url=safe(item.get('href',''))
-                except ValueError:continue
+                except ValueError:
+                    if attempts is not None:
+                        attempts['excluded_links']=attempts.get('excluded_links',0)+1
+                    continue
                 batch.append({'url':url,'title':brief(item.get('title'),150),'snippet':brief(item.get('body'),270)})
             status='results' if batch else 'no_usable_links'
         except Exception as exc:
