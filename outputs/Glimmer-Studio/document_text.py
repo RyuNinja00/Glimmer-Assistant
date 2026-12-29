@@ -1,5 +1,7 @@
 """Text extraction for selected local copies. No macros, recalculation, remote URLs, or attachments."""
 import io,json,posixpath,re,sys,zipfile
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from lxml import etree
 def need(ok,msg):
     if not ok:raise ValueError(msg)
@@ -12,6 +14,50 @@ def xml(z,path):
     return root
 def flat(text):return ' '.join(str(text).split())
 def strings(node):return ''.join(t.text or '' for t in node.findall('.//{*}t'))
+def formatted(value, style, formats, epoch1904):
+    """Display common Excel dates, times and percentages without evaluating formulas."""
+    if not value or not style.isdigit() or len(style)>6 or int(style)>=len(formats):
+        return value
+    kind, mask = formats[int(style)]
+    mask = re.sub(r'"[^"]*"|\\.|\[[^]]*\]', '', mask.split(';')[0]).lower()
+    try:
+        num = Decimal(value)
+        if not num.is_finite() or abs(num)>10**12:
+            return value
+        if kind in (9,10) or '%' in mask:
+            places = re.search(r'\.([0#]+)',mask)
+            n = min(len(places[1]),12) if places else (2 if kind==10 else 0)
+            return f'{num*100:.{n}f}%'
+        date = kind in (14,15,16,17,22) or bool(re.search('[yd]',mask))
+        clock = kind in (18,19,20,21,22,45,46,47) or bool(re.search('[hs]',mask))
+        if not (date or clock):
+            return value
+        base = datetime(1904,1,1) if epoch1904 else datetime(1899,12,31)
+        if not epoch1904 and num>=61:
+            base -= timedelta(days=1)
+        stamp = base+timedelta(days=float(num))
+        day = '1900-02-29' if not epoch1904 and int(num)==60 else stamp.date().isoformat()
+        return ' '.join(x for x in (day if date else '',stamp.strftime('%H:%M:%S') if clock else '') if x)
+    except (InvalidOperation,OverflowError,ValueError):
+        return value
+
+
+def word_rows(body):
+    table = paragraph = 0
+    for item in body:
+        if item.tag.endswith('}tbl') or item.tag=='tbl':
+            table += 1
+            for row, tr in enumerate(item.findall('{*}tr'),1):
+                cells = [flat(' '.join(strings(p) for p in tc.iterfind('.//{*}p'))) for tc in tr.findall('{*}tc')]
+                if any(cells):
+                    yield f'Table {table} row {row}', ' | '.join(cells)
+        else:
+            for p in item.iter('{*}p'):
+                paragraph += 1
+                text=flat(strings(p))
+                if text:yield f'Paragraph {paragraph}',text
+
+
 def rows(data,suffix):
     if suffix=='.pdf':
         import pymupdf
@@ -30,14 +76,25 @@ def rows(data,suffix):
         if suffix=='.docx':
             body=xml(z,'word/document.xml').find('{*}body')
             need(body is not None,'No readable document body')
-            for i,p in enumerate(body.iterfind('.//{*}p'),1):
-                text=flat(strings(p))
-                if text:yield f'Paragraph {i}',text
+            for name in sorted(z.namelist()):
+                if re.fullmatch(r'word/header\d+\.xml',name):
+                    for label,text in word_rows(xml(z,name)):
+                        yield 'Header '+label,text
+            yield from word_rows(body)
             return
         need(suffix=='.xlsx','Unsupported document type')
         book=xml(z,'xl/workbook.xml')
         rels=xml(z,'xl/_rels/workbook.xml.rels')
         targets={r.get('Id'):r.get('Target') for r in rels if r.get('TargetMode')!='External'}
+        formats=[]
+        options=book.find('{*}workbookPr')
+        epoch1904=options is not None and options.get('date1904') in ('1','true')
+        if 'xl/styles.xml' in z.namelist():
+            styles=xml(z,'xl/styles.xml')
+            masks={int(n.get('numFmtId')):n.get('formatCode','') for n in styles.findall('./{*}numFmts/{*}numFmt')}
+            for xf in styles.findall('./{*}cellXfs/{*}xf'):
+                kind=int(xf.get('numFmtId','0'))
+                formats.append((kind,masks.get(kind,'')))
         shared=[]
         if 'xl/sharedStrings.xml' in z.namelist():
             shared=[strings(i) for i in xml(z,'xl/sharedStrings.xml').findall('{*}si')]
@@ -59,6 +116,7 @@ def rows(data,suffix):
                         v=shared[int(v)]
                     elif t=='inlineStr':v=strings(c)
                     elif t=='b':v={'1':'TRUE','0':'FALSE'}.get(v,v)
+                    elif t in (None,'n'):v=formatted(v,c.get('s','0'),formats,epoch1904)
                     if c.find('{*}f') is not None:v=(v+' [cached formula]' if v else '[formula, no cached value]')
                     if v:cells.append(addr+'='+flat(v))
                 if cells:yield f"{sh.get('name')} row {row.get('r','?')}",' | '.join(cells)

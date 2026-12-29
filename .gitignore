@@ -98,6 +98,7 @@ work/restore/checkout/
 work/restore/private*/
 **/Tasks/
 **/Linked projects.json
+**/Linked-*.json
 **/.workshop-base.json
 work/run-env/
 work/run-cache/

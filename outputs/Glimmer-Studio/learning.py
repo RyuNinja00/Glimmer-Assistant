@@ -305,6 +305,13 @@ def _one_edit(name, before, after):
     return dict(file=name, old=left, new=right)
 
 
+def _working_files(files):
+    # A README can be a contract too. Never treat its change as proof: require the
+    # same failing test and command before surfacing a non-exact suggestion.
+    return fingerprint({n:t for n,t in files.items() if Path(n).name.casefold() not in
+                        ('readme','readme.txt','readme.md','readme.rst')})
+
+
 def _repair(parent, folder, previous, current, plan):
     """Tie a fix to a direct revision, unchanged tests and a passing repeat of the same checks."""
     if not folder.startswith('Results/') or not previous.get('snapshot') or not current['snapshot']:
@@ -330,27 +337,46 @@ def _repair(parent, folder, previous, current, plan):
     if not edit or len(json.dumps(plan)) > 600 or any(re.search(r'\s-(?:c|e)\s', c) for c in plan):
         return
     return dict(edits=[edit], commands=plan, project_sha=previous['snapshot'],
+                working_sha=_working_files(old), target_sha=w.digest(old[name].encode()),
                 fixed_folder=folder, proof=current['proof'])
 
 
-def _candidate(db, project, files=None, folder='', sig=''):
+def _candidate(db, project, files=None, folder='', sig='', plan=None):
     rows = db.execute("SELECT id,sig,error,evidence,seen FROM repairs WHERE project=? AND kind='code' "
                       "AND evidence!='{}' AND failed<=helped+1 AND (?='' OR sig=?) "
                       "ORDER BY helped-failed DESC, seen DESC, ts DESC, id DESC", (project, sig, sig))
     # Rank only after checking the written contract. Even an old row can conflict.
-    current = best = None
+    current = best = working = None
     for ident, _, failure, raw, seen in rows:
         if current is None:
-            current = fingerprint(files if files is not None else w.bundle(folder)[0])
+            if files is None:
+                files = w.bundle(folder)[0]
+            current = fingerprint(files)
         info = json.loads(raw)
-        if info.get('project_sha') != current or not reusable(info['commands']):
+        if not reusable(info['commands']):
             continue
+        match = 'exact_project'
+        if info.get('project_sha') != current:
+            if not sig or not sig.startswith('test:') or plan != info['commands']:
+                continue
+            edit = info['edits'][0]
+            target = files.get(edit['file'])
+            if target is None or w.digest(target.encode()) != info.get('target_sha'):
+                continue
+            if working is None:
+                working = _working_files(files)
+            if info.get('working_sha') != working:
+                continue
+            match = 'same_failure_after_readme_change'
         if best and info['edits'] != best['edits']:
             return
         if not best:
             best = dict(id=f'repair:{ident}', failure=failure, edits=info['edits'], commands=info['commands'],
                         passing_runs=seen, tests_caught_bug=info['proof'],
-                        note='Past fix for matching project text. Check the current goal, read the target and retest. No edit applied.')
+                        match=match, retest_required=True,
+                        note=('Past fix for matching project text. ' if match=='exact_project' else
+                              'README changed. Recheck its requirements before using this older fix. ')+
+                             'Check the current goal, read the target and retest. No edit applied.')
     return best
 
 
@@ -432,7 +458,7 @@ def ran(project, folder, plan, output, passed, tests=(), snapshot='', proof=None
                 and snapshot and snapshot != json.loads(last[5]).get('snapshot')):
             db.execute('UPDATE repairs SET failed=failed+1 WHERE id=?', (hinted[1],))
         if sig:
-            hit = _candidate(db, key, folder=folder, sig=sig)
+            hit = _candidate(db, key, folder=folder, sig=sig, plan=plan)
             if hit:
                 answer['repair_candidate'] = hit
                 edit = hit['edits'][0]

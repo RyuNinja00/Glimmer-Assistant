@@ -137,7 +137,8 @@ def edit(w,project,action,key='',value=''):
                 value=value.strip()
                 w.check(0<len(value)<=420 and all(c.isprintable() for c in value),'Use a single short project preference')
                 w.screen(value)
-                w.check(not re.search(r'(?i)https?://|[a-z]:[\\/]|bearer\s+|@|(?:token|pass(?:word)?|secret|api.?key)\s*[:=]|\b\d{13,}\b',key+' '+value),'Use a non-sensitive project preference')
+                w.check(w.redact(value)==value,'Use a non-sensitive project preference')
+                w.check(not re.search(r'(?i)https?://[^\s/?#]*@|bearer\s+|[\w.+-]+@[\w.-]+\.\w+|(?:token|pass(?:word)?|secret|api.?key|authorization|[?&](?:key|sig|signature|auth|code))\s*[:=]|\b\d{13,}\b',key+' '+value),'Use a non-sensitive project preference')
                 data['notes'][key]=dict(key=key,value=value,updated_ns=time.time_ns())
         else:data['suggest_tests']=action=='resume_tests'
         store(w,project,data)

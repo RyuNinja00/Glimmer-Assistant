@@ -9,6 +9,7 @@ Zero background daemon, zero main-GPU VRAM impact by default, strict cross-proje
 isolation, and automatic SHA-256 staleness verification on every query.
 """
 import argparse
+import project_files as pf
 import array
 import ast
 import atexit
@@ -323,6 +324,8 @@ class EmbeddingManager:
         self._start_error = ''
         self._last_used = 0.0
         self._active = 0
+        self._stop_failed = False
+        self._generation = 0
         self._last_error = ''
         self._watchdog_started = False
         atexit.register(self.unload)
@@ -390,14 +393,6 @@ class EmbeddingManager:
     def _cleanup_locked(self):
         proc = self._proc
         ev = self._ready_event
-        self._proc = None
-        self._port = None
-        self._api_key = None
-        self._fingerprint = None
-        self._model_label = ''
-        self._ready_event = None
-        if ev is not None and not ev.is_set():
-            ev.set()
         if proc is not None:
             try:
                 if proc.poll() is None:
@@ -407,14 +402,33 @@ class EmbeddingManager:
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait(timeout=2)
-            except OSError:
+            except (OSError, subprocess.TimeoutExpired):
                 pass
+            if proc.poll() is None:
+                # Do not lose the handle or claim release if the OS did not stop it.
+                self._stop_failed = True
+                self._last_error = 'Embedding worker exit not confirmed; will retry cleanup.'
+                if ev is not None:
+                    ev.set()
+                return False
+            self._last_stopped_pid = proc.pid
+        self._stop_failed = False
+        self._proc = None
+        self._port = None
+        self._api_key = None
+        self._fingerprint = None
+        self._model_label = ''
+        self._ready_event = None
+        if ev is not None and not ev.is_set():
+            ev.set()
+        return True
 
     def unload(self):
         with self._lock:
+            self._generation += 1
             was_running = self._proc is not None and self._proc.poll() is None
-            self._cleanup_locked()
-            return dict(unloaded=was_running, worker_state='stopped')
+            confirmed = self._cleanup_locked()
+            return dict(unloaded=was_running and confirmed, worker_state='stopped' if confirmed else 'stop_unconfirmed')
 
     def _start_watchdog_locked(self):
         if self._watchdog_started:
@@ -427,7 +441,7 @@ class EmbeddingManager:
                 with self._lock:
                     if self._proc is None:
                         continue
-                    if self._proc.poll() is not None:
+                    if self._proc.poll() is not None or self._stop_failed:
                         self._cleanup_locked()
                         continue
                     if self._ready_event is not None and not self._ready_event.is_set():
@@ -458,18 +472,21 @@ class EmbeddingManager:
         finally:
             conn.close()
 
-    def _ensure_worker(self, cfg, target):
+    def _ensure_worker(self, cfg, target, generation=None):
         if target['kind'] == 'endpoint':
             return target['host'], target['port'], target['base_path'], None
         wait_event = None
         with self._lock:
-            if self._proc is not None and self._proc.poll() is None and self._fingerprint == target['fingerprint']:
+            if generation is not None and generation != self._generation:
+                raise RuntimeError('Embedding worker was unloaded')
+            if not self._stop_failed and self._proc is not None and self._proc.poll() is None and self._fingerprint == target['fingerprint']:
                 if self._ready_event is None or self._ready_event.is_set():
                     self._last_used = time.monotonic()
                     return '127.0.0.1', self._port, '', self._api_key
                 wait_event = self._ready_event
             else:
-                self._cleanup_locked()
+                if not self._cleanup_locked():
+                    raise RuntimeError(self._last_error)
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                     s.bind(('127.0.0.1', 0))
                     port = s.getsockname()[1]
@@ -499,7 +516,7 @@ class EmbeddingManager:
             if not wait_event.wait(timeout=cfg['startup_timeout_seconds']):
                 raise RuntimeError('Timed out waiting for warming embedding worker')
             with self._lock:
-                if self._ready_event is not wait_event or self._start_error or self._proc is None or self._proc.poll() is not None:
+                if self._stop_failed or self._ready_event is not wait_event or self._start_error or self._proc is None or self._proc.poll() is not None:
                     raise RuntimeError(self._start_error or 'Warming embedding worker failed to start')
                 self._last_used = time.monotonic()
                 return '127.0.0.1', self._port, '', self._api_key
@@ -514,7 +531,7 @@ class EmbeddingManager:
                     status, _ = self._http_json('127.0.0.1', port, 'GET', '/health', api_key=api_key, timeout=1.5)
                     if status == 200:
                         with self._lock:
-                            if self._proc is not proc:
+                            if self._proc is not proc or self._stop_failed:
                                 ready_ev.set()
                                 raise RuntimeError('Embedding worker was unloaded during startup')
                             self._last_used = time.monotonic()
@@ -547,8 +564,9 @@ class EmbeddingManager:
             return None
         with self._lock:
             self._active += 1
+            generation = self._generation
         try:
-            host, port, base_path, api_key = self._ensure_worker(cfg, target)
+            host, port, base_path, api_key = self._ensure_worker(cfg, target, generation)
             blobs = []
             for start in range(0, len(texts), 16):
                 batch = [t[:1500] for t in texts[start:start + 16]]
@@ -566,6 +584,9 @@ class EmbeddingManager:
                     raise RuntimeError('Embedding count mismatch')
                 for row in data:
                     blobs.append(_pack_vector(row['embedding']))
+            with self._lock:
+                if generation != self._generation:
+                    raise RuntimeError('Embedding request cancelled by unload')
             return blobs
         except Exception as exc:
             with self._lock:
@@ -584,7 +605,7 @@ class EmbeddingManager:
             return {
                 'mode': cfg['mode'],
                 'neural_configured': bool(target.get('ready')),
-                'neural_state': 'warm' if alive else ('ready' if target.get('ready') else target.get('state')),
+                'neural_state': 'stop_unconfirmed' if self._stop_failed else 'warm' if alive else ('ready' if target.get('ready') else target.get('state')),
                 'model': 'local endpoint' if target.get('kind') == 'endpoint' else target.get('model_label', ''),
                 'device': cfg['device'],
                 'models_dir': str(self.models_dir),
@@ -697,7 +718,8 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
     if base is not None:
         visited = 0
 
-        def scan(directory):
+        def scan(directory,rules=()):
+            if not resolved_folder.startswith("Results/"):rules=rules+((directory,pf.ignore_rules(directory)),)
             nonlocal visited, total_bytes, doc_bytes
             for p in sorted(directory.iterdir(), key=lambda x: x.name.lower()):
                 visited += 1
@@ -710,8 +732,15 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
                 if p.is_symlink() or p.is_junction():
                     omitted.append('linked item excluded')
                     continue
-                if p.name.startswith('.') or p.name.lower() in w.IGNORED:
-                    omitted.append('hidden or generated item')
+                if p.name.startswith('.') and p.name.lower() not in pf.DOT_NAMES:
+                    omitted.append('hidden item excluded')
+                    continue
+                if p.name.lower() in w.IGNORED:
+                    omitted.append(rel_local+' (dependency or cache)')
+                    continue
+                reason = pf.generated_skip(p,rules,w.CODE,w.BARE) if rules else ''
+                if reason:
+                    omitted.append(f'{rel_local} ({reason}, search that folder directly to include it)')
                     continue
                 try:
                     w.filename(p.name)
@@ -722,7 +751,7 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
                     omitted.append('invalid name excluded')
                     continue
                 if p.is_dir():
-                    scan(w.owned(p))
+                    scan(w.owned(p),rules)
                     continue
                 ext = p.suffix.lower()
                 if p.name.lower() in w.RESERVED:
@@ -739,13 +768,13 @@ def _collect_sources(w, folder='', project='', include_docs=True, include_memory
                             omitted.append('size budget reached')
                             continue
                         raw_bytes = rp.read_bytes()
-                        text = w.redact(raw_bytes.decode('utf-8-sig'), p.suffix)
+                        text = w.redact(pf.normalized(raw_bytes), p.suffix)
                     except (ValueError, OSError, UnicodeError):
                         omitted.append('unreadable or sensitive item excluded')
                         continue
                     total_bytes += len(raw_bytes)
                     display_path = resolved_folder + '/' + rel_local
-                    kind = 'notes' if p.name.upper() == 'WORKSHOP.MD' else 'code'
+                    kind = 'notes' if p.name.upper() in ('WORKSHOP.MD','AGENTS.MD','CLAUDE.MD','HANDOFF.MD') else 'code'
                     sources[display_path] = {
                         'kind': kind,
                         'mtime_ns': st.st_mtime_ns,
@@ -925,7 +954,7 @@ def _fts_query_ranks(conn, query, active_kinds):
             rows = conn.execute(
                 'SELECT rowid, bm25(chunks_fts, 4.0, 2.5, 1.0) AS score '
                 'FROM chunks_fts WHERE chunks_fts MATCH ? '
-                f'AND rowid IN (SELECT id FROM chunks WHERE source_kind IN ({marks})) '
+                f'AND EXISTS (SELECT 1 FROM chunks c WHERE c.id=chunks_fts.rowid AND c.source_kind IN ({marks})) '
                 'ORDER BY score, rowid LIMIT 60',
                 (fts_q, *sorted(active_kinds)),
             ).fetchall()
@@ -938,29 +967,39 @@ def _fts_query_ranks(conn, query, active_kinds):
     return ranks
 
 
-def _subword_ranks(rows, query):
+# Bound derived data to the last active scope. Search holds INDEX_LOCK while updating it.
+_WARM = {}
+
+
+def _subword_ranks(rows, query, cache=None):
     q_feats = subword_features(query)
     if not q_feats:
         return {}
-    doc_feats = []
-    df = Counter()
-    for row in rows:
-        feats = subword_features(f"{row['symbol']} {row['rel_path']} {row['content']}")
-        doc_feats.append(feats)
-        for k in feats:
-            df[k] += 1
+    saved = (cache or {}).get('features')
     n_docs = max(1, len(rows))
+    if saved:
+        doc_feats, df, norms = saved
+    else:
+        doc_feats = []
+        df = Counter()
+        for row in rows:
+            feats = subword_features(f"{row['symbol']} {row['rel_path']} {row['content']}")
+            doc_feats.append(feats)
+            df.update(feats.keys())
+        weights = {k: math.log((n_docs+1.0)/(v+1.0))+1.0 for k,v in df.items()}
+        norms = [math.sqrt(sum((v*weights[k])**2 for k,v in features.items())) for features in doc_feats]
+        if cache is not None and sum(map(len,doc_feats)) <= 1500000:
+            cache['features'] = doc_feats, df, norms
     idf = {k: math.log((n_docs + 1.0) / (df.get(k, 0) + 1.0)) + 1.0 for k in q_feats}
     q_vec = {k: v * idf[k] for k, v in q_feats.items()}
     q_norm = math.sqrt(sum(v * v for v in q_vec.values()))
     if q_norm <= 1e-12:
         return {}
     scored = []
-    for row, feats in zip(rows, doc_feats):
+    for row, feats, d_norm in zip(rows, doc_feats, norms):
         dot = sum(q_vec[k] * feats[k] * idf[k] for k in q_vec if k in feats)
         if dot <= 0:
             continue
-        d_norm = math.sqrt(sum((v * (math.log((n_docs + 1.0) / (df[k] + 1.0)) + 1.0)) ** 2 for k, v in feats.items()))
         sim = dot / max(1e-9, q_norm * d_norm)
         scored.append((sim, row['id']))
     scored.sort(reverse=True)
@@ -984,15 +1023,17 @@ def _neural_ranks(conn, rows, query, embedder, cfg, target):
         if sha not in existing and sha not in seen_missing:
             seen_missing.add(sha)
             missing_rows.append(row)
-    if missing_rows:
+    # Each transaction survives a later batch failure or worker unload.
+    for start in range(0, len(missing_rows), 16):
+        batch = missing_rows[start:start+16]
         blobs = embedder.embed_texts(
-            [f"{r['rel_path']} {r['symbol']}\n{r['content']}" for r in missing_rows],
+            [f"{r['rel_path']} {r['symbol']}\n{r['content']}" for r in batch],
             cfg=cfg, target=target,
         )
-        if not blobs or len(blobs) != len(missing_rows) or not all(blobs):
+        if not blobs or len(blobs) != len(batch) or not all(blobs):
             return None
         with conn:
-            for row, blob in zip(missing_rows, blobs):
+            for row, blob in zip(batch, blobs):
                 if blob:
                     conn.execute(
                         'INSERT OR REPLACE INTO embeddings(content_sha256, model_fp, vec) VALUES (?, ?, ?)',
@@ -1058,18 +1099,22 @@ def _stdlib_local_links(text_files_for_links, asset_names):
     return links
 
 
-def _related_links(w, resolved_folder, text_files_for_links, asset_names, top_files):
+def _related_links(w, resolved_folder, text_files_for_links, asset_names, top_files, cache=None):
     if not resolved_folder or not text_files_for_links:
         return []
-    links = {}
-    try:
-        w.cross_check({Path(n): (txt, None) for n, txt in text_files_for_links.items()}, asset_names, links)
-    except Exception:
-        links = _stdlib_local_links(text_files_for_links, asset_names)
-    adj = defaultdict(set)
-    for src, dst in links:
-        adj[resolved_folder + '/' + src].add(resolved_folder + '/' + dst)
-        adj[resolved_folder + '/' + dst].add(resolved_folder + '/' + src)
+    adj = (cache or {}).get('links')
+    if adj is None:
+        links = {}
+        try:
+            w.cross_check({Path(n): (txt, None) for n, txt in text_files_for_links.items()}, asset_names, links)
+        except Exception:
+            links = _stdlib_local_links(text_files_for_links, asset_names)
+        adj = defaultdict(set)
+        for src, dst in links:
+            adj[resolved_folder + '/' + src].add(resolved_folder + '/' + dst)
+            adj[resolved_folder + '/' + dst].add(resolved_folder + '/' + src)
+        if cache is not None:
+            cache['links'] = adj
     seen_top = set(top_files)
     related = []
     for path in top_files:
@@ -1109,6 +1154,8 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
         )
         db_path = _scope_db_path(w, scope_key)
 
+        if action in ('clear','rebuild'):
+            _WARM.clear()
         if action == 'clear':
             removed = db_path.exists()
             for suffix in ('', '-wal', '-shm', '-journal'):
@@ -1130,6 +1177,7 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
             _init_db(conn)
             stats = _sync_index(w, conn, sources, managed_kinds=active_kinds)
             stats['omitted_count'] = len(omitted)
+            if omitted: stats['omitted'] = list(dict.fromkeys(omitted))[:12]
             if action in ('status', 'rebuild'):
                 return {
                     'action': action,
@@ -1153,6 +1201,14 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
                 for r in raw_rows
             ]
             by_id = {r['id']: r for r in rows}
+            # Never trust size or time alone. Include paths, symbols, order, file hashes and assets.
+            warm_key = (db_path, tuple((r['id'],r['rel_path'],r['symbol'],r['content_sha256']) for r in rows),
+                        tuple((path,info['sha256']) for path,info in sources.items()),frozenset(assets))
+            if _WARM.get('key') != warm_key:
+                _WARM.clear()
+                _WARM['key'] = warm_key
+            cache = _WARM.setdefault('data', {})
+            neural_warning = None
 
             lex_ranks = {cid: val for cid, val in _fts_query_ranks(conn, query, active_kinds).items() if cid in by_id}
             cfg = embedder._cfg()
@@ -1162,11 +1218,13 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
             retrieval_mode = 'lexical_bm25'
 
             if effective_mode != 'lexical' and rows:
-                subword_ranks = _subword_ranks(rows, query)
+                subword_ranks = _subword_ranks(rows, query, cache)
                 target = embedder.resolve_target(cfg)
                 if target.get('ready'):
                     neural = _neural_ranks(conn, rows, query, embedder, cfg, target)
-                    if neural is not None:
+                    if neural is None:
+                        neural_warning = 'Embedding request failed. Partial batches saved. Used local lexical and subword matching.'
+                    else:
                         neural_ranks = neural
                         retrieval_mode = 'hybrid_neural'
                 if retrieval_mode == 'lexical_bm25':
@@ -1263,9 +1321,10 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
         results.append(item)
 
     top_files = list(dict.fromkeys(r['file'] for r in results))
-    related = _related_links(w, resolved_folder, text_files, assets, top_files)
+    related = _related_links(w, resolved_folder, text_files, assets, top_files, cache)
 
     stats['retrieval_mode'] = retrieval_mode
+    if neural_warning: stats['warning'] = neural_warning
     return {
         'folder': resolved_folder or None,
         'project': resolved_project or None,

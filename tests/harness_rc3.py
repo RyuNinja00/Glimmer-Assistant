@@ -132,12 +132,14 @@ class Projects(Workspace):
     def test_one_awkward_file_never_hides_a_project(self):
         self.project("Web", {"app/[id].tsx": "export const a = 1\n", "notes (1).md": "hi\n", "résumé.txt": "x\n",
                              "types.ts": "interface U { password: string; }\n", "a/b/c/d/e/f.py": "x = 1\n",
-                             "latin.txt": b"caf\xe9\n", "token.json": "{}", "main.py": "x = 1\n",
+                             "latin.txt": b"caf\xe9\n", "broken.txt": b"\x81\x00", "token.json": "{}", "main.py": "x = 1\n",
                              "Makefile": "all:\n", "printer.cfg": "[printer]\nmax_velocity: 300\n"})
         data = self.ok("project_map", folder="Inbox/Web")
         self.assertEqual({r["file"] for r in data["files"]},
-                         {"app/[id].tsx", "notes (1).md", "résumé.txt", "types.ts", "a/b/c/d/e/f.py", "main.py", "Makefile", "printer.cfg"})
-        self.assertTrue(any("latin.txt" in x and "UTF-8" in x for x in data["omitted"]))
+                         {"app/[id].tsx", "notes (1).md", "résumé.txt", "types.ts", "a/b/c/d/e/f.py", "main.py", "Makefile", "printer.cfg", "latin.txt"})
+        self.assertTrue(any("broken.txt" in x for x in data["omitted"]))
+        legacy = self.ok("read_file", file="Inbox/Web/latin.txt")
+        self.assertEqual((legacy["encoding"], legacy["lines"]), ("cp1252", ["1: café"]))
         self.assertIn("sensitive item excluded", data["omitted"])
         self.assertNotIn("token.json", json.dumps(data))
         self.assertIn("300", self.ok("read_file", file="Inbox/Web/printer.cfg")["lines"][1])

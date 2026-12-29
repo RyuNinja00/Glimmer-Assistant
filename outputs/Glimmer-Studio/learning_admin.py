@@ -25,7 +25,7 @@ def show(data):
             print(f"  {row['times']:4}x {row['tool']}: {row['problem'][:100]}")
     for title, key, text in (('Hints that fixed tool calls', 'hints', lambda r: f"{r['tool']}: {r['hint']}"),
                              ('Learned argument names', 'aliases', lambda r: f"{r['tool']}: {r['alias']} -> {r['target']} ({r['examples']} examples, {r['used']} used, {r['failed']} failed)"),
-                             ('Past project repairs', 'repairs', lambda r: f"{r['project']} ({'tested' if r['tested'] else 'suggestion'}, {r['helped']} repeat fixes): {r['error'][:70]} -> {r['change'][:90]}"),
+                             ('Past project repairs', 'repairs', lambda r: f"{r['project']} ({'tested' if r['tested'] else 'suggestion'}, {r['seen']} observed, {r['helped']} helped, {r['failed']} misses): {r['error'][:70]} -> {r['change'][:90]}"),
                              ('Recipes from finished tasks', 'recipes', lambda r: f"{r['project']}: {r['goal'][:80]}"+(f" | {r['lesson'][:80]}" if r['lesson'] else ''))):
         if data[key]:
             print('\n'+title)

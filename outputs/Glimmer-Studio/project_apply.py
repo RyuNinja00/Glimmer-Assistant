@@ -5,6 +5,7 @@ A linked folder is chosen by the owner in Link project.cmd. The model can never 
 import io, json, os, re, shutil, stat, tempfile, threading, time, zipfile
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
+import project_files as pf
 
 D = Path(__file__).resolve().parent
 LINKS = D/'Linked projects.json'
@@ -65,18 +66,26 @@ def inside(root, name):
     return p
 
 
-def in_style(text, before):
-    """Keep the line endings and byte order mark the original file used."""
-    if before:
-        if before.count(b'\r\n') > before.count(b'\n')/2:
-            text = text.replace('\r\n', '\n').replace('\n', '\r\n')
-        if before.startswith(b'\xef\xbb\xbf'):
-            return b'\xef\xbb\xbf'+text.encode('utf8')
-    return text.encode('utf8')
+def link_index(w, project, outside):
+    # Names and hashes only. Tie the ledger to the exact destination as well as the Inbox name.
+    identity = project.casefold()+'\n'+str(outside)
+    return LINKS.with_name('Linked-'+w.digest(identity.encode())+'.json')
 
 
-def normal(data):
-    return data.decode('utf-8-sig').replace('\r\n', '\n').replace('\r', '\n')
+def known_files(w, project, outside):
+    path = link_index(w, project, outside)
+    if not path.exists():
+        return {}
+    w.check(path.resolve() == path and path.stat().st_nlink == 1, 'Invalid link record')
+    data = json.loads(path.read_bytes())
+    w.check(isinstance(data,dict) and all(isinstance(k,str) and isinstance(v,str) and re.fullmatch('[0-9a-f]{64}',v)
+            for k,v in data.items()), 'Invalid link record')
+    return data
+
+
+def remember(w, project, outside, files):
+    path = link_index(w, project, outside)
+    write_atomic(path, json.dumps(files).encode())
 
 
 def staged(w, folder):
@@ -94,12 +103,12 @@ def staged(w, folder):
         data = w.locate(name, w.TEXT | w.ASSETS).read_bytes()
         w.check(w.digest(data) == info['sha256'], f'{short} changed after it was checked. Stage it again')
         if w.typed(Path(short), w.TEXT):
-            files[short] = data.decode('utf-8-sig')
+            files[short] = data
     return root, record, files
 
 
 def plan_changes(w, folder):
-    """Compare a verified copy with its source. Any later edit to the source is a conflict."""
+    """Compare a verified copy with its source. Compare only intended changes, and flag drift elsewhere."""
     root, record, files = staged(w, folder)
     base = w.load_base(root)
     origin = record.get('origin') or ''
@@ -107,7 +116,9 @@ def plan_changes(w, folder):
         w.check(base, 'This copy predates apply support. Make a fresh copy with revise_project first')
         parts = w.parts(origin)
         source = w.BOX.parent/Path(*parts)
-        target = source if source.is_dir() else source.parent
+        # Never redirect a deleted project directory's changes into its parent.
+        single = record.get('origin_is_file', len(base)==1 and source.name in base)
+        target = source.parent if single else source
         w.owned(target)
         name = parts[1] if len(parts) > 1 and (w.BOX/parts[1]).is_dir() else ''
         within = '/'.join(target.relative_to(w.BOX/name).parts) if name else ''
@@ -120,30 +131,39 @@ def plan_changes(w, folder):
     outside = linked(name) if name else None
     if outside:
         places.append(('linked folder', inside(outside, within) if within else outside))
-    changes, conflicts = [], []
+    changes, conflicts, drift = [], [], []
     for label, place in places:
         place_root = place.resolve()
         for short in sorted(set(files) | set(base)):
             path = inside(place_root, short)
-            before = current(path)
-            if short in files:
-                if before is not None:
-                    try:
-                        if normal(before) == files[short].replace('\r\n', '\n').replace('\r', '\n'):
-                            continue
-                    except UnicodeDecodeError:
-                        pass
-                after = in_style(files[short], before)
-            else:
-                after = None
-                if before is None:
-                    continue
+            after = files.get(short)
             expected = base.get(short)
-            if (w.digest(before) if before is not None else None) != expected:
+            intended = w.digest(after) if after is not None else None
+            if intended == expected:
+                try:
+                    before = current(path)
+                    if before is None or w.digest(before) != expected:
+                        drift.append(f'{label}: {short}')
+                except (ValueError,OSError):
+                    drift.append(f'{label}: {short}')
+                continue
+            before = current(path)
+            actual = w.digest(before) if before is not None else None
+            if actual == intended:
+                continue
+            if before is not None and after is not None:
+                try:
+                    if pf.normalized(before) == pf.normalized(after):
+                        continue
+                except ValueError:
+                    pass
+            if actual != expected:
                 conflicts.append(f'{label}: {short} '+('was changed' if before is not None and expected else
                                                        'was removed' if before is None else 'already exists')+' after this copy was made')
                 continue
             changes.append(dict(place=label, path=path, name=short, before=before, after=after))
+    if drift:
+        record = dict(record, surroundings_changed=drift[:12], retest_recommended=True)
     return record, places, changes, conflicts
 
 
@@ -268,6 +288,12 @@ def undo(w, folder, project):
     # leave restored project files paired with an active undo record.
     commit(changes + [dict(name="backup.json", path=record, before=original_record,
                            after=json.dumps(data).encode())])
+    # An undone refresh can have reintroduced a confirmed copy of a deleted file.
+    if data.get('kind')=='refresh':
+        try:
+            update_link_index(w, data['project'], changes, refresh=True)
+        except (OSError,ValueError):
+            pass  # The file transaction already committed.
     w.learning.undone(data['project'], data.get('source'), w.rel(record.parent))
     return data['project'], w.rel(record.parent), changes
 
@@ -278,12 +304,47 @@ def refresh(w, project):
     w.check(outside, f'{project} has no linked folder. The owner can add one with Link project.cmd')
     target = w.owned(w.BOX/project)
     changes = []
+    known = known_files(w, project, outside)
+    seen = set()
     for name, data in source_files(w, outside):
+        seen.add(name.casefold())
         path = inside(target, name)
         before = current(path)
         if before != data:
             changes.append(dict(place='Inbox', path=path, name=name, before=before, after=data))
+    # Never infer a deletion from a skipped entry, a link or an Inbox-only addition.
+    for name, sha in known.items():
+        if name.casefold() in seen:
+            continue
+        remote = inside(outside, name)
+        if remote.exists() or remote.is_symlink() or remote.resolve() != remote:
+            continue
+        path = inside(target, name)
+        before = current(path)
+        if before is not None and w.digest(before) == sha:
+            changes.append(dict(place='Inbox', path=path, name=name, before=before, after=None))
     return changes
+
+
+def update_link_index(w, project, changes, refresh=False):
+    outside = linked(project)
+    if not outside:
+        return
+    known = known_files(w, project, outside)
+    if refresh and not known:
+        # Existing installations predate the ledger. Record only confirmed pairs.
+        for name, data in source_files(w, outside):
+            if current(inside(w.BOX/project, name)) == data:
+                known[name] = w.digest(data)
+    for item in changes:
+        if item['place'] == 'linked folder' or (refresh and item['place'] == 'Inbox'):
+            parent = w.BOX/project if refresh else outside
+            short = item['path'].relative_to(parent).as_posix()
+            if item['after'] is None:
+                known.pop(short,None)
+            else:
+                known[short] = w.digest(item['after'])
+    remember(w, project, outside, known)
 
 
 def source_files(w, root):
@@ -316,7 +377,7 @@ def link(w, folder, name=''):
     folder = Path(folder).resolve()
     w.check(folder.is_dir() and folder != Path(folder.anchor) and folder != Path.home(), 'Choose one project folder')
     w.check(not folder.is_relative_to(w.ROOT) and not w.ROOT.is_relative_to(folder), 'Choose a folder outside Glimmer Workshop')
-    name = w.clean((name or re.sub(r'[^A-Za-z0-9_. -]', '-', folder.name)).strip(' .-'))
+    name = w.clean((name or folder.name).strip())
     target = w.BOX/name
     with LOCK:
         known = links()
@@ -327,11 +388,14 @@ def link(w, folder, name=''):
             with tempfile.TemporaryDirectory(dir=w.owned(w.BOX), prefix='.importing-') as tmp:
                 ready = Path(tmp)/'copy'
                 ready.mkdir()
+                hashes = {}
                 for rel, data in source_files(w, folder):
+                    hashes[rel] = w.digest(data)
                     dest = ready/rel
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     dest.write_bytes(data)
                 ready.rename(target)
+                remember(w, name, folder, hashes)
         known = {k: v for k, v in known.items() if k.casefold() != name.casefold()}
         known[name] = str(folder)
         write_atomic(LINKS, (json.dumps(known, indent=2)+'\n').encode())
@@ -404,7 +468,12 @@ def register(w):
                 saved = None
                 if changes:
                     saved = commit_with_backup(w, name, 'linked folder', changes, 'refresh')
-                return w.js(dict(project=name, action='refreshed', changed=len(changes), files=listing(changes)[:40],
+                try:
+                    update_link_index(w, name, changes, refresh=True)
+                    note = {}
+                except (OSError, ValueError):
+                    note = dict(warning='Refresh completed but could not update deletion tracking')
+                return w.js(dict(project=name, action='refreshed', **note, changed=len(changes), files=listing(changes)[:40],
                                  backup=w.rel(saved) if saved else None))
             w.check(folder, 'Give the staged Results/Code-... folder')
             record, places, changes, conflicts = plan_changes(w, folder)
@@ -416,6 +485,9 @@ def register(w):
                 result['verification'] = 'Staged folder differs from manifest. Only listed changes apply. Retest a fresh copy.'
             else:
                 result.update(w.project_run.run_history(w, record['project'], folder, record['manifest_sha256']))
+            if record.get('retest_recommended'):
+                result.update(retest_recommended=True, surroundings_changed=record['surroundings_changed'],
+                              warning='Other files changed. Any tests cover the earlier copy. Refresh, stage and retest against current files.')
             if conflicts:
                 raise w.Feedback('Nothing was applied. '+'; '.join(conflicts[:6])+'. Read the current file, then stage the change again from the project.')
             if not changes:
@@ -423,6 +495,11 @@ def register(w):
             if action == 'preview':
                 return w.js(dict(result, action='preview', note='Nothing written yet. Use action apply once the user has asked for it.'))
             saved = commit_with_backup(w, record['project'], folder, changes, 'apply')
+            if len(places)>1:
+                try:
+                    update_link_index(w, Path(places[0][1]).relative_to(w.BOX).parts[0], changes)
+                except (OSError, ValueError):
+                    result['link_warning'] = 'Apply completed but could not update deletion tracking'
             return w.js(dict(result, action='applied', backup=w.rel(saved),
                              **w.tasks.follow(record['project'], f'Applied {len(changes)} changes from {folder}', applied_backup=w.rel(saved))))
 

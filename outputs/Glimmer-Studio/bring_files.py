@@ -20,7 +20,7 @@ def copy_one(src):
     size=16_000_000 if ext in w.DOCS else 25_000_000 if ext in w.SHAPES else 2_000_000
     with src.open('rb') as f:data=f.read(size+1)
     w.check(len(data)<=size,'File too large')
-    if ext in w.TEXT:w.screen(data.decode('utf-8-sig'),ext)
+    if ext in w.TEXT:w.screen(w.pf.normalized(data),ext)
     with tempfile.TemporaryDirectory(dir=box,prefix='.importing-') as td:
         ready=Path(td)/'copy'
         ready.write_bytes(data)

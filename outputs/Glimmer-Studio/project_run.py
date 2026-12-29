@@ -15,7 +15,7 @@ D = Path(__file__).resolve().parent
 SETTINGS = D/'Run settings.json'
 WORK = D.parent.parent/'work'
 ENV_LOCK = threading.Lock()
-SKIP = {'node_modules', 'venv', '.venv', '__pycache__', '.git', '.hg', '.svn', 'target', 'site-packages',
+SKIP = {'node_modules', 'venv', '.venv', '__pycache__', '.git', '.hg', '.svn', 'site-packages',
         '.pytest_cache', '.mypy_cache', '.ruff_cache', '.glimmer-home'}
 TEST_FILE = re.compile(r'(?i)(?:^|/)(?:tests?/|__tests__/|test_[^/]*$|[^/]*[._-](?:test|spec)\.[a-z]+$)')
 MAX_COPY_FILES = 6000
@@ -105,23 +105,46 @@ def display_command(w, args):
     return w.HIDDEN if any(private_values(args)) else public_command(w, subprocess.list2cmdline(args))
 
 
-def steps_of(commands):
-    """Turn simple shell habits into separate steps. No shell is involved."""
+def steps_of(commands, notes=None):
+    """Split only unquoted separators. Keep literal punctuation in scripts and Windows paths."""
     out = []
     for command in commands:
-        current = []
-        for word in words(command):
-            if word in ('&&', ';'):
-                if current:
-                    out.append(current)
-                current = []
-            elif word in ('|', '||', '>', '>>', '<', '&') or re.fullmatch(r'\d?>&?\d?', word):
-                raise ValueError(f'Commands run without a shell, so {word} is not available. Output is already captured. '
-                                 'Pass separate commands, or put the logic in a script file')
-            else:
-                current.append(word)
-        if current:
-            out.append(current)
+        chunks = []
+        quote = ''
+        start = i = 0
+        while i < len(command):
+            ch = command[i]
+            if quote:
+                if ch == quote:
+                    quote = ''
+            elif ch in "'\"":
+                quote = ch
+            elif ch == ';' or command.startswith('&&', i):
+                chunks.append(command[start:i])
+                i += int(ch == '&')
+                start = i+1
+            elif ch in '|<>' or command.startswith('2>&1', i):
+                if command.startswith('2>&1', i) and (i==0 or command[i-1].isspace()) and (
+                        i+4 == len(command) or command[i+4] in ' \t|;'):
+                    command = command[:i] + ' ' + command[i+4:]
+                    if notes is not None:
+                        notes.append('Omitted 2>&1. Output already includes stderr.')
+                elif ch == '|' and re.fullmatch(r'\|\s*head(?:\s+(-n\s*)?\d+)?\s*', command[i:]):
+                    command = command[:i]
+                    if notes is not None:
+                        notes.append('Omitted display-only head. Captured the full command output.')
+                    break
+                else:
+                    raise ValueError(f'Commands run without a shell, so {ch} is not available. Output is already captured. '
+                                     'Pass separate commands, or put the logic in a script file')
+            i += 1
+        chunks.append(command[start:])
+        for chunk in chunks:
+            args = words(chunk)
+            if '&' in args:
+                raise ValueError('Commands run without a shell. Pass separate commands')
+            if args:
+                out.append(args)
     if not 1 <= len(out) <= 12:
         raise ValueError('Give 1 to 12 commands, such as "python -m unittest" or "npm test"')
     return out
@@ -408,6 +431,8 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
                 continue
             log.write(f'$ {shown}\n'.encode())
             log.flush()
+            report_file = test_results.report_path(args, cwd, scratch)
+            previous = test_results.report_stamp(report_file)
             try:
                 real = resolve(args, cwd, w)
                 # Scripts that call python or an installed tool find the project's own first.
@@ -431,6 +456,9 @@ def run_steps(w, plan, folder, scratch, log_path, input_text, deadline, replay=N
                 output = output.replace(private, label)
             output = w.redact(output)
             report = test_results.summary(output)
+            xml_report = test_results.junit(report_file, previous)
+            if xml_report and (not report or (xml_report['failed'] and not report['failed'])):
+                report = xml_report
             if report:
                 row['tests'] = report
             # Recent unittest and pytest can exit with code 5 for empty discovery.
@@ -471,6 +499,9 @@ def test_failure(output):
     # unittest counts import and fixture errors as errors, not assertion failures.
     if re.search(r'(?m)^Ran [1-9]\d* tests? in ', output):
         return bool(re.search(r'(?m)^FAILED \([^\n]*\bfailures=[1-9]', output))
+    extra = test_results.additional(output)
+    if extra and extra['failed']:
+        return True
     # pytest, Node's test runner, Jest/Vitest, Go and Rust.
     return bool(re.search(
         r'(?m)^(?:(?:=+ *)?[1-9]\d* failed(?:, [^\n]+)? in [\d.]+s\b|FAILED \S+::|(?:#|ℹ) fail [1-9]\d* *$|'
@@ -486,7 +517,7 @@ def try_broken(w, plan, folder, broken, scratch, input_text, deadline):
         target = scratch/name
         if name in files:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(files[name].encode())
+            target.write_bytes(w.pf.encoded(files[name], target.read_bytes() if target.exists() else None, name))
         else:
             target.unlink(missing_ok=True)
     rows = run_steps(w, plan, folder, scratch, scratch.parent/'broken-log.txt', input_text, deadline)
@@ -532,7 +563,8 @@ def register(w):
         w.check(cfg['enabled'] == 'on', 'The owner turned off project runs in Run settings.json')
         w.check(1 <= timeout_seconds <= cfg['max_seconds'], f"timeout_seconds must be 1 to {cfg['max_seconds']}")
         w.check(len(input_text) <= 100_000, 'input_text is limited to 100000 characters')
-        plan = steps_of(commands)
+        command_notes = []
+        plan = steps_of(commands, command_notes)
         folder = '/'.join(w.parts(folder.rstrip('/\\')))
         staged = None
         if edits:
@@ -657,6 +689,8 @@ def register(w):
             else:
                 result['next'] = 'Commands finished. No active test pass confirmed for this run.'
         result['commands'] = rows
+        if command_notes:
+            result['command_notes'] = command_notes
         if tests:
             result['tests'] = tests
         if staged:

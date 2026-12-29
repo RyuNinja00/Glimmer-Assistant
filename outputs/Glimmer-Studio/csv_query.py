@@ -211,15 +211,7 @@ def totals(values):
 
 
 def column_number(text):
-    try:
-        # Keep the original plain-number syntax. Decimal alone accepts stray underscores.
-        float(text)
-        value = Decimal(text)
-        if value.is_finite() and MIN_EMIN//3 <= value.adjusted() <= MAX_EMAX//3:
-            return value
-    except (ValueError, InvalidOperation):
-        pass
-    return None
+    return number(text)
 
 
 def column_stats(values):
