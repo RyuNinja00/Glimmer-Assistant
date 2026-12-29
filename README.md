@@ -12,7 +12,9 @@ Use **one installation per Windows account**. Already have Glimmer? [Choose the 
 | Windows stable | [1.6.3 · Glimmer.exe](https://github.com/RyuNinja00/Glimmer-Assistant/releases/download/workshop-v1.6.3/Glimmer.exe) | 21 tools, without Qwen setup |
 | Latest source | [main.zip](https://github.com/RyuNinja00/Glimmer-Assistant/archive/refs/heads/main.zip) | [Source setup](docs/SETUP.md#install-from-source), 27 tools by default or 22 in compact mode |
 
-**Only the source includes the latest changes.** These cover [CAD corrections](docs/CAPABILITIES.md#cad-corrections-after-rc52--december-27-2026), [safer edits, linked folders, test detection and faster search](docs/PROJECT-RELIABILITY.md), plus [personal memory, compact tools, improved documentation reading and GitHub review](docs/OWNER-UPGRADE.md). The published Windows installers predate these changes.
+**Published source** includes [CAD corrections](docs/CAPABILITIES.md#cad-corrections-after-rc52--december-27-2026), [safer edits, linked folders, test detection and faster search](docs/PROJECT-RELIABILITY.md), plus [personal memory, compact tools, improved documentation reading and GitHub review](docs/OWNER-UPGRADE.md). The published Windows installers predate these changes.
+
+This development checkout also adds [scripted CAD, project search and recovery tools](docs/WORKSHOP-FOLLOWUP.md). Check the [handoff](HANDOFF.md) for what has been published.
 
 ### Try the Windows app
 

@@ -6,7 +6,7 @@ This is a dated engineering record. For setup, use the [documentation index](REA
 
 ## Workshop follow-up · December 28, 2026
 
-[Behavior, evidence and recovery](WORKSHOP-FOLLOWUP.md) cover the owner-requested reliability work on a local branch from `0d5ff2f`. Default model, prompt, 27 handlers, 22-tool compact view, command permissions, personal memory scope and web destinations are unchanged. No deployment or publication is implied. The installed profile and signed downloads remain at their [earlier versions](../HANDOFF.md).
+[Behavior, evidence and recovery](WORKSHOP-FOLLOWUP.md) cover the owner-requested reliability work on a local branch from `0d5ff2f`. [Measured results](../evidence/workshop-followup.json) distinguish offline suites, historical repair attempts and everyday model tasks. Default model, prompt, 27 handlers, 22-tool compact view, command permissions, personal memory scope and web destinations are unchanged. No deployment or publication is implied. The installed profile and signed downloads remain at their [earlier versions](../HANDOFF.md).
 
 ## Source publication and search settings · December 28, 2026
 

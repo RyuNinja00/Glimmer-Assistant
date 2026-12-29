@@ -1,0 +1,232 @@
+{
+  "date": "2026-12-28",
+  "baseline": "0d5ff2f",
+  "candidate_runtime": "7767876",
+  "deployed": false,
+  "published": false,
+  "environment": {
+    "model": "Muse Glimmer 1.5 30B IQ3_XXS",
+    "context": 49152,
+    "gpu_layers": 53,
+    "kv": "q8_0",
+    "slots": 1,
+    "tools": 22
+  },
+  "windows": {
+    "suites": 40,
+    "passed": 40,
+    "skipped": 0,
+    "registration_profiles": [
+      27,
+      22
+    ],
+    "registration_refreshes_each": 2,
+    "smoke": "temporary extraction and dependencies",
+    "upgrade_from": "2.0.0-rc.5.2",
+    "update_restore_cycles": 2,
+    "protected_fixtures": 18,
+    "first_attempts": [
+      "62700c5 passed 38/39, old file ceiling assertion",
+      "8aa4280 passed 37/39, screenshot count and browser scale check"
+    ]
+  },
+  "development": {
+    "cases": 30,
+    "held_out_unused": 15,
+    "max_responses": 9,
+    "feedback_from_hidden_tests": false,
+    "baseline": {
+      "attempts": 90,
+      "passed": 7,
+      "distinct_cases_passed": 4,
+      "passes_by_round": [
+        1,
+        3,
+        3
+      ],
+      "stop_reasons": {
+        "turn limit": 38,
+        "staged": 45,
+        "incomplete tool call": 4,
+        "length": 3
+      },
+      "grader": {
+        "no patch": 45,
+        "fail": 30,
+        "error": 8,
+        "pass": 7
+      },
+      "tool_calls": 922,
+      "tool_errors": 5,
+      "seconds": 8577.7,
+      "median_seconds": 94.8,
+      "completion_tokens": 299893,
+      "requested_parameters": {
+        "temperature": 0.15,
+        "reasoning_effort": "medium",
+        "max_tokens": 4096
+      },
+      "budget_reminders": false
+    },
+    "stronger_repeat_check": {
+      "original_passes_on_affected_case": 3,
+      "passes_with_independent_reload": 1
+    }
+  },
+  "pilot": {
+    "cases": 4,
+    "selection": "Random(20261228).sample(range(1,31),4)",
+    "attempts_per_case_per_condition": 1,
+    "results": {
+      "medium-cool": {
+        "attempts": 4,
+        "passed": 0,
+        "distinct_cases_passed": 0,
+        "passes_by_round": [
+          0
+        ],
+        "stop_reasons": {
+          "turn limit": 2,
+          "staged": 1,
+          "length": 1
+        },
+        "grader": {
+          "no patch": 3,
+          "fail": 1
+        },
+        "tool_calls": 40,
+        "tool_errors": 0,
+        "seconds": 420.5,
+        "median_seconds": 71.8,
+        "completion_tokens": 14413,
+        "requested_parameters": {
+          "temperature": 0.15,
+          "reasoning_effort": "medium",
+          "max_tokens": 4096
+        },
+        "budget_reminders": false
+      },
+      "high-cool": {
+        "attempts": 4,
+        "passed": 0,
+        "distinct_cases_passed": 0,
+        "passes_by_round": [
+          0
+        ],
+        "stop_reasons": {
+          "turn limit": 3,
+          "length": 1
+        },
+        "grader": {
+          "no patch": 4
+        },
+        "tool_calls": 57,
+        "tool_errors": 0,
+        "seconds": 707.0,
+        "median_seconds": 91.2,
+        "completion_tokens": 25726,
+        "requested_parameters": {
+          "temperature": 0.15,
+          "reasoning_effort": "high",
+          "max_tokens": 8192
+        },
+        "budget_reminders": false
+      },
+      "medium-wide": {
+        "attempts": 4,
+        "passed": 0,
+        "distinct_cases_passed": 0,
+        "passes_by_round": [
+          0
+        ],
+        "stop_reasons": {
+          "turn limit": 3,
+          "staged": 1
+        },
+        "grader": {
+          "no patch": 3,
+          "fail": 1
+        },
+        "tool_calls": 41,
+        "tool_errors": 0,
+        "seconds": 331.9,
+        "median_seconds": 58.1,
+        "completion_tokens": 10823,
+        "requested_parameters": {
+          "temperature": 1.0,
+          "reasoning_effort": "medium",
+          "max_tokens": 4096,
+          "top_p": 0.95,
+          "top_k": 64
+        },
+        "budget_reminders": false
+      },
+      "high-wide": {
+        "attempts": 4,
+        "passed": 0,
+        "distinct_cases_passed": 0,
+        "passes_by_round": [
+          0
+        ],
+        "stop_reasons": {
+          "staged": 1,
+          "turn limit": 3
+        },
+        "grader": {
+          "fail": 1,
+          "no patch": 3
+        },
+        "tool_calls": 60,
+        "tool_errors": 0,
+        "seconds": 658.6,
+        "median_seconds": 178.6,
+        "completion_tokens": 23036,
+        "requested_parameters": {
+          "temperature": 1.0,
+          "reasoning_effort": "high",
+          "max_tokens": 8192,
+          "top_p": 0.95,
+          "top_k": 64
+        },
+        "budget_reminders": false
+      },
+      "reminders": {
+        "attempts": 4,
+        "passed": 0,
+        "distinct_cases_passed": 0,
+        "passes_by_round": [
+          0
+        ],
+        "stop_reasons": {
+          "staged": 4
+        },
+        "grader": {
+          "fail": 4
+        },
+        "tool_calls": 40,
+        "tool_errors": 0,
+        "seconds": 482.1,
+        "median_seconds": 113.8,
+        "completion_tokens": 16607,
+        "requested_parameters": {
+          "temperature": 0.15,
+          "reasoning_effort": "medium",
+          "max_tokens": 4096
+        },
+        "budget_reminders": "after turns 5, 7, 8"
+      }
+    }
+  },
+  "established_tasks": {
+    "repeat": 1,
+    "cases": 26,
+    "max_responses": 30,
+    "passed": 25,
+    "missed": [
+      "migrate_configs"
+    ],
+    "tool_calls": 127,
+    "tool_errors": 6,
+    "seconds": 790.9
+  }
+}

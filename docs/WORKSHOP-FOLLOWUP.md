@@ -62,6 +62,59 @@ This example intentionally exceeds the specified width by 5 mm. `bed_mm` is opti
 
 This checkout builds as `2.0.0-rc.6-dev`. It uses a separate backup filename and recognizes an unmodified Windows RC5.2 installation using both the published executable hash and its embedded manifest hash. Older supported upgrade paths remain. The existing [download instructions](SETUP.md) refer to published builds only. Keep the exact installer that created a backup for restore. A development executable is unsigned and intended for isolated testing.
 
+## Model evaluation
+
+The revised harness passed **25/26** established tasks in one live run with compact tools, medium effort, 0.15 temperature and up to 30 responses per task. These synthetic projects allow local tools, tests and retries. The single-patch baseline below uses different tasks and a different protocol. The two scores cannot be used to calculate an improvement.
+
+The 26 tasks took 790.9 seconds across 127 tool calls. The grader could not locate the expected set of twelve converted configuration files. The log does not establish whether the model missed files or chose an unexpected output path. Undo passed after 18 calls and five tool errors. A single run does not establish reliability.
+
+On the earlier `0d5ff2f` harness, Glimmer passed **7 of 90 attempts** on four distinct cases. The rounds scored 1, 3 and 3 out of 30. The 15 cases reserved by revision remain unseen by the model. The [aggregate record](../evidence/workshop-followup.json) contains counts and settings only.
+
+Each attempt used a fresh copy of the historical pre-fix source and the same plain-language requirement. The model saw compact discovery with 22 tools. It could inspect files, plan and stage an edit. It had no network, command execution, apply, visible test suite or grader feedback. The first staged change to existing production Python or CommonJS ended the attempt. This is a **nine-response, single-patch trial**. A response could request several tools. It measures a narrower task than everyday interactive Workshop.
+
+The runner used a temporary Studio profile with IQ3_XXS, 49,152 context, 53 GPU layers, one slot, Q8_0 cache, medium effort, temperature 0.15 and 4,096 output tokens per response. It randomized case order each round. Before grading, each patch was reviewed and identified by its content hash. The original hidden test ran in a separate temporary tree. The model received no reference patch or hidden test output.
+
+| Outcome | Attempts |
+| --- | ---: |
+| Passed the designated test | 7 |
+| Staged a patch that failed an assertion | 30 |
+| Staged a patch that raised a test error | 8 |
+| Reached the turn limit without staging | 38 |
+| Returned an incomplete tool call | 4 |
+| Reached the output limit | 3 |
+
+There were 922 calls. Only five returned tool errors. File reads and project searches accounted for 775 calls. Median time was 94.8 seconds. These counts identify where time went. They cannot establish what the model understood. Several checks expect particular fields or wording, so some failures reflect compatibility gaps.
+
+**Grader caveat.** One historical speed test treated two memory readings as two loads. All three patches for that case passed the original check. Only one also passed a separate check requiring independent loads. The pre-fix source failed that stronger check and the reference fix passed. [New regression](../tests/harness_rc4.py) keeps the stronger behavior covered. Retain the original 7/90 for comparisons. One passing test does not establish complete correctness.
+
+### Settings pilot on the candidate
+
+The same four development cases were drawn with a fixed seed and attempted once per condition on `7767876`. The turn cap stayed at nine. This is a small screen for obvious improvements. A win would still need repeated trials across the development set.
+
+| Reasoning and temperature | Reply limit | Staged | Passed | Total time |
+| --- | ---: | ---: | ---: | ---: |
+| Medium, 0.15 | 4,096 | 1 | 0/4 | 421 s |
+| High, 0.15 | 8,192 | 0 | 0/4 | 707 s |
+| Medium, 1.0 | 4,096 | 1 | 0/4 | 332 s |
+| High, 1.0 | 8,192 | 1 | 0/4 | 659 s |
+
+The 1.0 trials also requested `top_p=0.95` and `top_k=64`. High effort took longer in both pairs. Nothing here establishes a better default. The model, loading options, favorite and production prompt are unchanged.
+
+A separate pilot kept medium effort and 0.15 and appended a budget reminder after responses 5, 7 and 8. All four attempts staged a patch, compared with one without reminders. None passed. The four trials took 482 seconds. The added messages were confined to this pilot.
+
 ## Evidence
 
 [Regression tests](../tests/workshop_followup.py) run through local Workshop with disposable data. [Provider compatibility](../tests/harness_regression.py) and [sampling options](../tests/harness_hard.py) are independent checks. The model benchmark uses historical development tasks only. A passing reference patch establishes that a task is solvable. Credit for the model requires its own staged patch to pass the hidden test.
+
+The independent load regression also passed in a separate run of all 33 RC4 tests. The source updater preserved synthetic project, learning, memory and preference files and restored 386 original hashes in an RC5.2 rehearsal.
+
+The first Windows run passed 38/39 suites. A scale assertion expected the old 400-file limit. The revised test keeps the original over-limit scenarios, asserts the new limit and adds an actual 1,500-file map and 1,501-file refusal. The second run passed 37/39 with a missing browser capture and a failed page check under concurrent load. The original page assertion lacked diagnostics. After adding capture reporting, a separate screenshot timeout and assertion details, all 40 suites at `7767876` passed. The extra suite checks portable behavior. Intermittent browser delays remain possible.
+
+Temporary Studio profiles refreshed 27 and 22 tools twice each. A disposable Windows smoke test checked extraction, dependencies, Chromium, project memory and sample CAD. A separate Windows update test verified the original RC5.2 launcher hash and all 378 embedded manifest entries. Two upgrade and restore cycles preserved 18 synthetic private items and settings. The prior executable was self-signed. Windows did not trust its certificate chain on this PC. No trust settings changed.
+
+## Remaining work
+
+- **Owner choices.** Rejecting unknown arguments on writes or commands would prevent silent side effects, but harmless extra fields would also require a retry. Current calls warn. The current local web rules block some legitimate documentation and `@scope/package` queries. Narrow exceptions require explicit approval. Keep credentials and account actions excluded.
+- **Memory.** A comparison used synthetic facts with the installed Studio context selector and a stubbed store. Default project mode included personal and project facts. Project-only mode excluded personal facts. Workshop queries returned just the chosen scope. No personal store was inspected or migrated. Avoid recording contradictory copies. Automatic personal context would expose notes to more tasks.
+- **Validation.** Hosted CI, a live embedding model, current web ranking, a paired full-suite model comparison on both builds, 32K context, helper restart, real remote GitHub writes, a clean-machine signed install and a first chat under the installed candidate remain unverified. The local test app does not change the published links.
+- **Later development.** Larger projects still use full snapshots. More work remains on calibrated lesson reuse, prompt length, web passage ranking, cancellable long jobs, retry with tests, Git history, optional execution isolation and more CAD operations. No training examples were collected for fine-tuning. No license was selected.

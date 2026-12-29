@@ -2,31 +2,24 @@
 
 December 28, 2026 · [Contributor rules](AGENTS.md) · [Documentation](docs/README.md) · [Earlier handoffs](docs/HANDOFF-HISTORY.md)
 
-## Current state
+## Which version is where?
 
-| Where | What to expect |
+| Location | Version and scope |
 | --- | --- |
-| GitHub `main` | Runtime `a33c84e` includes the owner upgrade and a fix for the standalone search settings launcher. A fresh source install advertises 27 tools. Compact mode advertises 22, with all 27 handlers still callable. |
-| Owner’s Windows installation | Source updated through `8f9d879` to `a2357ba`. Compact mode enabled, favorite updated, registration checked. This installation predates the launcher fix. In-chat search still works. Use the next source update to pick up the [settings fix](docs/RAG.md#optional-embeddings-on-windows) and new guides. |
-| Published downloads | Windows preview RC5.2 (`a297d18`, 27 tools) and stable 1.6.3 (21 tools). Neither installer contains the later CAD, project or owner updates. |
+| Local `dev/workshop-followup` | Runtime `7767876`, followed by evidence, a stronger tuner regression and docs. [Changes and recovery](docs/WORKSHOP-FOLLOWUP.md) include larger projects, explicit tool feedback, archiving, better search and scripted CAD. The unsigned Windows development build is for testing. |
+| Last published `main` | `0d5ff2f` with runtime `a33c84e`. The search settings launcher fix is here. The local follow-up has not been pushed. |
+| Owner installation | Last updated to `a2357ba`, compact mode enabled. Predates the launcher fix. In-chat search works. This pass left the owner installation and Studio settings alone. |
+| Published downloads | Windows preview RC5.2 (`a297d18`, 27 tools) and stable 1.6.3 (21 tools). Both predate the latest source work. |
 
-All six follow-up decisions were approved and implemented. See [project behavior and caveats](docs/PROJECT-RELIABILITY.md), [compact mappings, personal memory and GitHub controls](docs/OWNER-UPGRADE.md) and [the change record](docs/CAPABILITIES.md). Each future push or pull request requires its own authorization.
+The earlier [six owner approvals](docs/OWNER-UPGRADE.md) cover the previous upgrade. New decisions are separate. Preserve the account, originals and model configuration. Source defaults to 27 tools. Compact discovery advertises 22 while retaining all 27 handlers.
 
-## What was verified
+## Results and next work
 
-- The isolated search settings command failed on `a2357ba`. The new regression test and Windows launcher passed after the import fix at `a33c84e`. The interactive check used disposable settings. All 38 offline Windows suites passed on that exported runtime without skips.
-- The [earlier run record](evidence/owner-upgrade.json) covers `7af78a1`. Studio registration, live model tasks, public web reading and source update/restore were separate checks. See [earlier failures and remaining test gaps](docs/PROJECT-RELIABILITY.md#validation).
-- The same eight synthetic tasks passed with both profiles. Classic took 24 calls and 153.2 s. The first compact prompt took 33 and 191.1 s, the revised one 21 and 144.4 s. One pass cannot establish a general speedup. Four synthetic personal-memory trials passed.
-- Four public documentation pages were saved and reopened. Search ranking remains unmeasured. GitHub.cmd ran local Git operations with simulated remote writes. Publishing this repository via Git does not exercise its approval dialogs.
-- The private benchmark has 45 cases from 18 fixes. All failed on their parent and passed with the reference fix. The model has yet to run it. Keep cases, prompts and raw results outside Git.
-
-## Next in order
-
-1. Establish a model baseline on the 30 private development cases. Freeze the grader and settings before using the 15 cases held out by revision. Track exact edits, test evidence, task completion, errors and elapsed time.
-2. Exercise remaining integration gaps on disposable systems. Priorities are a clean Windows source install, the Activity restart button and the GitHub helper with separately authorized test writes. Check under concurrent load and at 32K context before recommending a smaller window.
-3. Before a new Windows release, build and validate a separate candidate. Test fresh install, upgrade, restore and the first real chat. Keep existing download links until matching signed artifacts and checksums are available.
-
-Longer-term work includes symbol-level code and test relationships, cancellable multi-attempt jobs and additional CAD features. [Full limits and backlog](docs/PROJECT-RELIABILITY.md#further-work)
+- [Windows evidence](evidence/workshop-followup.json) covers 40 offline suites, repeat Studio registration on temporary profiles, and a disposable RC5.2 update with exact restore. Earlier [project trials](docs/PROJECT-RELIABILITY.md#validation) and [owner trials](evidence/owner-upgrade.json) apply to older revisions.
+- The current [everyday model run](docs/WORKSHOP-FOLLOWUP.md#model-evaluation) passed 25/26. The migration checker could not find all converted files. Undo needed 18 calls. None of the four settings passed the four private pilot cases. Turn reminders led to four patches and zero passes.
+- The [new baseline](docs/WORKSHOP-FOLLOWUP.md#model-evaluation) scored 7/90 on `0d5ff2f`. Half the attempts staged nothing. A stronger reload check would disqualify two historical passes. Keep the 15 held-out cases sealed, with all prompts, patches and individual scores outside Git.
+- Before changing defaults, compare the candidate across the full development set and established tasks. Prioritize reaching an edit within budget, targeting the correct tool entry point and testing a revision against a visible failing example. Keep the hidden grader separate. No general improvement in model quality has been demonstrated.
+- No automatic personal note insertion, relaxation of web filters, stricter write argument policy, training collection, new licensing, deployment or publication occurred. Review these choices separately. [Open work](docs/WORKSHOP-FOLLOWUP.md#remaining-work) includes reliability under concurrent load and private desktop release checks.
 
 ## Code map
 

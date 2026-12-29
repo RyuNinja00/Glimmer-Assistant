@@ -357,6 +357,20 @@ class Speed(unittest.TestCase):
         best, rows, gain, _ = self.run_tune(lambda o: 5 if o["n_ubatch"] == 1024 else 10, vram=vram)
         self.assertEqual((best, gain), (self.BASE, 0.0))
 
+    def test_memory_proof_requires_a_real_repeat(self):
+        # A second VRAM read on the first load cannot simulate a second load.
+        seen = []
+        def memory(options):
+            if options["n_ubatch"] != 1024:
+                return 900
+            if not seen or seen[-1] is not options:
+                seen.append(options)
+            return 100 if len(seen) > 1 else 900
+        best, rows, gain, loads = self.run_tune(lambda o: 5 if o["n_ubatch"] == 1024 else 10, vram=memory)
+        self.assertGreaterEqual(sum(o["n_ubatch"] == 1024 for o in loads), 2)
+        self.assertGreaterEqual(len(seen), 2)
+        self.assertEqual((best, gain), (self.BASE, 0.0))
+
     def test_first_round_after_a_load_is_ignored(self):
         class Fake:
             calls = 0

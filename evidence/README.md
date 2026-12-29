@@ -6,11 +6,12 @@
 
 | Record | What it establishes |
 | --- | --- |
+| [Workshop follow-up](workshop-followup.json) · [method](../docs/WORKSHOP-FOLLOWUP.md#model-evaluation) | Windows validation, temporary Studio registration, the first three rounds of private development trials and a separate settings pilot. |
 | [Owner upgrade](owner-upgrade.json) · [method](../docs/OWNER-UPGRADE.md) | Windows suites at `7af78a1`, three eight-task model runs, four personal-memory checks, compact discovery, public documentation retrieval and simulated GitHub writes. The release flag describes the time of testing. |
 | [Project reliability](project-reliability.json) · [method and misses](../docs/PROJECT-RELIABILITY.md#validation) | Five-task comparisons, repetitions, separate linked-folder previews, warm search timings and earlier Windows results. |
 | [Search launcher test](../tests/harness_rag.py) · [change record](../docs/CAPABILITIES.md#source-publication-and-search-settings--december-28-2026) | All 38 Windows suites passed on the export of `a33c84e`. Isolated Python startup failed before the import-order correction. |
 
-The private benchmark totals count 45 reproduced defects and 45 passing reference fixes. The model has no score on those tasks. Cases, raw runs, personal projects, chat databases, credentials and recovery packs stay outside this repository.
+The 45 passing reference fixes validate the tasks. The model attempted the 30 development cases three times each. The remaining 15 are held out by revision. Cases, raw runs, personal projects, chat databases, credentials and recovery packs stay outside this repository.
 
 ## Windows downloads and vision
 
