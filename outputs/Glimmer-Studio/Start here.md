@@ -26,7 +26,11 @@ Replace the sample filenames with your own. Say what would count as a correct an
 | “Make the original DryBox tray with 12 slots. Deliver checked STEP and STL.” | Files for both pieces, the STEP assembly and `checks.json`. |
 | “Review recent commits in the public unslothai/unsloth repository.” | Public metadata and direct links. For private repositories use the [desktop GitHub workflow](../../docs/OWNER-UPGRADE.md#github-review-on-windows). |
 
+For equipment you use across projects, ask Workshop to [save and recall a personal note](../../docs/LEARNING.md#personal-preferences). Project notes stay separate.
+
 ## Change a project
+
+If a write or command reports **Nothing executed**, remove or correct the unsupported fields and retry. For a read with **ignored_arguments**, check the returned range or filter before relying on it.
 
 **Practice first.** Copy [RateDemo](../../fixtures/RateDemo) into Inbox as a folder. It contains deliberate faults. Try this request.
 

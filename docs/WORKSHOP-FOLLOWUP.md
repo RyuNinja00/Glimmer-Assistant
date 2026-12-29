@@ -1,19 +1,19 @@
 # Workshop follow-up
 
-Development source from `0d5ff2f`. The owner requested work from the second review. This record describes changes in the local branch. See the [handoff](../HANDOFF.md) for versions in use.
+Changes since `0d5ff2f`, including the [approved update](CAPABILITIES.md#owner-update--december-29-2026). See the [handoff](../HANDOFF.md) for deployed versions.
 
 ## What changed
 
 | Former problem | Current behavior and limits |
 | --- | --- |
-| Extra arguments disappeared | `read_file` understands `start_line`, `from_line`, `to_line` and `start_column`. `shop_compare` recognizes `domains` and folder tools accept `cwd`. Canonical fields win. Unexpected fields on successful calls are reported first, with accepted names. Check for side effects before retrying. Strict CAD validation is unchanged. |
+| Extra arguments disappeared | `read_file` understands `start_line`, `from_line`, `to_line` and `start_column`. `shop_compare` recognizes `domains` and folder tools accept `cwd`. On reads, canonical fields win and extra names appear before the result. Tools marked as writers stop before dispatch on unknown top-level fields, including duplicate aliases. Retry using only the accepted names. Strict CAD validation is unchanged. |
 | Repeating a goal erased the plan | Repeating an open, untruncated, unredacted goal keeps progress. A new goal parks unfinished work under `Tasks/Parked` and reports its file. A plan without steps says so. |
 | A command could run without space for its receipt | The runner checks available slots, allows for a requested stage and reserves a Run folder before executing. See [archive instructions](#recovering-space-in-results). Disk exhaustion or interruption can still lose output. |
 | Editing stopped at 400 files | [Mapping and staging](LARGE-PROJECTS.md) support up to 1,500 text files and 20 million decoded characters. Full copies preserve independent verification, deletion detection and undo. Disk use scales with project size. Other limits still apply. |
 | Local variables split functions | [Project search](RAG.md#finding-callers-and-definitions) uses declaration boundaries, shows likely Python callers and supports optional embedding prefixes. |
 | A plural could miss a personal note | Explicit personal memory searches match common English plurals. Project queries remain separate. |
 | One bad replacement hid other mistakes | Independent edit and overlap errors return together. The entire batch stays unstaged. Syntax and cross-file checks still follow edit validation. |
-| Documentation links looked like actions | Errors identify Workshop's local URL and search filters. The four reported documentation paths and scoped package searches still require an owner decision. |
+| Documentation links looked like actions | Errors identify Workshop's local URL and search filters. Workshop allows [specific public references](../outputs/Glimmer-Studio/research_tools.py) and standalone `@scope/package` searches. A general research query also tries plain words when no questions are supplied. |
 | Snapshot mode rejected a GitHub URL | Both modes normalize a GitHub repository URL or `owner/repo` before validation. A mocked snapshot verifies dispatch only. |
 | Unreadable settings | A broken `compact-tools.json` warns and uses classic discovery. Fix it and restart. A malformed `Run settings.json` names the file and preserves the existing stop so a disabled runner cannot restart by accident. |
 | Line numbers disagreed with Python | Reads, search, map and replacements count CR, LF and CRLF. Form feeds and Unicode separators stay within a line. |
@@ -33,7 +33,7 @@ After a repeated failing test and matching command, a past repair can return as 
 
 Keep backups of Tasks, Learning, Results and Result archives together. A parked plan is a private JSON snapshot. With Workshop stopped, back up the active task file before copying its matching parked snapshot back under its original project hash. Check `resume_project` after restart. Restore file changes separately with project undo.
 
-To revert this branch in a separate source checkout, return to `0d5ff2f`. Preserve private data separately. Restore any needed archived stages first and rebuild search indexes with the target version. Larger stages may exceed the earlier limits. The [source updater](SETUP.md#update-a-source-installation) has its own restore procedure.
+To revert the entire follow-up in a separate source checkout, return to `0d5ff2f`. Preserve private data separately. Restore any needed archived stages first and rebuild search indexes with the target version. Larger stages may exceed the earlier limits. The [source updater](SETUP.md#update-a-source-installation) has its own restore procedure.
 
 ## Scripted CAD
 
@@ -64,7 +64,7 @@ This checkout builds as `2.0.0-rc.6-dev`. It uses a separate backup filename and
 
 ## Model evaluation
 
-The revised harness passed **25/26** established tasks in one live run with compact tools, medium effort, 0.15 temperature and up to 30 responses per task. These synthetic projects allow local tools, tests and retries. The single-patch baseline below uses different tasks and a different protocol. The two scores cannot be used to calculate an improvement.
+The `7767876` harness passed **25/26** established tasks in one live run with compact tools, medium effort, 0.15 temperature and up to 30 responses per task. These synthetic projects allow local tools, tests and retries. The single-patch baseline below uses different tasks and a different protocol. The two scores cannot be used to calculate an improvement.
 
 The 26 tasks took 790.9 seconds across 127 tool calls. The grader could not locate the expected set of twelve converted configuration files. The log does not establish whether the model missed files or chose an unexpected output path. Undo passed after 18 calls and five tool errors. A single run does not establish reliability.
 
@@ -114,7 +114,6 @@ Temporary Studio profiles refreshed 27 and 22 tools twice each. A disposable Win
 
 ## Remaining work
 
-- **Owner choices.** Rejecting unknown arguments on writes or commands would prevent silent side effects, but harmless extra fields would also require a retry. Current calls warn. The current local web rules block some legitimate documentation and `@scope/package` queries. Narrow exceptions require explicit approval. Keep credentials and account actions excluded.
 - **Memory.** A comparison used synthetic facts with the installed Studio context selector and a stubbed store. Default project mode included personal and project facts. Project-only mode excluded personal facts. Workshop queries returned just the chosen scope. No personal store was inspected or migrated. Avoid recording contradictory copies. Automatic personal context would expose notes to more tasks.
-- **Validation.** Hosted CI, a live embedding model, current web ranking, a paired full-suite model comparison on both builds, 32K context, helper restart, real remote GitHub writes, a clean-machine signed install and a first chat under the installed candidate remain unverified. The local test app does not change the published links.
-- **Later development.** Larger projects still use full snapshots. More work remains on calibrated lesson reuse, prompt length, web passage ranking, cancellable long jobs, retry with tests, Git history, optional execution isolation and more CAD operations. No training examples were collected for fine-tuning. No license was selected.
+- **Validation.** A live embedding model, robust web ranking, a paired full-suite model comparison, 32K context, real remote writes through the desktop GitHub utility, a clean-machine signed install and an end-to-end chat through the owner’s Studio interface remain unverified. The local test app does not change the published links.
+- **Later development.** Larger projects still use full snapshots. More work remains on calibrated lesson reuse, prompt length, web passage ranking, cancellable long jobs, retry with tests, Git history, optional execution isolation and more CAD operations. The [optional recorder](LEARNING.md#synthetic-examples) covers two scripted tasks. There is no training run.
