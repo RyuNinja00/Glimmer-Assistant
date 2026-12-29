@@ -147,4 +147,4 @@ RC4 (`7670423`) and this version, same PC, model and settings as the speed test.
 2. Use the common problems list from **Learning.cmd** to improve tool descriptions within the size budget.
 3. Add harder benchmark tasks before comparing further versions. The latest version passed all 60 runs.
 
-The [handoff](../HANDOFF.md#next-in-order) has the full order of work.
+The [handoff](../HANDOFF.md#results-and-next-work) has the full order of work.

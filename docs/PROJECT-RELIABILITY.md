@@ -52,7 +52,7 @@ The npm option can save an ordinary root `npm ci` or `npm install` and restore a
 
 ## Further work
 
-The [handoff](../HANDOFF.md#next-in-order) lists the next tests. Open work includes broader repair matching, semantic task retrieval, symbol-level call and test relationships, passage ranking across saved pages, cancellable multi-attempt jobs, additional CAD features and 3MF support. Full module separation and a held-out model evaluation remain open.
+See the [handoff](../HANDOFF.md#results-and-next-work) for the next tests. The [Workshop follow-up](WORKSHOP-FOLLOWUP.md) adds repair advice, static Python callers, scripted parts and 3MF export. Open work includes semantic task retrieval, passage ranking across saved pages, cancellable jobs, wider CAD support, module separation and a held-out model evaluation.
 
 ## Recovery
 
