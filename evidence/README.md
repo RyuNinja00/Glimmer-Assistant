@@ -1,5 +1,7 @@
 # Evidence map
 
+The [December 28 local measurements](project-reliability.json) include targeted model trials, their misses, warm search comparisons and Windows checks. See [method and limits](../docs/PROJECT-RELIABILITY.md#validation).
+
 For the public Windows preview, see the [RC5.2 desktop and download checks](../docs/RC5-VALIDATION.md#desktop-upgrade-and-published-download) and [release checksums](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2). The [clean Windows results](../docs/WINDOWS-TEST.md) cover 1.6.3. See the [RC5.2 validation report](../docs/RC5-VALIDATION.md) for fresh hosted Windows installs and signed file switching. [RC5.2 results](rc52-validation.json) cover the exact Windows build. [Earlier comparisons](rc51-validation.json) cover the original [RC5 app](../docs/RC5-INSTALLER.md), an intermediate recovery build and RC5.1. These measurements exclude prompts, replies, credentials and personal paths.
 
 [On-demand Qwen vision](qwen-vision.json) records the exact upstream model revision, two file digests, individual request timings and the observed process exit on the installed RC5 connector. See [setup and test conditions](../docs/VISION.md#installed-windows-results). The published evidence omits personal paths, machine identifiers and chat content.

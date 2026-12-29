@@ -2,6 +2,16 @@
 
 Newest first. Each section describes its own date. Counts of 20, 21 and 23 tools belong to earlier versions. The current version has 27.
 
+## Project reliability · December 28, 2026
+
+The owner requested independent improvements using the December 28 plan. Development was local on `dev/project-reliability` from `6a2be65`. The [change guide](PROJECT-RELIABILITY.md) covers behavior, configuration, exceptions, test scope and rollback. See the [measurements](../evidence/project-reliability.json) and [pending decisions](../HANDOFF.md#next-in-order).
+
+- An earlier insertion could silently retarget an edit. Changes now use original positions. Overlaps and ambiguous whole-file combinations require separate revisions. Damaged staged copies cannot silently turn a missing tracked file into a requested deletion.
+- A linked deletion used to block unrelated work. Apply now preserves drift, recommends retesting and stops on a conflicting destination. Refresh supports tracked deletions with backup and undo. Pre-existing links need confirmed pairs before deletion inference.
+- Ordinary Windows project names, real source in commonly generated folders, Windows text formats and more test runners work across staging, search and execution. Added faster warm search, README-tolerant repair suggestions, guarded project notes and optional dependency isolation. Linked-file hashes and dependency caches remain private.
+- Improved CSV, Office and already eligible web page extraction. The reader's network policy, 27 tools, model, prompt and personal settings remain unchanged from the starting source. No deployment or publication took place.
+- Windows passed 36 suites after one isolated timing retry on `d5d2552`. A separate disposable Unsloth trial compared 2/5 with 5/5 on five targeted cases. A repeated candidate scored 24/25. The [guide](PROJECT-RELIABILITY.md#validation) keeps failures and coverage limits visible. Use the [source rollback procedure](SETUP.md#update-a-source-installation) to restore a prior installation.
+
 ## CAD corrections after RC5.2 · December 27, 2026
 
 Available in the source on `main`. The [signed RC5.2 preview](https://github.com/RyuNinja00/Glimmer-Assistant/releases/tag/workshop-v2.0.0-rc.5.2) predates these changes. See the [examples](../outputs/Glimmer-Studio/Start%20here.md#examples) and [source update and rollback instructions](SETUP.md#update-a-source-installation).

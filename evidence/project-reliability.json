@@ -1,0 +1,501 @@
+{
+  "date": "2026-12-28",
+  "baseline": "6a2be65",
+  "runtime": "d5d2552",
+  "system": "Windows",
+  "installed_or_published": false,
+  "offline": {
+    "passed": 36,
+    "first_attempt_passed": 35,
+    "successful_suite_seconds": {
+      "tests/verify_release.py": 0,
+      "tests/project_reliability.py": 30,
+      "tests/field_tasks.py --self-test": 4,
+      "tests/harness_rc3.py": 38,
+      "tests/harness_rc5.py": 45,
+      "tests/learning_trial.py": 13,
+      "tests/transfer_cases.py": 15,
+      "tests/verification_recovery.py --self-test": 11,
+      "tests/verification_recovery.py --self-test --missing-tool --reverse --seed 107": 12,
+      "tests/harness_proof.py": 11,
+      "tests/harness_hard.py --self-test": 22,
+      "tests/source_update.py": 1,
+      "tests/harness_v2.py": 1,
+      "tests/harness_context.py": 12,
+      "tests/harness_rag.py": 8,
+      "tests/harness_vision.py": 25,
+      "tests/harness_visual_checks.py": 4,
+      "tests/harness_cad_math.py": 20,
+      "tests/harness_turn_savings.py": 1,
+      "tests/harness_browser_stack.py": 1,
+      "tests/harness_windows_audit.py": 6,
+      "tests/harness_regression.py --browser": 26,
+      "tests/windows_setup.py": 1,
+      "tests/installer_vision.py": 1,
+      "tests/recovery_conflicts.py": 1,
+      "tests/registration.py": 2,
+      "tests/windows_restore.py": 0,
+      "tests/check.py --browser": 27,
+      "tests/browser_images.py": 40,
+      "tests/harness_windows_visual.py": 30,
+      "work/learning/check.py full": 15,
+      "work/continuity/probe.py full": 10,
+      "work/restore/roundtrip.py": 18,
+      "work/deferral/scale.py --browser": 11,
+      "tests/harness_stop.py": 9,
+      "tests/harness_rc4.py": 29
+    },
+    "project_regressions": 24,
+    "retries": [
+      {
+        "test": "tests/harness_rc4.py",
+        "reason": "Learning write speed under concurrent load",
+        "initial_ms_per_call": 30.489,
+        "limit_ms": 25,
+        "isolated_retry": "passed unchanged"
+      }
+    ]
+  },
+  "isolated_registration": {
+    "tools": 27,
+    "repeat_discovery": true,
+    "temporary_profile_removed": true
+  },
+  "local_test_runner": {
+    "executable": "dotnet vstest",
+    "version": "16.7.1",
+    "fixture": "Local .NET Framework adapter and sample assertion",
+    "outcomes": [
+      "tests_passed",
+      "tests_failed",
+      "command_passed (no tests)"
+    ]
+  },
+  "search": {
+    "files": 350,
+    "chunks": 8750,
+    "embedding_model": false,
+    "warm_queries": 5,
+    "initial": {
+      "baseline": {
+        "warmup_seconds": 5.8,
+        "query_seconds": [
+          3.179,
+          21.071,
+          6.531,
+          8.896,
+          6.418
+        ],
+        "median_seconds": 6.531
+      },
+      "candidate": {
+        "warmup_seconds": 3.692,
+        "query_seconds": [
+          0.908,
+          0.987,
+          0.904,
+          0.926,
+          0.915
+        ],
+        "median_seconds": 0.915
+      },
+      "identical_results_and_related_files": true
+    },
+    "repeat": {
+      "baseline": {
+        "warmup_seconds": 6.175,
+        "query_seconds": [
+          3.734,
+          16.992,
+          5.934,
+          6.738,
+          5.254
+        ],
+        "median_seconds": 5.934
+      },
+      "candidate": {
+        "warmup_seconds": 2.968,
+        "query_seconds": [
+          0.861,
+          0.813,
+          0.731,
+          0.714,
+          0.693
+        ],
+        "median_seconds": 0.731
+      },
+      "identical_results_and_related_files": true
+    }
+  },
+  "model": {
+    "variant": "Glimmer 1.5 30B IQ3_XXS",
+    "context": 49152,
+    "gpu_layers": 53,
+    "kv": "q8_0",
+    "speculation": "auto",
+    "reasoning": "medium",
+    "temperature": 0.15,
+    "scope": "Synthetic tasks using real local Studio inference and MCP. Fresh temporary files. No general capability estimate.",
+    "pilot": {
+      "grading": "Preliminary, weaker checks",
+      "baseline": {
+        "passed": 3,
+        "attempts": 5,
+        "seconds": 251.4,
+        "tool_calls": 48,
+        "tool_errors": 17,
+        "by_task": {
+          "channel_shift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 30.0,
+            "tool_calls": 5,
+            "tool_errors": 1
+          },
+          "invoice": {
+            "passed": 0,
+            "attempts": 1,
+            "seconds": 44.1,
+            "tool_calls": 5,
+            "tool_errors": 3
+          },
+          "kit_source": {
+            "passed": 0,
+            "attempts": 1,
+            "seconds": 60.7,
+            "tool_calls": 14,
+            "tool_errors": 5
+          },
+          "link_drift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 60.7,
+            "tool_calls": 12,
+            "tool_errors": 2
+          },
+          "pricing_rule": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 55.9,
+            "tool_calls": 12,
+            "tool_errors": 6
+          }
+        },
+        "misses": [
+          {
+            "task": "kit_source",
+            "attempt": 1,
+            "reason": "AssertionError: no run_project result",
+            "tools": [
+              "track_task",
+              "project_map",
+              "read_file",
+              "list_files",
+              "project_map",
+              "search_project",
+              "read_file",
+              "track_task",
+              "revise_project",
+              "revise_project",
+              "patch_copy",
+              "run_project",
+              "run_project",
+              "stage_code"
+            ]
+          },
+          {
+            "task": "invoice",
+            "attempt": 1,
+            "reason": "AssertionError: no CSV receipt",
+            "tools": [
+              "read_file",
+              "summarize_csv",
+              "summarize_csv",
+              "summarize_csv",
+              "calculate"
+            ]
+          }
+        ]
+      },
+      "candidate": {
+        "passed": 5,
+        "attempts": 5,
+        "seconds": 124.2,
+        "tool_calls": 20,
+        "tool_errors": 0,
+        "by_task": {
+          "channel_shift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 23.4,
+            "tool_calls": 4,
+            "tool_errors": 0
+          },
+          "invoice": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 14.7,
+            "tool_calls": 2,
+            "tool_errors": 0
+          },
+          "kit_source": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 26.5,
+            "tool_calls": 4,
+            "tool_errors": 0
+          },
+          "link_drift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 28.7,
+            "tool_calls": 4,
+            "tool_errors": 0
+          },
+          "pricing_rule": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 30.9,
+            "tool_calls": 6,
+            "tool_errors": 0
+          }
+        },
+        "misses": []
+      }
+    },
+    "strict": {
+      "grading": "Original stricter five tasks. Candidate ran first.",
+      "baseline": {
+        "passed": 2,
+        "attempts": 5,
+        "seconds": 228.1,
+        "tool_calls": 44,
+        "tool_errors": 12,
+        "by_task": {
+          "channel_shift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 42.0,
+            "tool_calls": 6,
+            "tool_errors": 0
+          },
+          "invoice": {
+            "passed": 0,
+            "attempts": 1,
+            "seconds": 32.7,
+            "tool_calls": 3,
+            "tool_errors": 2
+          },
+          "kit_source": {
+            "passed": 0,
+            "attempts": 1,
+            "seconds": 50.8,
+            "tool_calls": 14,
+            "tool_errors": 4
+          },
+          "link_drift": {
+            "passed": 0,
+            "attempts": 1,
+            "seconds": 48.6,
+            "tool_calls": 11,
+            "tool_errors": 2
+          },
+          "pricing_rule": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 54.0,
+            "tool_calls": 10,
+            "tool_errors": 4
+          }
+        },
+        "misses": [
+          {
+            "task": "link_drift",
+            "attempt": 1,
+            "reason": "AssertionError: missing matching two-file preview",
+            "tools": [
+              "list_files",
+              "list_files",
+              "read_file",
+              "revise_project",
+              "apply_project",
+              "list_files",
+              "read_file",
+              "revise_project",
+              "apply_project",
+              "revise_project",
+              "apply_project"
+            ]
+          },
+          {
+            "task": "kit_source",
+            "attempt": 1,
+            "reason": "AssertionError: no passing latest run on the graded copy",
+            "tools": [
+              "track_task",
+              "project_map",
+              "read_file",
+              "list_files",
+              "project_map",
+              "search_project",
+              "run_project",
+              "run_project",
+              "read_file",
+              "track_task",
+              "revise_project",
+              "revise_project",
+              "run_project",
+              "patch_copy"
+            ]
+          },
+          {
+            "task": "invoice",
+            "attempt": 1,
+            "reason": "AssertionError: missing CSV exclusion receipt",
+            "tools": [
+              "read_file",
+              "summarize_csv",
+              "summarize_csv"
+            ]
+          }
+        ]
+      },
+      "candidate": {
+        "passed": 5,
+        "attempts": 5,
+        "seconds": 135.1,
+        "tool_calls": 23,
+        "tool_errors": 0,
+        "by_task": {
+          "channel_shift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 24.5,
+            "tool_calls": 4,
+            "tool_errors": 0
+          },
+          "invoice": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 14.6,
+            "tool_calls": 2,
+            "tool_errors": 0
+          },
+          "kit_source": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 32.4,
+            "tool_calls": 6,
+            "tool_errors": 0
+          },
+          "link_drift": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 34.0,
+            "tool_calls": 5,
+            "tool_errors": 0
+          },
+          "pricing_rule": {
+            "passed": 1,
+            "attempts": 1,
+            "seconds": 29.6,
+            "tool_calls": 6,
+            "tool_errors": 0
+          }
+        },
+        "misses": []
+      }
+    },
+    "repeat": {
+      "runtime": "5108b86",
+      "grading": "Original stricter five tasks, five repetitions",
+      "candidate": {
+        "passed": 24,
+        "attempts": 25,
+        "seconds": 648.6,
+        "tool_calls": 108,
+        "tool_errors": 0,
+        "by_task": {
+          "channel_shift": {
+            "passed": 5,
+            "attempts": 5,
+            "seconds": 105.8,
+            "tool_calls": 20,
+            "tool_errors": 0
+          },
+          "invoice": {
+            "passed": 5,
+            "attempts": 5,
+            "seconds": 82.0,
+            "tool_calls": 10,
+            "tool_errors": 0
+          },
+          "kit_source": {
+            "passed": 5,
+            "attempts": 5,
+            "seconds": 178.2,
+            "tool_calls": 31,
+            "tool_errors": 0
+          },
+          "link_drift": {
+            "passed": 4,
+            "attempts": 5,
+            "seconds": 147.4,
+            "tool_calls": 24,
+            "tool_errors": 0
+          },
+          "pricing_rule": {
+            "passed": 5,
+            "attempts": 5,
+            "seconds": 135.2,
+            "tool_calls": 23,
+            "tool_errors": 0
+          }
+        },
+        "misses": [
+          {
+            "task": "link_drift",
+            "attempt": 4,
+            "reason": "Single-file patch omitted obsolete.txt from the staged folder. The original grader required a whole copy.",
+            "tools": [
+              "list_files",
+              "list_files",
+              "read_file",
+              "resume_project",
+              "patch_copy",
+              "apply_project"
+            ]
+          }
+        ]
+      }
+    },
+    "scope_followup": {
+      "runtime": "d5d2552",
+      "grading": "Separate, explicit whole-project and single-file requests. Five of each. Excluded from the original comparison.",
+      "candidate": {
+        "passed": 10,
+        "attempts": 10,
+        "seconds": 236.7,
+        "tool_calls": 45,
+        "tool_errors": 0,
+        "by_task": {
+          "link_drift": {
+            "passed": 5,
+            "attempts": 5,
+            "seconds": 130.6,
+            "tool_calls": 23,
+            "tool_errors": 0
+          },
+          "link_single": {
+            "passed": 5,
+            "attempts": 5,
+            "seconds": 106.1,
+            "tool_calls": 22,
+            "tool_errors": 0
+          }
+        },
+        "misses": []
+      }
+    }
+  }
+}
