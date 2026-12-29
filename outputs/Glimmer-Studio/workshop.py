@@ -764,7 +764,7 @@ def validate(name,text):
     return 'Text write only. No syntax or behavior test'
 @tool(write=True)
 def stage_code(files:dict[str,str],project:str='')->str:
-    """Create new complete code or document files in a fresh Results folder. files maps relative names to full text. Checks Python, JSON, JS and HTML syntax."""
+    """Stage new Results files by relative name and full text. Checks Python, JSON, JS and HTML syntax."""
     return stage(files,{},project=project)
 def revalidate(name,text,before):
     """Check a changed file. Report, rather than refuse, a problem the original already had."""
@@ -1002,7 +1002,7 @@ def preview(text,budget):
 
 @tool(write=True)
 def patch_copy(file:str,old_text:str,new_text:str,project:str='',start_line:int=0,end_line:int=0)->str:
-    """Apply a unique exact replacement in a staged copy of one Inbox or Results text file (optional start_line/end_line to disambiguate). Read first. Returns diff and syntax checks. Never edits source."""
+    """Read first. Stage one exact replacement with optional start_line/end_line. Returns diff and syntax checks. Keeps originals."""
     src=read(file)
     notes=[]
     updated=_apply_unique_edit(src,old_text,new_text,file,start_line,end_line,prefix_msg='Expected exactly one occurrence and a change in ',notes=notes)
@@ -1184,7 +1184,7 @@ def handoff_previews(notes,limit=3600):
 
 @tool(online=True)
 def github_snapshot(repository:str)->str:
-    """Read a PUBLIC GitHub owner/repo explicitly named by the user. Returns metadata, recent commits and open issues with links."""
+    """Public GitHub owner/repo named by the user. Metadata, recent commits and open issues with links."""
     import requests
     check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}',repository) and '..' not in repository and not repository.endswith('/.'),'Use owner/repo')
     with requests.Session() as s:

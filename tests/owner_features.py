@@ -97,7 +97,7 @@ class Owner(Workspace):
     def test_robots_may_use_a_public_policy_host(self):
         with patch.object(reader,'ROBOTS',{}),patch.object(reader,'pace'),patch.object(reader,'raw',side_effect=[
             (302,'text/plain',b'','https://policy.example.org/robots.txt'),
-            (200,'text/plain',b'User-agent: *\\nDisallow: /private','')]) as fetch:
+            (200,'text/plain',b'User-agent: *\nDisallow: /private','')]) as fetch:
             reader.allowed('https://example.com/docs/auth',time.monotonic()+5)
             self.assertEqual(fetch.call_count,2)
             with self.assertRaises(reader.AccessError):
