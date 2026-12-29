@@ -16,11 +16,19 @@ Check the folder, paths, line ranges and skipped items. Related files are inferr
 
 The [search implementation](../outputs/Glimmer-Studio/project_rag.py) splits code by functions or declarations, Markdown by headings and documents by extracted text markers. It checks content hashes and updates changed passages. Repeated searches can reuse section statistics, file relationships and cached vectors. A failed embedding request can leave completed batches cached and return a warning with local word-based results.
 
+## Finding callers and definitions
+
+For Python, `possible_callers` lists up to six likely call sites, including tests and names imported with aliases. Start with the named file and line. Nested packages, shadowed names, dynamic dispatch and small classes indexed as a single unit can hide or misattribute a call. No project code runs during the scan.
+
+For JavaScript, TypeScript, C, C++, Arduino, C#, Go, Java and Rust, search uses a declaration scan or optional Tree-sitter grammars. The scan handles common signatures and ignores local declarations inside recognized functions. Unusual syntax can confuse it. Long functions still use overlapping windows. For compiled parsers, install the [pinned wheels](../work/source-parsers.txt) into `work/source-parsers` with the Studio interpreter and pip's `--target` option. Restart Workshop. To revert, move the folder out and restart. The next search refreshes affected indexes.
+
 ## Optional embeddings on Windows
 
 1. Place a compatible embedding GGUF in `Models/Embeddings` under the installation root. You can instead select the file in **outputs/Glimmer-Studio/RAG settings.cmd**.
 2. Choose `auto` and `cpu` to keep the chat GPU available. Press Enter to preserve a setting. With the default backend, the local embedding worker starts when needed and normally exits after 300 idle seconds.
 3. Ask for a project search. Check the returned retrieval mode and warnings. If `search_project` is missing, [check the connector](OPERATIONS.md#troubleshooting).
+
+If your model expects different text before searches and source passages, set `query_prefix` and `document_prefix` in `outputs/Glimmer-Studio/RAG settings.json`. Use the model's exact strings, including trailing spaces. Both default to empty. A change to the document prefix causes a new embedding pass.
 
 From PowerShell at the installation root, check the embedding configuration without starting a chat.
 

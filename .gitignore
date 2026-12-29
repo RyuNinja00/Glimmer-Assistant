@@ -107,3 +107,6 @@ Backup-*/
 **/Learning/
 **/Speed profile.json
 **/Speed results.json
+
+work/source-parsers/
+**/Result archives/

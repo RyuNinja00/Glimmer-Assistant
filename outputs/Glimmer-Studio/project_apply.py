@@ -413,6 +413,14 @@ def link(w, folder, name=''):
     return name
 
 
+def repository_name(repository):
+    value = re.sub(r'^https?://github\.com/', '', repository.strip(), flags=re.I).rstrip('/')
+    value = value.removesuffix('.git')
+    if not re.fullmatch(r'[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}', value) or '..' in value or value.endswith('/.'):
+        raise ValueError('Use owner/repo')
+    return value
+
+
 def fetch_archive(repository, ref):
     import requests
     url = f'https://api.github.com/repos/{repository}/zipball'+('/'+ref if ref else '')
@@ -520,11 +528,10 @@ def register(w):
     @w.tool(write=True, online=True)
     def import_github(repository: str, ref: str = '', project: str = '', snapshot: bool = False) -> str:
         """Read a named public owner/repo. snapshot=true returns metadata, commits and issues only. Otherwise download ref to Inbox."""
+        repository = repository_name(repository)
         if snapshot:
             w.check(not ref and not project,'Use repository only for a snapshot')
             return w.github_snapshot(repository)
-        repository = re.sub(r'^https?://github\.com/|\.git$|/$', '', repository.strip())
-        w.check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}', repository) and '..' not in repository, 'Use owner/repo')
         w.check(not ref or re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_./-]{0,120}', ref) and '..' not in ref, 'Use a branch, tag or commit name')
         name = w.clean((project or repository.split('/')[1]).strip())
         data = None

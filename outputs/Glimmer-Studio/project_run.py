@@ -40,12 +40,19 @@ def settings():
     # Unsloth Studio gives up on a tool after 300 seconds and would lose the output.
     cfg = dict(enabled='on', max_seconds=280, python_environment='shared', node_modules_cache='off')
     if SETTINGS.is_file():
-        saved = json.loads(SETTINGS.read_bytes())
+        try:
+            saved = json.loads(SETTINGS.read_bytes())
+            if not isinstance(saved, dict):
+                raise ValueError('expected a JSON object')
+        except (OSError,ValueError,RecursionError) as exc:
+            # Never silently re-enable commands if the owner's switch cannot be decoded.
+            raise ValueError('Cannot read Run settings.json. Repair the JSON object before running commands. '
+                             'Check enabled and max_seconds.') from exc
         cfg.update({k: saved[k] for k in cfg if k in saved})
     if cfg['enabled'] not in ('on', 'off') or type(cfg['max_seconds']) is not int or not 10 <= cfg['max_seconds'] <= 3600:
         raise ValueError('Run settings.json needs enabled on or off and max_seconds from 10 to 3600')
     if cfg['python_environment'] not in ('shared', 'project') or cfg['node_modules_cache'] not in ('on','off'):
-        raise ValueError('Use shared or project for python_environment and on or off for node_modules_cache')
+        raise ValueError('Run settings.json: use shared or project for python_environment and on or off for node_modules_cache')
     return cfg
 
 
@@ -602,6 +609,7 @@ def register(w):
         command_notes = []
         plan = steps_of(commands, command_notes)
         folder = '/'.join(w.parts(folder.rstrip('/\\')))
+        w.check_capacity(2 if edits else 1)
         staged = None
         if edits:
             # One call instead of two: stage the change, then test exactly that copy.
@@ -619,7 +627,9 @@ def register(w):
                         'It must change the code under test, not the tests')
             except (ValueError, OSError) as exc:
                 broken, problem = None, 'break_code was not tried. '+w.explain(exc)
-        with stage_context(w, staged, folder), tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp:
+        with (stage_context(w, staged, folder),
+              tempfile.TemporaryDirectory(prefix='glimmer-run-', ignore_cleanup_errors=True) as temp,
+              w.pending('Run') as (tmp, final)):
             scratch = Path(temp).resolve()/'project'
             scratch.mkdir()
             project, tally = assemble(w, folder, scratch)
@@ -665,35 +675,34 @@ def register(w):
                     problem = 'The second run was inconclusive. '+w.explain(exc)
             stopped_by_user = (rows[-1].get('stopped') == 'cancelled'
                                or (tried or {}).get('stopped') == 'cancelled')
-            with w.pending('Run') as (tmp, final):
-                saved, unsaved, size = [], [], 0
-                for name in sorted(made):
-                    p = scratch/name
-                    try:
-                        w.parts(name)
-                        good = w.typed(p, w.TEXT | w.ASSETS | w.DOCS | w.SHAPES)
-                    except ValueError:
-                        good = False
-                    if not good or len(saved) >= 60 or size+p.stat().st_size > 60_000_000:
-                        unsaved.append(name)
-                        continue
-                    size += p.stat().st_size
-                    dest = tmp/'files'/name
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(p, dest)
-                    saved.append(name)
-                full = '\n\n'.join('$ '+r['command']+'\n'+r['output'] for r in rows)
-                if stopped_by_user:
-                    phase = 'temporary bug check' if tried else 'project command'
-                    full += f'\n\nWorkshop activity stopped the {phase}. Verification interrupted.\n'
-                (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
-                (tmp/'run.json').write_text(w.js(dict(
-                    project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
-                    tests=tests, replay=replay, outcome=outcome, used_stdin=bool(input_text),
-                    **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
-                    **({'cancelled': True} if stopped_by_user else {}),
-                    manifest_sha256=manifest_sha, **prior,
-                    commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
+            saved, unsaved, size = [], [], 0
+            for name in sorted(made):
+                p = scratch/name
+                try:
+                    w.parts(name)
+                    good = w.typed(p, w.TEXT | w.ASSETS | w.DOCS | w.SHAPES)
+                except ValueError:
+                    good = False
+                if not good or len(saved) >= 60 or size+p.stat().st_size > 60_000_000:
+                    unsaved.append(name)
+                    continue
+                size += p.stat().st_size
+                dest = tmp/'files'/name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(p, dest)
+                saved.append(name)
+            full = '\n\n'.join('$ '+r['command']+'\n'+r['output'] for r in rows)
+            if stopped_by_user:
+                phase = 'temporary bug check' if tried else 'project command'
+                full += f'\n\nWorkshop activity stopped the {phase}. Verification interrupted.\n'
+            (tmp/'log.txt').write_text(full if len(full) < 1_800_000 else full[:300_000]+'\n... omitted ...\n'+full[-1_400_000:], encoding='utf8')
+            (tmp/'run.json').write_text(w.js(dict(
+                project=project, folder=folder, passed=passed, created_ns=time.time_ns(),
+                tests=tests, replay=replay, outcome=outcome, used_stdin=bool(input_text),
+                **({'tests_caught_bug': tried['tests_caught_it']} if tried else {}),
+                **({'cancelled': True} if stopped_by_user else {}),
+                manifest_sha256=manifest_sha, **prior,
+                commands=[{k: r.get(k) for k in ('command', 'exit_code', 'seconds', 'stopped')} for r in rows])), encoding='utf8')
         # A command requiring private stdin cannot be reproduced from the plan alone.
         learned = w.learning.ran(project, folder, [] if input_text else replay, rows[-1]['output'], passed, tests=tests,
                                  snapshot=snapshot, proof=bool(tried and tried['tests_caught_it']) if break_code else None)

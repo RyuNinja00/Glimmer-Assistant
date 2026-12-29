@@ -39,12 +39,12 @@ def safe(url):
     # Public references discuss authentication, sessions and HTTP verbs. An
     # action URL still requires exclusion even when nested below a docs prefix.
     action=r'(?i)(?:^|/)(?:cart|basket|account|logout|login|signin|orders?|checkout|subscribe|add-to-cart|purchase|payment|register|my-account|wishlist|wp-admin|admin|unsubscribe|buy-now|verify)(?:/|$|\.)|[\x00-\x1f\\]|(?:^|/)\.\.(?:/|$)'
-    ensure(not re.search(action,view),'Skip account or action links')
+    ensure(not re.search(action,view),'Workshop local URL filter: Skip account or action links. A public reference can match this rule. No request sent to this address.')
     docs=(h.startswith(('docs.','developer.','documentation.','reference.')) or
           re.search(r'(?i)/(?:docs?|guides?|reference|tutorials?|manual|documentation|api-reference)/',view))
     if re.search(r'(?i)(?:^|/)(?:auth|oauth|session|delete)(?:/|$|\.)',view):
         ensure(docs and not re.search(r'(?i)/(?:delete/[^/]|(?:oauth|auth)/(?:callback|authorize|token|revoke|signout|signin|redirect|login)(?:/|$))',view),
-               'Skip account or action links')
+               'Workshop local URL filter: Skip account or action links. A public reference can match this rule. No request sent to this address.')
     pairs=[]
     for key,value in parse_qsl(u.query,keep_blank_values=True,max_num_fields=22):
         ensure(not re.search(r'(?i)(?:^|[_-])(?:pass(?:word)?|auth|token|session|email|cookie|secret|signature|key|credential|action|add.to.cart|checkout|returnurl|redirect|callback|code_verifier|nonce|csrf)(?:$|[_-])|password|auth(?:orization|token)|sessionid|accesskey|apikey|accesstoken|clientsecret',key),'No private or action URLs')
@@ -60,7 +60,7 @@ def safe(url):
 # for the harness's own site: prefix, /dp/ path or research suffix.
 GENERATED_LIMIT=180+180+len('site:/dp/ ')
 def query_ok(q,*,limit=180):
-    ensure(1<=len(q.strip())<=limit and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',q),'Use short public search terms without private data or file paths')
+    ensure(1<=len(q.strip())<=limit and not re.search(r'(?i)(?:[\\@\x00-\x1f]|://|[a-z]:/|inbox/|results/|(?:api.?key|passw(?:or)?d|access.?token|secret|token)\s*(?:[:=]|\s+[a-z0-9_/-]{16,})|bearer\s+\S+|gh[pousr]_[a-z0-9]{20,}|sk-[a-z0-9_-]{18,}|[0-9][0-9 -]{13,}[0-9])',q),'Workshop local search filter: Use short public search terms without private data or file paths. This includes @ in package names.')
     return q.strip()
 def resolve(h):
     addresses=[x[4][0] for x in socket.getaddrinfo(h,443,type=socket.SOCK_STREAM)]

@@ -49,6 +49,8 @@ def store(project, data):
 def _next(data):
     if data['finished'] or not data['goal']:
         return None
+    if not data['steps']:
+        return 'No steps recorded. Add steps or verify the goal before finishing.'
     for number, step in enumerate(data['steps'], 1):
         if not step['done']:
             return f"Step {number} of {len(data['steps'])}: {step['text']}"
@@ -210,14 +212,14 @@ def register(workshop):
             data = load(project)
             examples = w.learning.similar(project, goal) if goal.strip() else []
             changed = bool(goal.strip() or steps or done or note.strip() or blocker.strip() or finish)
-            # Some clients repeat the goal in the final call. Starting over here
-            # would drop the stage, receipts and plan start just before grading.
-            # Do not join tasks on a redacted or clipped prefix.
-            closing = (finish and not data['finished'] and bool(data['goal'])
-                       and ' '.join(goal.split()) == data['goal'] and len(data['goal']) < 500
-                       and w.HIDDEN not in data['goal'])
-            if goal.strip() and not closing:
+            same = (not data['finished'] and bool(data['goal'])
+                    and ' '.join(goal.split()) == data['goal'] and len(data['goal']) < 500
+                    and w.HIDDEN not in data['goal'])
+            parked = None
+            if goal.strip() and not same:
                 w.check(len(steps) <= 15, 'Use at most 15 steps')
+                if data['goal'] and not data['finished']:
+                    parked = dict(data)
                 data.update(goal=clip(goal, 500), steps=[], notes=[], blocker='', finished=False, started=time.time(), applied_backups=[], latest_stage='')
             w.check(not steps or data['goal'], 'Give a goal with the steps')
             if steps:
@@ -240,6 +242,17 @@ def register(workshop):
                 evidence = delivery(project, data)
                 w.learning.finished(project, data['goal'], [s['text'] for s in data['steps']], lesson,
                                     data.get('started'), data['applied_backups'], evidence.get('latest_stage'))
+            if parked:
+                folder = _path(project).parent / 'Parked'
+                folder.mkdir(exist_ok=True)
+                w.owned(folder)
+                target = folder / (_path(project).stem + '-' + str(time.time_ns()) + '.json')
+                with target.open('xb') as handle:
+                    handle.write(w.js(parked).encode())
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                evidence['parked_plan'] = target.relative_to(w.OUT.parent).as_posix()
+                evidence['parked_goal'] = parked['goal']
             if changed:
                 store(project, data)
         found = summary(project)

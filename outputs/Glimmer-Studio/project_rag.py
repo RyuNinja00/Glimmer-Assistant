@@ -35,6 +35,8 @@ if str(D) not in sys.path:
     sys.path.insert(0, str(D))
 
 import project_files as pf
+import code_sections
+import code_calls
 
 ROOT = D.parent.parent
 SETTINGS_PATH = D / 'RAG settings.json'
@@ -54,6 +56,8 @@ DEFAULT_SETTINGS = {
     'backend': 'llama_server',
     'llama_server_path': '',
     'embedding_model_path': '',
+    'query_prefix': '',
+    'document_prefix': '',
     'endpoint_url': '',
     'device': 'cpu',
     'gpu_device': '',
@@ -93,7 +97,7 @@ def validate_settings(cfg):
         raise ValueError('backend must be llama_server or openai_loopback')
     if cfg['device'] not in ('cpu', 'gpu'):
         raise ValueError('device must be cpu or gpu')
-    for key in ('llama_server_path', 'embedding_model_path', 'endpoint_url', 'gpu_device'):
+    for key in ('llama_server_path', 'embedding_model_path', 'endpoint_url', 'gpu_device', 'query_prefix', 'document_prefix'):
         if not isinstance(cfg[key], str) or len(cfg[key]) > 512:
             raise ValueError(f'Invalid string setting: {key}')
     if cfg['endpoint_url']:
@@ -179,7 +183,7 @@ def _chunk_window(lines, start_line, end_line, symbol, max_lines=50, overlap=8):
 
 def chunk_document(rel_path, text, source_kind='code'):
     """Split code, markdown, office docs, handoffs, or memory into cited structural chunks."""
-    lines = text.splitlines()
+    lines = pf.lines(text)
     if not lines:
         return []
     ext = Path(rel_path).suffix.lower()
@@ -243,21 +247,12 @@ def chunk_document(rel_path, text, source_kind='code'):
         except (SyntaxError, ValueError, RecursionError):
             pass
 
-    if ext in ('.js', '.mjs', '.ts', '.tsx', '.jsx', '.c', '.cpp', '.h', '.ino', '.rs', '.cs', '.scad', '.css'):
-        decl = re.compile(
-            r'^\s*(?:export\s+(?:default\s+)?)?(?:async\s+)?'
-            r'(?:function\s+([A-Za-z_$][\w$]*)|class\s+([A-Za-z_$][\w$]*)|'
-            r'(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=|'
-            r'(?:pub\s+)?(?:fn|struct|impl|enum)\s+([A-Za-z_][\w]*)|'
-            r'(@media[^{]+)|([.#]?[A-Za-z_][\w-]*\s*\{))'
-        )
-        marks = []
-        for idx, line in enumerate(lines, 1):
-            m = decl.match(line)
-            if m:
-                sym = next((g.strip() for g in m.groups() if g), '')[:60]
-                if sym:
-                    marks.append((idx, sym))
+    if ext in code_sections.LANGUAGES or ext in ('.scad','.css'):
+        if ext in code_sections.LANGUAGES:
+            marks = code_sections.marks(ext, '\n'.join(lines))
+        else:
+            decl = re.compile(r'^\s*(@media[^{]+|[.#]?[A-Za-z_][\w-]*\s*\{)')
+            marks = [(i, m[1].strip()[:60]) for i, line in enumerate(lines, 1) if (m := decl.match(line))]
         if marks:
             chunks = []
             if marks[0][0] > 1:
@@ -854,6 +849,16 @@ def _sync_index(w, conn, sources, managed_kinds=None):
         row[0]: (row[1], row[2], row[3], row[4])
         for row in conn.execute('SELECT rel_path, source_kind, mtime_ns, size, content_sha256 FROM sources')
     }
+    # Re-split unchanged files once after an upgrade or grammar change.
+    parser_key = 'sections-v2:' + ','.join(
+        lang for lang in sorted(set(code_sections.LANGUAGES.values())) if code_sections.grammar(lang) is not None)
+    conn.execute('CREATE TABLE IF NOT EXISTS section_format (version TEXT PRIMARY KEY)')
+    if not conn.execute('SELECT 1 FROM section_format WHERE version=?', (parser_key,)).fetchone():
+        with conn:
+            conn.execute("UPDATE sources SET content_sha256=''")
+            conn.execute('DELETE FROM section_format')
+            conn.execute('INSERT INTO section_format VALUES (?)', (parser_key,))
+        existing = {path:(*meta[:3],'') for path,meta in existing.items()}
     # Only purge paths whose source_kind is actively managed in this call (preserves cached PDFs/memory when toggled off).
     removed = [
         path for path, meta in existing.items()
@@ -1011,8 +1016,9 @@ def _subword_ranks(rows, query, cache=None):
 def _neural_ranks(conn, rows, query, embedder, cfg, target):
     """Compute or load cached neural embeddings for all chunks and score query cosine similarity."""
     # Embeddings include path and symbol. Equal bodies in different files are distinct inputs.
-    rows = [dict(row, content_sha256=hashlib.sha256(
-        f"{row['rel_path']} {row['symbol']}\n{row['content']}".encode('utf8')).hexdigest()) for row in rows]
+    def input_text(row):
+        return cfg.get('document_prefix', '') + f"{row['rel_path']} {row['symbol']}\n{row['content']}"
+    rows = [dict(row, content_sha256=hashlib.sha256(input_text(row).encode('utf8')).hexdigest()) for row in rows]
     fp = hashlib.sha256(target['fingerprint'].encode('utf8')).hexdigest()
     existing = {
         r[0]: r[1]
@@ -1029,7 +1035,7 @@ def _neural_ranks(conn, rows, query, embedder, cfg, target):
     for start in range(0, len(missing_rows), 16):
         batch = missing_rows[start:start+16]
         blobs = embedder.embed_texts(
-            [f"{r['rel_path']} {r['symbol']}\n{r['content']}" for r in batch],
+            [input_text(r) for r in batch],
             cfg=cfg, target=target,
         )
         if not blobs or len(blobs) != len(batch) or not all(blobs):
@@ -1042,7 +1048,7 @@ def _neural_ranks(conn, rows, query, embedder, cfg, target):
                         (row['content_sha256'], fp, blob),
                     )
                     existing[row['content_sha256']] = blob
-    q_blobs = embedder.embed_texts([query], cfg=cfg, target=target)
+    q_blobs = embedder.embed_texts([cfg.get('query_prefix', '') + query], cfg=cfg, target=target)
     if not q_blobs or not q_blobs[0]:
         return None
     q_vec = _unpack_vector(q_blobs[0])
@@ -1328,6 +1334,10 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
     top_files = list(dict.fromkeys(r['file'] for r in results))
     related = _related_links(w, resolved_folder, text_files, assets, top_files, cache)
 
+    callers = []
+    for hint in code_calls.related(results, resolved_folder, text_files, cache):
+        if len(w.js(callers+[hint])) <= 1200:
+            callers.append(hint)
     used_by = []
     for path in top_files:
         refs = cache.get('incoming',{}).get(path,[])
@@ -1346,6 +1356,7 @@ def search(w, folder='', query='', project='', limit=8, mode='auto', include_doc
         'result_count': len(results),
         'results': results,
         'related_files': related,
+        **({'possible_callers': callers} if callers else {}),
         **({'static_references': used_by} if used_by else {}),
         'index_stats': stats,
         'elapsed_ms': round((time.monotonic() - t0) * 1000, 1),

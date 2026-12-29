@@ -12,6 +12,17 @@ GENERATED = {'build', 'dist', 'target', 'out', 'vendor', 'coverage'}
 DOT_NAMES = {'.gitignore', '.github'}
 
 
+def lines(text, keepends=False):
+    """Python physical lines. Preserve form feeds, NEL and Unicode separators within a line."""
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+    if not text:
+        return []
+    parts = text.split('\n')
+    if keepends:
+        return [p+'\n' for p in parts[:-1]] + ([parts[-1]] if parts[-1] else [])
+    return parts[:-1] if not parts[-1] else parts
+
+
 def decode(data):
     if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         endian = 'utf-16-le' if data.startswith(codecs.BOM_UTF16_LE) else 'utf-16-be'

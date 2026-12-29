@@ -1,5 +1,5 @@
 """One local Workshop tool catalog for Unsloth Studio. No model management."""
-import base64, tempfile
+import base64, tempfile, warnings as diagnostics
 from contextlib import contextmanager
 from contextvars import ContextVar
 import ast, csv, difflib, functools, hashlib, io, json, math, operator, os, re, secrets
@@ -22,11 +22,21 @@ NODE=Path('C:/Program Files/nodejs/node.exe')
 NO_WINDOW=getattr(subprocess,'CREATE_NO_WINDOW',0)
 MANIFEST=json.loads((ROOT/'dependencies.json').read_bytes())
 REPAIRED=ContextVar('repaired',default=0)
+IGNORED_ARGUMENTS=ContextVar('ignored_arguments',default=())
+CAPACITY=ContextVar('result_capacity',default=0)
 COMPAT_NAMES={'patch_copy','stage_code','find_handoffs','github_snapshot','tray_report'}
 def compact_tools():
     profile=ROOT.parent.parent/'work/studio-install/compact-tools.json'
     if not profile.is_file():return False
-    return json.loads(profile.read_bytes()).get('compact') is True
+    try:
+        data=json.loads(profile.read_bytes())
+        if not isinstance(data,dict) or type(data.get('compact',False)) is not bool:
+            raise ValueError('expected a boolean compact setting')
+        return data.get('compact',False)
+    except (ValueError,OSError,RecursionError) as exc:
+        diagnostics.warn(f'compact-tools.json could not be read ({type(exc).__name__}). Using classic tools. '
+                         'Correct work/studio-install/compact-tools.json and restart Workshop.',RuntimeWarning)
+        return False
 COMPACT_TOOLS=compact_tools()
 
 def advertised(name):
@@ -54,7 +64,9 @@ class WorkshopServer(MCPServer):
             old,new=alias
             arguments[new]=arguments.pop(old)
             count+=1
+        extra=sorted(arguments.keys()-properties.keys()) if isinstance(arguments,dict) else []
         token=REPAIRED.set(count)
+        ignored=IGNORED_ARGUMENTS.set(tuple(extra))
         try:
             # MCP can silently drop extras. Never report a fit or manufacture
             # a part with an ignored rotation, correction or tolerance.
@@ -74,7 +86,9 @@ class WorkshopServer(MCPServer):
             text=call_repair.explain_arguments(exc.__cause__,properties,item.parameters.get('required',[]))
             note=learning.failed(name,arguments,text)
             raise Feedback(f'Error executing tool {name}: {redact(text)}'+(' '+note if note else '')) from exc
-        finally:REPAIRED.reset(token)
+        finally:
+            IGNORED_ARGUMENTS.reset(ignored)
+            REPAIRED.reset(token)
 server=WorkshopServer("Glimmer Workshop",log_level="ERROR")
 def tool(write=False,online=False,name=None,destructive=False):
     ann=ToolAnnotations(readOnlyHint=not write,destructiveHint=destructive,idempotentHint=not write,openWorldHint=online)
@@ -88,6 +102,7 @@ def tool(write=False,online=False,name=None,destructive=False):
             given={k:v for k,v in kwargs.items() if k not in defaults or v!=defaults[k]}
             start=time.perf_counter()
             took=lambda:round((time.perf_counter()-start)*1000)
+            CAPACITY.set(0)
             try:result=fn(*args,**kwargs)
             except Exception as exc:
                 text=str(exc) if isinstance(exc,ToolError) else explain(exc)
@@ -96,6 +111,20 @@ def tool(write=False,online=False,name=None,destructive=False):
                 if isinstance(exc,ToolError):raise
                 raise Feedback(text) from exc
             learning.succeeded(label,given,took(),REPAIRED.get())
+            extras=IGNORED_ARGUMENTS.get()
+            if CAPACITY.get()>=WARN_RESULTS:
+                payload=json.loads(result)
+                notice=f'Results contains about {CAPACITY.get()} items of {MAX_RESULTS}. Preview Archive results.cmd before starting more work.'
+                result=js(dict(results_warning=notice,**payload) if isinstance(payload,dict) else dict(results_warning=notice,result=payload))
+            if extras:
+                names=[redact(k[:64]) if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,63}',k) else '<field>' for k in extras[:12]]
+                notice=dict(ignored_arguments=names,argument_warning='Ignored these fields. Check the result before relying on it. Do not repeat a write without checking its effect.',
+                            accepted_arguments=list(defaults))
+                try:
+                    payload=json.loads(result)
+                except (ValueError,TypeError):
+                    payload=result
+                return js({**notice,**payload} if isinstance(payload,dict) else dict(**notice,result=payload))
             return result
         server.tool(name=name,annotations=ann,structured_output=False)(workshop_activity.observe(label, explained))
         return fn
@@ -170,10 +199,11 @@ RESERVED={'changes.diff','verification.json','sitecustomize.py','usercustomize.p
 IGNORED={'node_modules','venv','__pycache__','site-packages'}
 MAX_ASSETS=8_000_000
 MAX_DEPTH=12
-MAX_TEXT_FILES=400
+MAX_TEXT_FILES=1500
 MAX_IMAGES=120
 MAX_IMAGE_TOTAL=24_000_000
-MAX_TEXT_CHARS=4_000_000
+MAX_TEXT_CHARS=20_000_000
+WARN_RESULTS=4000
 MAX_RESULTS=5000
 def typed(p,types):
     """Match by extension, plus well-known names without one when text is accepted."""
@@ -239,9 +269,15 @@ def screen(value,ext=''):
         return value
     check(not re.search(r'(?i)(BEGIN [A-Z ]*PRIVATE KEY|(?:api[_-]?key|access_token|password|secret)\s*["\x27]?\s*[:=]\s*["\x27]?[^\s"\x27]{6,}|ghp_[a-zA-Z0-9]{20,}|sk-[a-zA-Z0-9_-]{20,})',value),'Possible credentials. Supply a redacted copy.')
     return value
+def check_capacity(required=1):
+    count=sum(1 for _ in owned(OUT).iterdir())
+    check(count+required<=MAX_RESULTS,f'Results holds {count} items. Need {required} free of {MAX_RESULTS}. Ask the owner to archive older ones with Archive results.cmd before saving more')
+    CAPACITY.set(count+required)
+
+
 def fresh(kind):
     parent=owned(OUT)
-    check(sum(1 for _ in parent.iterdir())<MAX_RESULTS,f'Results holds {MAX_RESULTS} folders. Ask the owner to archive older ones before saving more')
+    check_capacity()
     p=parent/(kind+'-'+time.strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3))
     p.mkdir()
     return p
@@ -249,7 +285,7 @@ def fresh(kind):
 def pending(kind):
     # Build out of sight. Only a complete checked directory becomes a result.
     parent=owned(OUT)
-    check(sum(1 for _ in parent.iterdir())<MAX_RESULTS,f'Results holds {MAX_RESULTS} folders. Ask the owner to archive older ones before saving more')
+    check_capacity()
     final=parent/(kind+'-'+time.strftime('%Y%m%d-%H%M%S')+'-'+secrets.token_hex(3))
     with tempfile.TemporaryDirectory(dir=parent,prefix='.assembling-') as scratch:
         temp=Path(scratch)/'contents'
@@ -301,7 +337,7 @@ def _load_readable(file,metadata=None):
 
 def _slice_body(file,body,first_line,contains,first_column,end_line,context_lines,char_limit=10500,hard_limit=12500,line_limit=180):
     check(first_line>=1 and first_column>=1 and len(contains)<=120 and end_line>=0 and (end_line==0 or end_line>=first_line) and 0<=context_lines<=10,'Invalid read position or filter')
-    lines=body.splitlines()
+    lines=pf.lines(body)
     stop=min(len(lines),end_line) if end_line else len(lines)
     def selected():
         if not contains:
@@ -784,8 +820,8 @@ def edit_hint(body,old,name,line_offset=0):
             if idx<0:break
             starts.append(body.count('\n',0,idx)+1+line_offset);pos=idx+1
         return f'Found {count} occurrences in {name} at lines {starts}. Include 1-2 surrounding lines or pass start_line/end_line.'
-    lines=body.splitlines()
-    probe=next((x.strip() for x in old.splitlines() if x.strip()),old.strip())
+    lines=pf.lines(body)
+    probe=next((x.strip() for x in pf.lines(old) if x.strip()),old.strip())
     near=difflib.get_close_matches(probe[:160],dict.fromkeys(x.strip()[:160] for x in lines),n=3,cutoff=0.45)
     hits=[]
     for cand in near:
@@ -797,16 +833,16 @@ def edit_hint(body,old,name,line_offset=0):
 def _near_match(src,old,new):
     """Recover from copied line numbers, trailing spaces or a uniform indent shift. Only when one place fits."""
     numbered=re.compile(r'^\s*\d+: ?',re.M)
-    if all(numbered.match(x) for x in old.splitlines() if x.strip()):
+    if all(numbered.match(x) for x in pf.lines(old) if x.strip()):
         old2=re.sub(r'(?m)^\s*\d+: ?','',old)
-        new2=re.sub(r'(?m)^\s*\d+: ?','',new) if all(numbered.match(x) for x in new.splitlines() if x.strip()) else new
+        new2=re.sub(r'(?m)^\s*\d+: ?','',new) if all(numbered.match(x) for x in pf.lines(new) if x.strip()) else new
         if old2.strip() and _unique(src,old2):
             at=src.index(old2)
             return at,at+len(old2),new2,'ignored copied line numbers'
         old,new=old2,new2
-    want=old.strip('\n').splitlines()
+    want=pf.lines(old.strip('\n'))
     if not want or not any(x.strip() for x in want):return None
-    lines=src.splitlines(keepends=True)
+    lines=pf.lines(src, True)
     hits=[]
     for i in range(len(lines)-len(want)+1):
         part=[x.rstrip('\r\n') for x in lines[i:i+len(want)]]
@@ -839,7 +875,7 @@ def _edit_span(src,old,new,label,start_line=0,end_line=0,prefix_msg='Replacement
     check(isinstance(start_line,int) and not isinstance(start_line,bool) and start_line>=0
           and isinstance(end_line,int) and not isinstance(end_line,bool) and end_line>=0,'Invalid line range')
     scoped=bool(start_line or end_line)
-    lines=src.splitlines(keepends=True)
+    lines=pf.lines(src, True)
     total=len(lines)
     first=start_line or 1
     stop=min(total,end_line) if end_line else total
@@ -1036,18 +1072,19 @@ def small_receipt(raw):
 def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,origin=None,notes=()):
     assets=assets or {}
     check(0<len(files)<=MAX_TEXT_FILES and sum(len(x) for x in files.values())<=MAX_TEXT_CHARS,f'Need 1-{MAX_TEXT_FILES} files within {MAX_TEXT_CHARS:,} characters')
-    parsed={}
+    parsed={}; spellings={}
     for name,content in files.items():
         path=Path(*parts(name))
         check(isinstance(content,str),'Supply the full text of '+name)
         check(len(path.parts)<=MAX_DEPTH,f'At most {MAX_DEPTH} relative path components')
         check(typed(path,TEXT),f'Unsupported file type {path.name}')
-        twin=next((str(q) for q in parsed if str(q).casefold()==str(path).casefold()),None)
+        twin=spellings.get(str(path).casefold())
+        spellings[str(path).casefold()]=str(path)
         check(twin is None,f'{name} and {twin} are the same file on Windows. Use one spelling')
         check(path.name.lower() not in RESERVED and all(p.lower() not in IGNORED for p in path.parts[:-1]),f'{name} uses a reserved name or generated folder')
         before=originals.get(path.as_posix())
         parsed[path]=[content,'Unchanged copy, not rechecked' if before==content else revalidate(str(path),content,before)]
-    check(not any(p in q.parents for p in parsed for q in parsed),'File and directory names collide')
+    check(not any(p in parsed for q in parsed for p in q.parents),'File and directory names collide')
     warnings=cross_check(parsed,assets)
     warnings.extend(redact(note) for note in pf.introduced_names(parsed,originals))
     result={};diff=[];changed_details={}
@@ -1070,11 +1107,11 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
             entry=dict(check=report,sha256=digest(saved))
             result[rel(folder/path)]=entry
             if originals.get(path.as_posix())!=content:
-                changed_details[rel(folder/path)]=dict(lines=len(content.splitlines()),**entry)
+                changed_details[rel(folder/path)]=dict(lines=len(pf.lines(content)),**entry)
             name=path.as_posix()
             before=originals.get(name,'')
             if before!=content:
-                for line in difflib.unified_diff(before.splitlines(True),content.splitlines(True),
+                for line in difflib.unified_diff(pf.lines(before, True),pf.lines(content, True),
                                                  fromfile='old/'+name,tofile='new/'+name):
                     diff.append(line if line.endswith('\n') else line+'\n\\ No newline at end of file\n')
         for name,raw in assets.items():
@@ -1087,7 +1124,7 @@ def stage(files,originals,assets=None,project='',source='',omitted=(),base=None,
         removed=[name for name in originals if name not in staged_names]
         for name in removed:
             diff.extend(line if line.endswith('\n') else line+'\n\\ No newline at end of file\n' for line in
-                        difflib.unified_diff(originals[name].splitlines(True),[],fromfile='old/'+name,tofile='/dev/null'))
+                        difflib.unified_diff(pf.lines(originals[name], True),[],fromfile='old/'+name,tofile='/dev/null'))
         changes=''.join(diff)
         (tmp/'changes.diff').write_bytes(changes.encode())
         (tmp/'verification.json').write_text(js(result),encoding='utf8')
@@ -1186,7 +1223,7 @@ def handoff_previews(notes,limit=3600):
 def github_snapshot(repository:str)->str:
     """Public GitHub owner/repo named by the user. Metadata, recent commits and open issues with links."""
     import requests
-    check(re.fullmatch(r'[A-Za-z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}',repository) and '..' not in repository and not repository.endswith('/.'),'Use owner/repo')
+    repository=project_apply.repository_name(repository)
     with requests.Session() as s:
         s.trust_env=False
         def get(suffix):
@@ -1290,7 +1327,7 @@ def map_data(folder,query,any_of):
     landmark=re.compile(r'^\s*(?:class |def |async |import |export |function |const |let |# )|<script|<link| id=|onclick|addEventListener|@media')
     cap=(6 if terms_or else 5) if len(files)<=12 else (3 if terms_or else 1)
     for name,body in files.items():
-        lines=body.splitlines()
+        lines=pf.lines(body)
         hits=0
         samples=[]
         for i,line in enumerate(lines,1):
@@ -1364,7 +1401,7 @@ def chat_map(folder:str,query:str='',any_of:list[str]=[],cursor:str='',full:bool
     total=len(rows)+len(images)
     if cursor:
         key,_,index=cursor.partition(':')
-        if key!=stamp or not re.fullmatch('[0-9]{1,3}',index) or not 0<int(index)<total:
+        if key!=stamp or not re.fullmatch('[0-9]{1,4}',index) or not 0<int(index)<total:
             raise Feedback('Map changed or cursor invalid. Restart project_map without cursor.')
         start=int(index)
     used=0
@@ -1415,7 +1452,7 @@ def edited(folder,files,assets,edits):
     result=files.copy()
     notes=[]
     spans={};whole=set()
-    for number,edit in enumerate(edits,1):
+    def collect(number,edit):
         kinds='Edit '+str(number)+' needs {file,old,new}, {file,content} or {file,delete:true}'
         check(isinstance(edit,dict) and isinstance(edit.get('file'),str) and edit['file'].strip(),kinds)
         keys=set(edit)
@@ -1425,14 +1462,14 @@ def edited(folder,files,assets,edits):
         name=name.removeprefix('./')
         if 'delete' in keys or 'content' in keys or name not in files:
             check(name not in spans and name not in whole,f'Edits overlap in {name}. Stage whole-file changes separately')
-            whole.add(name)
         else:
             check(name not in whole,f'Edits overlap in {name}. Stage whole-file changes separately')
         if keys=={'file','delete'}:
             check(edit['delete'] is True,kinds)
             check(name in result,'Nothing to delete at '+name)
             del result[name]
-            continue
+            whole.add(name)
+            return
         # An empty old value on a missing file is a plain request to create it.
         if keys<={'file','old','new','start_line','end_line'} and not edit.get('old') and name not in result and isinstance(edit.get('new'),str):
             edit={'file':name,'content':edit['new']};keys=set(edit)
@@ -1441,13 +1478,29 @@ def edited(folder,files,assets,edits):
             check(HIDDEN not in edit['content'] or HIDDEN in result.get(name,''),f'{HIDDEN} stands for a hidden credential. Change {name} with old and new edits so the real value is kept')
             check(name in result or name not in {n.replace('\\','/') for n in assets},'That path is an image')
             result['/'.join(parts(name))]=edit['content']
-            continue
+            whole.add(name)
+            return
         check({'file','old','new'}<=keys<={'file','old','new','start_line','end_line'},kinds)
         if name not in result:
             near=difflib.get_close_matches(name,result,n=3,cutoff=0.5)
             raise Feedback(f'{name} is not in this project. '+('Did you mean '+', '.join(near)+'? ' if near else '')+'Use {file,content} to create a new file.')
         span=_edit_span(files[name],edit['old'],edit['new'],name,edit.get('start_line',0),edit.get('end_line',0),notes=notes)
-        spans.setdefault(name,[]).append(span)
+        prior=spans.setdefault(name,[])
+        if any(span[0]<end and start<span[1] for start,end,_ in prior):
+            raise Feedback(f'Edits overlap in {name}. Combine them or stage separate revisions')
+        prior.append(span)
+    problems=[]
+    for number,edit in enumerate(edits,1):
+        try:
+            collect(number,edit)
+        except (ValueError,Feedback,TypeError) as exc:
+            problems.append((number,exc))
+    if len(problems)==1:
+        raise problems[0][1]
+    if problems:
+        # Keep every failing index visible even when snippets or paths are long.
+        detail=' | '.join(f'Edit {i}: {redact(str(exc))[:175]}' for i,exc in problems)
+        raise Feedback(f'{len(problems)} edits failed. No files staged. '+detail)
     for name,changes in spans.items():
         result[name]=_apply_spans(name,files[name],changes,notes)
     check(not edits or result!=files,'Edits canceled out')
@@ -1576,7 +1629,7 @@ def track(tmp,project,source,manifest,kind,changed=(),omitted=(),origin=''):
 def load_base(folder):
     try:
         p=folder/BASE
-        check(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 and p.stat().st_size<400000,'Invalid base')
+        check(p.is_file() and p.resolve()==p and p.stat().st_nlink==1 and p.stat().st_size<2_000_000,'Invalid base')
         raw=p.read_bytes()
         data=json.loads(raw)
         expected=(load_record(folder) or {}).get('base_sha256')

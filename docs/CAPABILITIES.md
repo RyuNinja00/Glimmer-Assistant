@@ -4,6 +4,10 @@ This is a dated engineering record. For setup, use the [documentation index](REA
 
 [Project reliability](#project-reliability--december-28-2026) · [CAD](#cad-corrections-after-rc52--december-27-2026) · [Windows preview](#rc52-release-candidate--december-27-2026) · [Installed profile history](#installed-profile-verification)
 
+## Workshop follow-up · December 28, 2026
+
+[Behavior, evidence and recovery](WORKSHOP-FOLLOWUP.md) cover the owner-requested reliability work on a local branch from `0d5ff2f`. Default model, prompt, 27 handlers, 22-tool compact view, command permissions, personal memory scope and web destinations are unchanged. No deployment or publication is implied. The installed profile and signed downloads remain at their [earlier versions](../HANDOFF.md).
+
 ## Source publication and search settings · December 28, 2026
 
 The owner requested publication to `main` and a documentation review. The [current guides](README.md) separate source, installed features and signed downloads. They replace the older branch ZIP links in source setup and distinguish project undo from installer recovery. The authorized publication covers source, tests, documentation and sanitized evidence. The signed installers and model settings stay unchanged. Account data and private benchmark cases stay outside Git.

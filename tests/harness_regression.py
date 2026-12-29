@@ -103,7 +103,10 @@ class Regression(unittest.TestCase):
                 request.side_effect=TimeoutError("private diagnostic")
                 with patch.object(Duckduckgo,"request",return_value=None) as ddg:
                     self.assertEqual(research.find("sample",mode,attempts),[])
-                    self.assertEqual(ddg.call_args.kwargs["data"]["kp"],"-2" if mode=="off" else "1")
+                    # 9.14.4 posts form data, 9.16.3 uses GET query parameters.
+                    self.assertIn(Duckduckgo.search_method, ("GET", "POST"))
+                    field = "params" if Duckduckgo.search_method == "GET" else "data"
+                    self.assertEqual(ddg.call_args.kwargs[field]["kp"],"-2" if mode=="off" else "1")
                 self.assertEqual(attempts["google"],"TimeoutError")
 
     def test_public_topic_tags(self):

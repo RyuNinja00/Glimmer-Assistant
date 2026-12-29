@@ -4,6 +4,7 @@ Stored in a private Learning folder beside Inbox: which calls failed, what made 
 that passed, and short recipes from finished tasks. Hints are returned inside tool results, so the
 start of the chat never changes and prompt caching keeps working. A hint that does not help is retired.
 """
+import ast
 from collections import deque
 from contextlib import contextmanager
 import json
@@ -288,7 +289,7 @@ def _test_files(files):
 
 def _one_edit(name, before, after):
     """A short unique line replacement suitable for review with the existing edit tool."""
-    old, new = before.splitlines(True), after.splitlines(True)
+    old, new = w.pf.lines(before, True), w.pf.lines(after, True)
     start = 0
     while start < min(len(old), len(new)) and old[start] == new[start]:
         start += 1
@@ -310,6 +311,57 @@ def _working_files(files):
     # same failing test and command before surfacing a non-exact suggestion.
     return fingerprint({n:t for n,t in files.items() if Path(n).name.casefold() not in
                         ('readme','readme.txt','readme.md','readme.rst')})
+
+
+def _function_scope(files, edit):
+    # An unrelated implementation may move. Keep the failing function, tests and
+    # non-code requirements fixed. This weaker match can only produce advice.
+    name = edit['file']
+    text = files.get(name, '')
+    if not name.endswith('.py') or text.count(edit['old']) != 1:
+        return None
+    try:
+        tree = ast.parse(text)
+    except (ValueError, SyntaxError, RecursionError):
+        return None
+    start = text.index(edit['old'])
+    first = text.count('\n', 0, start)+1
+    last = first + edit['old'].rstrip('\n').count('\n')
+    functions = [node for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                 and node.lineno <= first <= last <= node.end_lineno]
+    if not functions:
+        return None
+    fn = max(functions, key=lambda n:n.lineno)
+    requirements = {n:t for n,t in files.items() if Path(n).suffix.lower() != '.py'
+                    or w.project_run.TEST_FILE.search(n) or Path(n).name in ('setup.py','conftest.py')}
+    return dict(function=fn.name, body=w.digest(ast.dump(fn).encode()), contract=fingerprint(requirements))
+
+
+def _advice(db, project, folder, sig, plan):
+    if not sig.startswith('test:') or not plan or not reusable(plan):
+        return None
+    matches = {}
+    files = None
+    for ident, raw, failure in db.execute(
+            "SELECT id,evidence,error FROM repairs WHERE project=? AND sig=? AND kind='code' "
+            "AND failed<=helped+1 ORDER BY ts DESC LIMIT 32", (project,sig)):
+        info = json.loads(raw)
+        scope = info.get('function_scope')
+        if not scope or info.get('commands') != plan:
+            continue
+        if files is None:
+            files = w.bundle(folder)[0]
+        edit = info['edits'][0]
+        if _function_scope(files,edit) != scope:
+            continue
+        if w.digest(files[edit['file']].encode()) != info['target_sha']:
+            continue
+        matches[json.dumps(edit,sort_keys=True)] = dict(id=f'repair:{ident}',failure=failure,
+            file=edit['file'],function=scope['function'],retest_required=True,
+            lesson=w.redact('Earlier passing revision changed '+edit['old'].strip()+' to '+edit['new'].strip())[:500],
+            note='Other code changed. This is a clue only. Check dependencies and requirements and retest.')
+    if len(matches)==1:
+        return next(iter(matches.values()))
 
 
 def _repair(parent, folder, previous, current, plan):
@@ -338,7 +390,7 @@ def _repair(parent, folder, previous, current, plan):
         return
     return dict(edits=[edit], commands=plan, project_sha=previous['snapshot'],
                 working_sha=_working_files(old), target_sha=w.digest(old[name].encode()),
-                fixed_folder=folder, proof=current['proof'])
+                fixed_folder=folder, proof=current['proof'], function_scope=_function_scope(old, edit))
 
 
 def _candidate(db, project, files=None, folder='', sig='', plan=None):
@@ -464,6 +516,9 @@ def ran(project, folder, plan, output, passed, tests=(), snapshot='', proof=None
                 edit = hit['edits'][0]
                 answer['seen_before'] = 'Earlier passing change to review: '+edit['file']+' | + '+edit['new'].strip()
                 _shown['run:'+key] = (sig, int(hit['id'].split(':')[1]))
+            elif (advice := _advice(db, key, folder, sig, plan)):
+                answer['repair_advice'] = advice
+                _shown['run:'+key] = (sig, int(advice['id'].split(':')[1]))
             else:
                 rows = db.execute("SELECT id,change,project,kind FROM repairs WHERE sig=? AND failed<=helped+1 AND evidence='{}' "
                                   "AND (project=? OR kind='setup') ORDER BY project=? DESC, helped-failed DESC, seen DESC, ts DESC LIMIT 8",
@@ -495,6 +550,27 @@ def known_checks(project):
 
 
 STOP = set('the a an and or to of in on for with from by is it this that all my our into add make fix use using change project file files so then at as be'.split())
+
+
+# Only use these as an extra signal when independent concepts agree.
+_TASK_TERMS = {
+    word: group for group in (
+        'export exports exporting download downloads',
+        'spreadsheet spreadsheets csv xlsx',
+        'bill bills billing invoice invoices invoicing',
+        'filter filtering filters subset',
+        'sum sums totals total aggregate',
+        'convert conversion transform',
+        'validate validation verify verification',
+        'prices price cost costs',
+        'dimensions measurements sizes',
+        'remove delete deleting removal',
+    ) for word in group.split()
+}
+
+
+def _concepts(text):
+    return {_TASK_TERMS[word] for word in re.findall(r'[^\W\d_]{3,}', text.casefold()) if word in _TASK_TERMS}
 
 
 def _words(text):
@@ -532,6 +608,7 @@ def finished(project, goal, steps, lesson, started=None, backups=None, stage=Non
 def similar(project, goal):
     """Up to two earlier finished tasks with a similar goal. Same project first."""
     want = _words(goal)
+    concepts = _concepts(goal)
     if not want:
         return []
     key, found = project.casefold(), []
@@ -545,6 +622,11 @@ def similar(project, goal):
             # Matching a distinctive procedure can matter more than one word in the title.
             weight = len(want & title) + .85*len((want & details)-title)
             score = weight/max(1, len(want | title)) + (.15 if name == key else 0) + (.05 if verified else 0)
+            related = len(concepts & _concepts(old)) if len(concepts) >= 2 else 0
+            # Keep literal similarity ahead of hints based on vocabulary alone.
+            if related >= 2 and lesson:
+                score = max(score, min(.45, .12 * related + .05))
+                shared = max(2,shared)
             if shared >= 2 and score >= .25 or name == key and shared >= 1 and lesson and score >= .3:
                 item = dict(goal=old[:200], steps=parts[:8], ended='commands passed' if verified else 'no passing run recorded')
                 item['scope'] = ('Earlier task here. Recheck current requirements.' if name == key else

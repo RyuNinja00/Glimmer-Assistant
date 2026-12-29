@@ -6,8 +6,12 @@ import json
 
 NAMES = {
     'file': ('path', 'filename', 'file_path', 'filepath', 'file_name'),
+    'first_line': ('start_line', 'from_line'),
+    'first_column': ('start_column',),
+    'end_line': ('to_line',),
+    'stores': ('domains',),
     'files': ('paths', 'file_paths', 'filenames'),
-    'folder': ('path', 'dir', 'directory', 'folder_path', 'project_folder', 'project_path', 'file_path'),
+    'folder': ('cwd', 'path', 'dir', 'directory', 'folder_path', 'project_folder', 'project_path', 'file_path'),
     'commands': ('command', 'cmd', 'cmds'),
     'edits': ('changes', 'patches', 'edit', 'replacements'),
     'expression': ('expr', 'formula', 'calculation', 'query'),

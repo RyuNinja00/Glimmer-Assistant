@@ -681,6 +681,16 @@ def compare(a, b):
             print(f"  {case}: {sum(x)}/{len(x)} -> {sum(y)}/{len(y)}")
 
 
+def sampling(args):
+    """Omitted controls retain Studio defaults for existing benchmarks."""
+    values = {k: getattr(args, k, None) for k in ('top_p', 'top_k')}
+    if values['top_p'] is not None and not 0 < values['top_p'] <= 1:
+        raise ValueError('top_p must be in (0, 1]')
+    if values['top_k'] is not None and values['top_k'] < 0:
+        raise ValueError('top_k must be nonnegative')
+    return {k:v for k,v in values.items() if v is not None}
+
+
 async def live(args, cases, prepare=None):
     import local_studio as local
     import requests
@@ -708,7 +718,7 @@ async def live(args, cases, prepare=None):
                 start, stop, tokens = time.monotonic(), "turn limit", 0
                 for _ in range(args.turns):
                     body = dict(model=profile["active_model"], tools=tools, messages=messages, temperature=args.temperature,
-                                reasoning_effort=args.effort, enable_tools=False, stream=False, max_tokens=args.max_tokens)
+                                reasoning_effort=args.effort, enable_tools=False, stream=False, max_tokens=args.max_tokens, **sampling(args))
                     # A tool may run longer than the local HTTP keep-alive.
                     # Never replay a request after a disconnect or publish exception text.
                     try:
@@ -767,7 +777,7 @@ async def live(args, cases, prepare=None):
                 measured = env.calls[before:]
                 row = dict(case=case, attempt=attempt, passed=passed, why=why, stop=stop, seconds=round(time.monotonic()-start, 1),
                            calls=len(measured), errors=sum(e for _, e in measured), peak_prompt=tokens,
-                           tools=[n for n, _ in measured], effort=args.effort, temperature=args.temperature)
+                           tools=[n for n, _ in measured], effort=args.effort, temperature=args.temperature, max_tokens=args.max_tokens, **sampling(args))
                 rows.append(row)
                 print("PASS" if passed else "FAIL", case, f"{row['seconds']} s", why, flush=True)
                 if args.out:
@@ -794,6 +804,8 @@ if __name__ == "__main__":
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--effort", default="medium")
     parser.add_argument("--temperature", type=float, default=0.15)
+    parser.add_argument("--top-p", type=float)
+    parser.add_argument("--top-k", type=int)
     parser.add_argument("--turns", type=int, default=30)
     parser.add_argument("--max-tokens", type=int, default=4096)
     parser.add_argument("--out")
