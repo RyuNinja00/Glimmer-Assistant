@@ -9,7 +9,6 @@ Zero background daemon, zero main-GPU VRAM impact by default, strict cross-proje
 isolation, and automatic SHA-256 staleness verification on every query.
 """
 import argparse
-import project_files as pf
 import array
 import ast
 import atexit
@@ -34,6 +33,9 @@ from typing import Literal
 D = Path(__file__).resolve().parent
 if str(D) not in sys.path:
     sys.path.insert(0, str(D))
+
+import project_files as pf
+
 ROOT = D.parent.parent
 SETTINGS_PATH = D / 'RAG settings.json'
 EMBED_MODELS_DIR = ROOT / 'Models' / 'Embeddings'

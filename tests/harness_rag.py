@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -121,6 +122,20 @@ FAKE_EMBED_SERVER = textwrap.dedent("""\
 
     ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
 """)
+
+
+class SettingsLauncherTests(unittest.TestCase):
+    def test_isolated_settings_entry_point(self):
+        # RAG settings.cmd and the documented status check start an isolated interpreter.
+        with tempfile.TemporaryDirectory() as work:
+            run = subprocess.run(
+                [sys.executable, "-I", "-B", str(STUDIO / "project_rag.py"), "--status"],
+                cwd=work, capture_output=True, text=True, timeout=30,
+            )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        status = json.loads(run.stdout)
+        self.assertIn(status["mode"], ("auto", "hybrid", "lexical"))
+        self.assertIsInstance(status["neural_configured"], bool)
 
 
 class HybridRAGTests(unittest.TestCase):
